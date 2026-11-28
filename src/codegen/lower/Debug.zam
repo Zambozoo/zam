@@ -1,6 +1,7 @@
 import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
+    "../../syntax/Path.zam";
     ast = "../../syntax/ast/*";
     "../../semantic/Members.zam";
     "../../semantic/Type.zam";
@@ -57,13 +58,13 @@ public class Debug {
         return d;
     }
 
-    // File answers the DWARF file of the source at path
+    // File answers the DWARF file of the source at path, named as the system writes it
     public fun uint(str) File = (path) {
         var (uint, bool) found = this.files.Get(path);
         if(found.1) {
             return found.0;
         }
-        var uint f = this.m.Node("!DIFile(filename: " + Quote::Text(path) + ", directory: \"\")");
+        var uint f = this.m.Node("!DIFile(filename: " + Quote::Text(Path::Display(path)) + ", directory: \"\")");
         this.files.Put(path, f);
         return f;
     }

@@ -237,13 +237,13 @@ public class Program {
         return b.Call(f.ty, f.Ref(), args);
     }
 
-    // Name records the name and file a trace gives the next function compiled, answering its function id
+    // Name records the name and file, as the system writes it, a trace gives the next function compiled, answering its function id
     public fun uint(str, ast.Decl*) Name = (name, decl) {
         this.names.AddLast(name);
         if(decl == null) {
             this.files.AddLast("");
         } else {
-            this.files.AddLast(this.model.Source(decl).path);
+            this.files.AddLast(Path::Display(this.model.Source(decl).path));
         }
         return this.names.Len();
     }
