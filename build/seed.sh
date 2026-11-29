@@ -2,8 +2,10 @@
 # Prints the path of the zam that builds the compiler: $ZAM_SEED when set, else
 # the published release build/seed.txt pins, its archive for this platform
 # downloaded from $ZAM_RELEASES_URL, or zam's releases, checked against the
-# SHA-256 pinned for it, and kept in zam's cache. It needs curl, and unzip on
-# Windows, whose release is a zip.
+# SHA-256 pinned for it, and kept in zam's cache. The release is the one for
+# the architecture zig targets, as the compiler's host is, which on Windows on
+# Arm is not the x86 Git Bash runs as. It needs zig, curl, and unzip on Windows,
+# whose release is a zip.
 #
 # usage: build/seed.sh
 set -euo pipefail
@@ -23,10 +25,11 @@ Linux) os=linux ;;
 MINGW* | MSYS* | CYGWIN*) os=windows ;;
 *) echo "seed: no release is built for $(uname -s)" >&2 && exit 1 ;;
 esac
-case $(uname -m) in
-arm64 | aarch64) arch=arm64 ;;
-x86_64 | amd64) arch=amd64 ;;
-*) echo "seed: no release is built for $(uname -m)" >&2 && exit 1 ;;
+host=$(zig env | sed -n 's/.*\.target = "\([^-"]*\)-.*/\1/p')
+case $host in
+aarch64) arch=arm64 ;;
+x86_64) arch=amd64 ;;
+*) echo "seed: no release is built for ${host:-the architecture zig env reports}" >&2 && exit 1 ;;
 esac
 extension=tar.gz
 binary=zam
@@ -50,14 +53,14 @@ elif [[ $os == windows ]]; then
 else
     cache=${XDG_CACHE_HOME:-$HOME/.cache}/zam
 fi
-dir=$cache/seed/$version
+dir=$cache/seed/$version-$os-$arch
 if [[ -f $dir/$binary ]]; then
     echo "$dir/$binary"
     exit 0
 fi
 
 mkdir -p "$cache/seed"
-staging=$(mktemp -d "$cache/seed/$version.tmp-XXXXXX")
+staging=$(mktemp -d "$dir.tmp-XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 releases=${ZAM_RELEASES_URL:-https://github.com/zambozoo/zam/releases/download}
 curl -fsSL -o "$staging/$archive" "${releases%/}/$version/$archive"
