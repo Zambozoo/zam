@@ -9,6 +9,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("sync/Mutex.zam");
+    std("sync/WaitGroup.zam");
     "../rpc/Messages.zam";
     "../syntax/ProjectParser.zam";
     "../syntax/SourceProvider.zam";
@@ -81,6 +82,8 @@ public class Server {
     var uint generation;
     // analyzing keeps two checks from running at once
     var Mutex* analyzing;
+    // pending counts the checks scheduled and not yet done, which Serve waits for before it returns
+    var WaitGroup* pending;
 
     // New answers a server reading the documents the editor has not opened from sources and their dependencies
     public static fun Server*(SourceProvider*, ProjectParser.PackageProvider*, Duration) New = (sources, packages, delay) {
@@ -94,6 +97,7 @@ public class Server {
         s.documents = HashMap::[str, Server.Document*]New(0U);
         s.analyses = HashMap::[str, Analysis*]New(0U);
         s.analyzing = Mutex::New();
+        s.pending = WaitGroup::New();
         return s;
     }
 
@@ -113,9 +117,10 @@ public class Server {
         return this.files;
     }
 
-    // Serve answers the client's messages on in, writing to out, until the client exits or in ends
+    // Serve answers the client's messages on in, writing to out, until the client exits or in ends, and the checks it scheduled are done
     public fun Err*(Stream*, Stream*) Serve = (in, out) {
         this.out = out;
+        defer this.pending.Wait();
         var Messages.Reader* messages = Messages.Reader::New(in);
         for(; !this.exited;) {
             var (JSON*, Err*) message = messages.ReadJSON();
@@ -170,7 +175,9 @@ public class Server {
     // handle answers the method asked for with params, or why it cannot
     fun (JSON*, Server.Failure*)(str, JSON*) handle = (method, params) {
         if(method == "exit") {
+            this.lock.Lock();
             this.exited = true;
+            this.lock.Unlock();
             return (JSON::Null(), null);
         } else if(method == Server::TestsMethod) {
             return this.tests(params);
@@ -270,14 +277,16 @@ public class Server {
     // schedule checks every open document once edits have stopped for the delay
     fun void() schedule = () {
         this.generation++;
+        this.pending.Add(1);
         async(this.debounced(this.generation));
     }
 
-    // debounced checks every open document after the delay, unless another check was scheduled meanwhile
+    // debounced checks every open document after the delay, unless another check was scheduled meanwhile or the client exited
     fun void(uint) debounced = (generation) {
+        defer this.pending.Done();
         Timer::Sleep(this.delay);
         this.lock.Lock();
-        var bool latest = generation == this.generation;
+        var bool latest = generation == this.generation && !this.exited;
         this.lock.Unlock();
         if(latest) {
             this.check();
