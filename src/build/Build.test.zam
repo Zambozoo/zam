@@ -6,6 +6,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/Strs.zam");
+    std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Command.zam";
     "../cli/LocalFiles.zam";
@@ -41,7 +42,7 @@ public namespace BuildTest {
             return;
         }
 
-        var str runtime = Runtime::Dir("");
+        var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
         var (str, Err*) debug = Build::Link(object, cmd.0, Paths::Join(dir, "debug"), null, dir, runtime, true);
         var (str, Err*) plain = Build::Link(object, cmd.0, Paths::Join(dir, "plain"), null, dir, runtime, false);
         if(!Assert::True(debug.1 == null && plain.1 == null, debug.1 != null ? debug.1.Err() : (plain.1 != null ? plain.1.Err() : ""))) {

@@ -1,0 +1,28 @@
+import {
+    std("data/list/ArrList.zam");
+    std("lang/Err.zam");
+    std("test/Assert.zam");
+    "../syntax/MapSources.test.zam";
+    "../syntax/ProjectParser.zam";
+    ast = "../syntax/ast/*";
+    "Stamp.zam";
+}
+
+public namespace StampTest {
+    public fun void(uint, str...) Version = (argC, argV) {
+        var (ProjectParser.Program*, ArrList[Err*]*) program = MapSourcesTest::Parse(MapSourcesTest::Files(4U,
+            "/p/Main.zam", "import \"build/Pack.zam\";\nnamespace Main {\n    fun void(uint, str...) main = (argC, argV) {}\n}\n",
+            "/p/build/Pack.zam", "namespace Pack {\n    public var str$ DevelopmentVersion = \"dev\";\n    public var str$ Version = \"dev\";\n}\n"));
+        if(!Assert::True(program.1.Len() == 0U, "the program does not parse")) {
+            return;
+        }
+        Assert::True(Stamp::Version(program.0, "v1.2.3"), "Pack::Version is not found");
+        var ast.Decl* pack = program.0.sources.Get("/p/build/Pack.zam").0.file.decl;
+        Assert::[str]Equal("dev", pack.fields.Get(0U){ast.Field.Member*}.init.start.value{str});
+        Assert::[str]Equal("v1.2.3", pack.fields.Get(1U){ast.Field.Member*}.init.start.value{str});
+
+        var (ProjectParser.Program*, ArrList[Err*]*) bare = MapSourcesTest::Parse(MapSourcesTest::Files(2U,
+            "/p/Main.zam", "namespace Main {\n    fun void(uint, str...) main = (argC, argV) {}\n}\n"));
+        Assert::False(Stamp::Version(bare.0, "v1.2.3"), "a program without Pack::Version is stamped");
+    }
+}

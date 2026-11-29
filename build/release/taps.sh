@@ -50,17 +50,11 @@ class Zam < Formula
   when "linux-arm64"  then "$linuxArm64"
   end
 
+  depends_on "zig"
+
   def install
     bin.install "zam"
-    pkgshare.install "std"
-  end
-
-  def caveats
-    <<~EOS
-      With zig on the path, zam compiles its runtime for each target, and a
-      project's native.files need it:
-        brew install zig
-    EOS
+    pkgshare.install "std", "runtime"
   end
 
   test do
@@ -86,9 +80,7 @@ cat >"$manifest" <<EOF
         }
     },
     "bin": "zam.exe",
-    "suggest": {
-        "zig": "main/zig"
-    },
+    "depends": "main/zig",
     "checkver": "github",
     "autoupdate": {
         "architecture": {

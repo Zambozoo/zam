@@ -3,6 +3,7 @@ import {
     std("io/local/FS.zam");
     std("lang/Err.zam");
     std("lang/Strs.zam");
+    std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Target.zam";
     "../codegen/Runtime.zam";
@@ -22,7 +23,7 @@ public namespace RuntimeArchiveTest {
         if(!Assert::True(pack.1 == null, pack.1 == null ? "" : pack.1.Err())) {
             return;
         }
-        var str runtime = Runtime::Dir("");
+        var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
         var (str, Err*) archive = RuntimeArchive::Build(cache, host.0, pack.0, runtime);
         if(!Assert::True(archive.1 == null, archive.1 == null ? "" : archive.1.Err())) {
             return;

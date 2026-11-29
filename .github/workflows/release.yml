@@ -1,8 +1,9 @@
 name: Release
 
 # Releases main as the version it is given, once Test has passed on the commit:
-# builds zam for each platform with LLVM linked in statically, and the target
-# packs, checks each archive, then tags the commit built and publishes them. A
+# builds zam for each platform from its source with the pinned seed, and the
+# target packs, checks each archive, then tags the commit built and publishes
+# them. A
 # version with an -rc.N suffix is a prerelease, which the Homebrew tap and the
 # scoop bucket do not follow.
 on:
@@ -48,10 +49,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  llvm:
-    needs: version
-    uses: ./.github/workflows/llvm.yml
-
   packs:
     needs: version
     uses: ./.github/workflows/packs.yml
@@ -59,31 +56,24 @@ jobs:
       version: ${{ inputs.version }}
 
   zam:
-    needs: llvm
+    needs: packs
     strategy:
       matrix:
         include:
-          - { runner: macos-15, platform: darwin-arm64 }
-          - { runner: macos-15-intel, platform: darwin-amd64 }
-          - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
-          - { runner: ubuntu-24.04, platform: linux-amd64 }
+          - { runner: macos-15, platform: darwin-arm64, target: aarch64-macos }
+          - { runner: macos-15-intel, platform: darwin-amd64, target: x86_64-macos }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64, target: aarch64-linux-musl }
+          - { runner: ubuntu-24.04, platform: linux-amd64, target: x86_64-linux-musl }
           - { runner: windows-latest, platform: windows-amd64, target: x86_64-windows-gnu }
           - { runner: windows-11-arm, platform: windows-arm64, target: aarch64-windows-gnu }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
-    env:
-      ZAM_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-
-      - if: runner.os != 'macOS'
-        uses: mlugg/setup-zig@v2
+      - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
           # A restored cache can keep manifests whose artifacts it trimmed, which links fail on.
@@ -91,11 +81,11 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: llvm-${{ matrix.platform }}
+          name: pack-${{ matrix.target }}
 
-      - run: tar -xzf llvm.tar.gz
+      - run: mkdir -p bin && tar -xzf pack-${{ matrix.target }}.tar.gz -C bin
 
-      - run: build/release/dist.sh "$PWD/llvm" "$VERSION" ${{ matrix.platform }}
+      - run: build/release/dist.sh "$VERSION" ${{ matrix.platform }}
 
       - uses: actions/upload-artifact@v6
         with:
@@ -103,7 +93,7 @@ jobs:
           path: zam-*-${{ matrix.platform }}.*
 
   # Checks each platform's archive as published, with this release's packs and
-  # without zig, as a user installs it; Test checked the rest on this commit.
+  # zig, as a user installs it; Test checked the rest on this commit.
   check:
     needs: [zam, packs]
     strategy:
@@ -122,6 +112,11 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ env.ZIG_VERSION }}
+          use-cache: false
 
       - uses: actions/download-artifact@v7
         with:
@@ -191,3 +186,31 @@ jobs:
             git -C "$repo" commit -am "zam $VERSION"
             git -C "$repo" push
           done
+
+  # Pins the release as the seed the compiler is built by, in a pull request
+  # against main, which a person merges once its checks pass.
+  seed:
+    needs: release
+    if: ${{ !contains(inputs.version, '-') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - run: build/release/seed.sh "$VERSION" checksums.txt build/seed.txt
+
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c "seed-$VERSION"
+          git commit -am "Seed with zam $VERSION"
+          git push origin "seed-$VERSION"
+          gh pr create --base main --head "seed-$VERSION" --title "Seed with zam $VERSION" --body "Pins zam $VERSION, just released, as the seed the compiler is built by."
+        env:
+          GH_TOKEN: ${{ github.token }}

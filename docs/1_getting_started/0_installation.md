@@ -1,4 +1,6 @@
 # Installation
+Zam compiles and links through `zig`, so it needs `zig` on the path. Homebrew and scoop install it along with zam.
+
 ## Mac and Linux
 Zam is available through homebrew.
 ```
@@ -16,22 +18,21 @@ zam -h
 ```
 
 ## Binary
-Zam can be built locally through this repository as well.
+Zam builds itself from this repository: the release `build/seed.txt` pins is downloaded, checked against its pinned checksum, and builds the compiler, which then builds itself.
 
 Make sure you have the following installed:
-* `go`
+* `zig`
+* `bash` and `curl`, and `unzip` on Windows
 * `task`
-* `cc`, for the cgo bindings to LLVM
-* LLVM 23 and lld: `brew install llvm lld` on macOS, or `llvm-23-dev` and `liblld-23-dev` from [apt.llvm.org](https://apt.llvm.org) on Debian and Ubuntu
-* `zig`, to compile the runtime and the tests' C harnesses
 
 Then fetch and build.
 ```
 git clone https://github.com/zambozoo/zam
-task build
-./zam -h
+task bootstrap
+bin/bootstrap/stage2 -h
 ```
 
-The tests link against the target packs in `bin/packs`, which `task packs` builds, or those `$ZAM_PACKS` names.
+This builds against the target packs in `bin/packs`, which `task packs` builds, or those `$ZAM_PACKS` names. `$ZAM_SEED` names a zam to build with in place of the pinned release.
 
-The Linux image in `build/docker/` has all of these. `task linux:image` builds it, and `task test:linux` runs the tests in it.
+## The Go compiler
+The original compiler, written in Go, lives in [zam-golang](https://github.com/zambozoo/zam-golang). It can stand in for the pinned release as `$ZAM_SEED`.

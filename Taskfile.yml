@@ -1,44 +1,39 @@
 version: '3'
 
 vars:
-  # Example: task run -- CLI_ARGS="build -v -o out path/to/input"
+  # Example: task run -- build -v -o out path/to/input
   CLI_ARGS: ''
 
+env:
+  ZAM_STD: '{{.ROOT_DIR}}/src/std'
+  ZAM_PACKS: '{{.ZAM_PACKS | default (print .ROOT_DIR "/bin/packs")}}'
+
 tasks:
-  mocks:
-    desc: Regenerate mocks from .mockery.yaml (mockery)
+  bootstrap:
+    desc: Build the compiler from its source into bin/bootstrap, the pinned seed building stage 1 and stage 1 stage 2 (set ZAM_SEED to name another seed)
+    sources: [src/**/*]
+    generates: [bin/bootstrap/stage2*]
     cmds:
-      - go run github.com/vektra/mockery/v2@v2.53.8
+      - build/bootstrap.sh
 
   run:
-    desc: Run the main program (set CLI_ARGS for flags and the input file)
+    desc: Run the compiler built from source with the arguments after --
     silent: true
+    deps: [bootstrap]
     cmds:
-      # go run prints an extra "exit status 1" line on failure; build + exec avoids it.
-      - mkdir -p bin && go build -o bin/zam .
-      - cmd: ./bin/zam {{.CLI_ARGS}}
+      - cmd: bin/bootstrap/stage2 {{.CLI_ARGS}}
         ignore_error: true
 
-  build:
-    desc: Build the Zam binary
-    cmds:
-      - go build -o zam .
-
   test:
-    desc: Run all tests and print per-function coverage
+    desc: Run the compiler's and the standard library's tests with the compiler built from source
+    deps: [bootstrap]
     cmds:
-      - go test ./... -count=1 -cover -coverprofile=coverage.out
-      - go tool cover -func=coverage.out
+      - bin/bootstrap/stage2 test src/...
 
   linux:image:
-    desc: Build the Linux image zam is built and tested in (set ZIG_SHA256 to override the Zig tarball's known checksum)
+    desc: Build the Linux image target packs are built in (set ZIG_SHA256 to override the Zig tarball's known checksum)
     cmds:
       - docker build --build-arg ZIG_SHA256={{.ZIG_SHA256}} -t zam-linux build/docker
-
-  test:linux:
-    desc: Run all tests in the Linux image
-    cmds:
-      - docker run --rm -v "$PWD":/src -v zam-linux-cache:/root/.cache zam-linux go test ./... -count=1 --race
 
   packs:
     desc: Build target packs into bin/packs in the Linux image (set TARGETS; add --runtime-only to rebuild only the runtime)
@@ -47,25 +42,17 @@ tasks:
     cmds:
       - docker run --rm -v "$PWD":/src -v zam-linux-cache:/root/.cache zam-linux build/docker/pack.sh {{.TARGETS}} {{.CLI_ARGS}}
 
-  test:windows:
-    desc: Run the end-to-end tests natively for Windows under Wine in the Linux image and summarize what passes (report only; set TARGET for another Windows target)
-    vars:
-      TARGET: '{{.TARGET | default "aarch64-windows-gnu"}}'
-    cmds:
-      - cmd: docker run --rm -v "$PWD":/src -v zam-linux-cache:/root/.cache -e ZAM_TEST_TARGET={{.TARGET}} zam-linux go test ./internal/compiler/3_build -count=1 -timeout 20m -json > windows-report.json
-        ignore_error: true
-      - go run ./internal/compiler/3_build/nativereport < windows-report.json
-
   test:cross:
     desc: Cross-build a hello world and an HTTPS fetch for Linux on this machine and run them in Debian (arm64) and Alpine (amd64) containers (needs the network; set URL to fetch another)
     vars:
       URL: '{{.URL | default "https://example.com"}}'
+    deps: [bootstrap]
     cmds:
-      - mkdir -p bin/cross && go build -o bin/zam .
       - |
+        mkdir -p bin/cross
         for target in aarch64-linux-musl x86_64-linux-musl; do
-          ZAM_PACKS="$PWD/bin/packs" bin/zam build --target $target -o bin/cross/hello-$target docs/0_example/helloworld/Main.zam
-          ZAM_PACKS="$PWD/bin/packs" bin/zam build --target $target -o bin/cross/https-$target build/docker/cross/https/Main.zam
+          bin/bootstrap/stage2 build --target $target -o bin/cross/hello-$target docs/0_example/helloworld/Main.zam
+          bin/bootstrap/stage2 build --target $target -o bin/cross/https-$target build/docker/cross/https/Main.zam
         done
       - docker run --rm --platform linux/arm64 -v "$PWD/bin/cross":/cross zam-linux sh -c '/cross/hello-aarch64-linux-musl && /cross/https-aarch64-linux-musl {{.URL}}'
       - docker run --rm --platform linux/amd64 -v "$PWD/bin/cross":/cross alpine:3 sh -c '/cross/hello-x86_64-linux-musl && /cross/https-x86_64-linux-musl {{.URL}}'
@@ -89,9 +76,9 @@ tasks:
   runtime:
     desc: Compile the C runtime's sources, warnings as errors
     cmds:
-      - make -C internal/compiler/3_build/runtime
+      - make -C src/runtime
 
   runtime:clean:
     cmds:
-      - make -C internal/compiler/3_build/runtime clean
+      - make -C src/runtime clean
 

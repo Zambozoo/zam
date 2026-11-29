@@ -9,7 +9,7 @@ import {
 
 public namespace RuntimeTest {
     public fun void(uint, str...) Tables = (argC, argV) {
-        var (HashMap[str, str]*, Err*) tables = Runtime::Tables(Runtime::Dir(""));
+        var (HashMap[str, str]*, Err*) tables = Runtime::Tables(Runtime::Dir(System::Env("ZAM_STD").0));
         if(!Assert::True(tables.1 == null, "cannot read the runtime's tables")) {
             Assert::Fatal(tables.1.Err());
         }

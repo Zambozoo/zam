@@ -1,4 +1,0 @@
-import dep("Dep.zam");
-
-public namespace Main {
-}

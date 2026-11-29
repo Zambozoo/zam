@@ -179,6 +179,12 @@ public namespace CommandTest {
         CommandTest::rejects("zam build --target riscv64-linux-musl input", "unknown target \"riscv64-linux-musl\"");
     }
 
+    public fun void(uint, str...) Versions = (argC, argV) {
+        Assert::[str]Equal("", CommandTest::accepts("zam build input").version);
+        Assert::[str]Equal("v1.2.3", CommandTest::accepts("zam build --version v1.2.3 input").version);
+        CommandTest::rejects("zam run --version v1.2.3 input", "version");
+    }
+
     public fun void(uint, str...) Sizes = (argC, argV) {
         var Command* c = CommandTest::accepts("zam build --stack-size 1MB --heap-size 2GB --gc-ratio 0.5 -N 1MB -M 4GB input");
         Assert::[int]Equal(1048576, c.initialStackSize);
@@ -274,9 +280,9 @@ public namespace CommandTest {
             return;
         }
         var JSON* j = parsed.0;
-        Assert::[uint]Equal(26U, j.Len());
+        Assert::[uint]Equal(27U, j.Len());
         Assert::[str]Equal("Verb", j.Keys().Get(0U));
-        Assert::[str]Equal("WriteProject", j.Keys().Get(25U));
+        Assert::[str]Equal("WriteProject", j.Keys().Get(26U));
         Assert::[str]Equal("build", j.Get("Verb").0.AsStr());
         Assert::[str]Equal(CommandTest::input("input"), j.Get("InputPath").0.AsStr());
         Assert::[str]Equal("out", j.Get("OutputPath").0.AsStr());

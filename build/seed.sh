@@ -1,0 +1,85 @@
+#!/bin/bash
+# Prints the path of the zam that builds the compiler: $ZAM_SEED when set, else
+# the published release build/seed.txt pins, its archive for this platform
+# downloaded from $ZAM_RELEASES_URL, or zam's releases, checked against the
+# SHA-256 pinned for it, and kept in zam's cache. It needs curl, and unzip on
+# Windows, whose release is a zip.
+#
+# usage: build/seed.sh
+set -euo pipefail
+
+if [[ -n ${ZAM_SEED:-} ]]; then
+    echo "$ZAM_SEED"
+    exit 0
+fi
+
+cd "$(dirname "$0")/.."
+pin=build/seed.txt
+version=$(awk '$1 == "version" { print $2 }' "$pin")
+
+case $(uname -s) in
+Darwin) os=darwin ;;
+Linux) os=linux ;;
+MINGW* | MSYS* | CYGWIN*) os=windows ;;
+*) echo "seed: no release is built for $(uname -s)" >&2 && exit 1 ;;
+esac
+case $(uname -m) in
+arm64 | aarch64) arch=arm64 ;;
+x86_64 | amd64) arch=amd64 ;;
+*) echo "seed: no release is built for $(uname -m)" >&2 && exit 1 ;;
+esac
+extension=tar.gz
+binary=zam
+if [[ $os == windows ]]; then
+    extension=zip
+    binary=zam.exe
+fi
+archive=zam-$version-$os-$arch.$extension
+want=$(awk -v archive="$archive" '$2 == archive { print $1 }' "$pin")
+if [[ -z $want ]]; then
+    echo "seed: $pin pins no checksum for $archive" >&2
+    exit 1
+fi
+
+if [[ -n ${ZAM_CACHE_DIR:-} ]]; then
+    cache=$ZAM_CACHE_DIR
+elif [[ $os == darwin ]]; then
+    cache=$HOME/Library/Caches/zam
+elif [[ $os == windows ]]; then
+    cache=$LOCALAPPDATA/zam
+else
+    cache=${XDG_CACHE_HOME:-$HOME/.cache}/zam
+fi
+dir=$cache/seed/$version
+if [[ -f $dir/$binary ]]; then
+    echo "$dir/$binary"
+    exit 0
+fi
+
+mkdir -p "$cache/seed"
+staging=$(mktemp -d "$cache/seed/$version.tmp-XXXXXX")
+trap 'rm -rf "$staging"' EXIT
+releases=${ZAM_RELEASES_URL:-https://github.com/zambozoo/zam/releases/download}
+curl -fsSL -o "$staging/$archive" "${releases%/}/$version/$archive"
+if command -v sha256sum >/dev/null; then
+    got=$(sha256sum "$staging/$archive" | awk '{ print $1 }')
+else
+    got=$(shasum -a 256 "$staging/$archive" | awk '{ print $1 }')
+fi
+if [[ $got != "$want" ]]; then
+    echo "seed: $archive has checksum $got, not the $want $pin pins" >&2
+    exit 1
+fi
+
+mkdir -p "$staging/seed"
+if [[ $extension == zip ]]; then
+    if ! command -v unzip >/dev/null; then
+        echo "seed: unzip is needed to extract $archive" >&2
+        exit 1
+    fi
+    unzip -q "$staging/$archive" -d "$staging/seed"
+else
+    tar -xzf "$staging/$archive" -C "$staging/seed"
+fi
+mv "$staging/seed" "$dir" 2>/dev/null || [[ -f $dir/$binary ]]
+echo "$dir/$binary"

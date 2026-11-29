@@ -1,0 +1,40 @@
+import {
+    std("lang/Iter.zam");
+    "../syntax/ProjectParser.zam";
+    "../syntax/Source.zam";
+    "../syntax/TokenKind.zam";
+    ast = "../syntax/ast/*";
+}
+
+// Stamp writes a release's version into the compiler it is building
+public namespace Stamp {
+    // Version sets the string Pack::Version is initialized to in the main project of program to version, answering whether program declares it. It is how a release of the compiler knows its version, and so which release's packs it downloads
+    public fun bool(ProjectParser.Program*, str) Version = (program, version) {
+        var Source* main = null;
+        var Iter[(str, Source*)]* all = program.sources.Iter();
+        for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
+            if(next.0.1.file.decl == program.main) {
+                main = next.0.1;
+            }
+        }
+        if(main == null) {
+            return false;
+        }
+        all = program.sources.Iter();
+        for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
+            var Source* s = next.0.1;
+            var ast.Decl* d = s.file.decl;
+            if(s.project != main.project || d == null || d.kind != ast.Field.Kind::Namespace || d.name.value{str} != "Pack") {
+                continue;
+            }
+            for(var uint i = 0U; i < d.fields.Len(); i++) {
+                var ast.Field.Member* f = d.fields.Get(i){ast.Field.Member*};
+                if(f != null && f.kind == ast.Field.Kind::Member && f.name.value{str} == "Version" && f.init != null && f.init.kind == ast.Expr.Kind::Symbol && f.init.start.kind == TokenKind::StringLiteral) {
+                    f.init.start.value = version;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

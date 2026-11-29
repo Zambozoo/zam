@@ -110,6 +110,8 @@ public class Command {
     public var Optimization optimization;
     public var Target target;
     public var bool hasTarget;
+    // version is the release a build of the zam compiler is stamped as, or "" for a development build
+    public var str version;
     public var Arr[str]* runArgs;
     public var Arr[str]* testTargets;
     public var str runPattern;
@@ -185,6 +187,7 @@ public class Command {
         } else {
             o.Set("Target", this.target.JSON());
         }
+        o.Set("Version", JSON::NewStr(this.version));
         o.Set("RunArgs", listJSON(this.runArgs));
         o.Set("TestTargets", listJSON(this.testTargets));
         o.Set("RunPattern", JSON::NewStr(this.runPattern));
@@ -215,6 +218,7 @@ public class Command {
         c.inputPath = "";
         c.outputPath = "";
         c.optimization = Optimization::Default;
+        c.version = "";
         c.runArgs = empty();
         c.testTargets = c.runArgs;
         c.runPattern = "";
@@ -315,8 +319,10 @@ public class Command {
         var Flag* gcReturnAge = fs.Int("gc-return-age", "", Default::gcReturnAge, "collections a run of free pages waits before it is given back to the system");
         var Flag* optimize = fs.Text("optimize", "O", "2", "how far to optimize the program: 0, 1, 2, 3, or s for size");
         var Flag* targetFlag = null;
+        var Flag* version = null;
         if(verb == Verb::Build) {
             targetFlag = fs.Text("target", "", "", "the platform to compile for, the host when unset: one of " + Target::Names());
+            version = fs.Text("version", "", "", "the release version to stamp into the zam compiler being built");
         }
         var Flag* noProject = fs.Bool("no-project", "n", false, "ignore project files and compile local files as one project depending only on std");
         var Flag* runPattern = null;
@@ -384,6 +390,9 @@ public class Command {
             }
         }
 
+        if(version != null) {
+            c.version = version.strValue;
+        }
         if(targetFlag != null && targetFlag.strValue != "") {
             var (Target, Err*) t = Target::Parse(targetFlag.strValue);
             if(t.1 != null) {

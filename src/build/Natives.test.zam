@@ -4,6 +4,7 @@ import {
     std("io/local/FS.zam");
     std("lang/Err.zam");
     std("lang/Strs.zam");
+    std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Target.zam";
     "../codegen/Runtime.zam";
@@ -26,7 +27,7 @@ public namespace NativesTest {
         if(!Assert::True(host.1 == null && pack.1 == null, "no host pack")) {
             return;
         }
-        var (ArrList[str]*, Err*) objects = Natives::Compile(project.0, dir, host.0, pack.0, Runtime::Dir(""), dir);
+        var (ArrList[str]*, Err*) objects = Natives::Compile(project.0, dir, host.0, pack.0, Runtime::Dir(System::Env("ZAM_STD").0), dir);
         if(Assert::True(objects.1 == null, objects.1 == null ? "" : objects.1.Err()) && Assert::True(objects.0.Len() == 1U, "one native compiles to no object")) {
             Assert::True(FS::Exists(objects.0.Get(0U)), objects.0.Get(0U));
         }

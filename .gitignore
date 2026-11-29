@@ -3,9 +3,8 @@
 .scratch
 .vscode
 out
-internal/compiler/3_build/runtime/build
+src/runtime/build
 bin
-vendor
 /zam
 node_modules
 *.vsix
@@ -14,3 +13,5 @@ editors/vscode/images
 native-report.json
 *.tar.gz
 windows-report.json
+*.o
+.task

@@ -1,8 +1,6 @@
-# Builds and tests zam on Linux, and builds target packs: Go, LLVM and lld 23
-# from apt.llvm.org, CMake, Zig, and Wine to run what is built for Windows on
-# the image's architecture. The C libraries the codec natives wrap come from
-# the packs.
-FROM golang:1.25-trixie
+# Builds target packs: CMake, Zig, and LLVM 23's tools from apt.llvm.org,
+# which check the objects built and compile Windows resources.
+FROM debian:trixie
 
 ARG LLVM_VERSION=23
 ARG ZIG_VERSION=0.17.1
@@ -23,8 +21,7 @@ RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries \
         > /etc/apt/sources.list.d/llvm.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        llvm-${LLVM_VERSION}-dev liblld-${LLVM_VERSION}-dev lld-${LLVM_VERSION} lldb-${LLVM_VERSION} \
-        build-essential pkg-config cmake wine \
+        llvm-${LLVM_VERSION} build-essential pkg-config cmake perl file \
     && rm -rf /var/lib/apt/lists/*
 
 RUN case "${TARGETARCH}" in amd64) arch=x86_64 sum=${ZIG_SHA256:-$ZIG_SHA256_AMD64} ;; arm64) arch=aarch64 sum=${ZIG_SHA256:-$ZIG_SHA256_ARM64} ;; *) exit 1 ;; esac \
@@ -35,24 +32,6 @@ RUN case "${TARGETARCH}" in amd64) arch=x86_64 sum=${ZIG_SHA256:-$ZIG_SHA256_AMD
     && tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1 \
     && rm /tmp/zig.tar.xz
 
-ENV PATH="/opt/zig:/usr/lib/llvm-${LLVM_VERSION}/bin:${PATH}" \
-    CGO_ENABLED=1 \
-    WINEDEBUG=-all \
-    WINEDLLOVERRIDES="mscoree,mshtml=" \
-    XDG_RUNTIME_DIR=/run/user/0
-
-# Debian's Wine 10.0 marks its Linux-side ntdll.so for BTI, though the entry
-# points of its system call and Unix call dispatchers, which Windows code
-# branches to indirectly, have no landing pad. Where the CPU enforces BTI,
-# every such call faults, and handling the fault calls again, so Wine never
-# starts. Without the marking the library runs unenforced.
-RUN if [ "${TARGETARCH}" = arm64 ]; then \
-        objcopy --remove-section .note.gnu.property /usr/lib/aarch64-linux-gnu/wine/aarch64-unix/ntdll.so; \
-    fi
-
-# Wine sets up its prefix here rather than on a test's first run, without the
-# Mono and Gecko installs it would otherwise offer, and finds the session
-# directory it complains of the lack of.
-RUN install -d -m 700 /run/user/0 && wineboot --init && wineserver -w
+ENV PATH="/opt/zig:/usr/lib/llvm-${LLVM_VERSION}/bin:${PATH}"
 
 WORKDIR /src

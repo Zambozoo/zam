@@ -21,6 +21,7 @@ import {
     "lsp/Server.zam";
     "build/Build.zam";
     "build/Pack.zam";
+    "build/Stamp.zam";
     "syntax/LocalPackages.zam";
     "syntax/LocalSources.zam";
     "syntax/PackageArchive.zam";
@@ -262,6 +263,9 @@ namespace Main {
             var ProjectParser* parser = ProjectParser::New(sources, fetcher, r.0.maxThreads{uint}, r.0.noProject, r.0.writeProject);
             var (ProjectParser.Program*, ArrList[Err*]*) program = parser.Parse(entry, extra);
             onError(Step::Syntax, program.1.Len(), program.1.Arr().Arr()...);
+            if(r.0.version != "") {
+                Stamp::Version(program.0, r.0.version);
+            }
             if(r.0.verb == Verb::Test && env("ZAM_DUMP") == "") {
                 var (Tests.Prepared*, ArrList[Err*]*) prepared = Tests::Prepare(r.0, program.0, tests, sources, fetcher);
                 if(prepared.1 != null && prepared.1.Len() == 1U && prepared.1.Get(0U) == Tests.Errs::NoTests) {

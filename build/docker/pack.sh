@@ -344,7 +344,7 @@ windowsLibraries() {
 # buildRuntime compiles the zam runtime against the pack's headers into
 # lib/libzamrt.a.
 buildRuntime() {
-    local runtime=$repo/internal/compiler/3_build/runtime objects=$work/runtime
+    local runtime=$repo/src/runtime objects=$work/runtime
     rm -rf "$objects"
     mkdir -p "$objects"
     local includes=(-I"$runtime/src" -I"$runtime/include" -I"$pack/include" -I"$pack/include/libxml2")
