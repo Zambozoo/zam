@@ -72,4 +72,6 @@ jobs:
       # The binary as a release builds it, checked whether or not the tests
       # passed.
       - if: ${{ !cancelled() }}
-        run: build/release/check.sh --all "$VERSION" "$(build/release/dist.sh "$VERSION" ${{ matrix.platform }})" release-packs
+        run: |
+          archive=$(build/release/dist.sh "$VERSION" ${{ matrix.platform }})
+          build/release/check.sh --all "$VERSION" "$archive" release-packs

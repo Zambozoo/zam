@@ -62,9 +62,9 @@ trap 'rm -rf "$staging"' EXIT
 releases=${ZAM_RELEASES_URL:-https://github.com/zambozoo/zam/releases/download}
 curl -fsSL -o "$staging/$archive" "${releases%/}/$version/$archive"
 if command -v sha256sum >/dev/null; then
-    got=$(sha256sum "$staging/$archive" | awk '{ print $1 }')
+    got=$(sha256sum <"$staging/$archive" | awk '{ print $1 }')
 else
-    got=$(shasum -a 256 "$staging/$archive" | awk '{ print $1 }')
+    got=$(shasum -a 256 <"$staging/$archive" | awk '{ print $1 }')
 fi
 if [[ $got != "$want" ]]; then
     echo "seed: $archive has checksum $got, not the $want $pin pins" >&2
