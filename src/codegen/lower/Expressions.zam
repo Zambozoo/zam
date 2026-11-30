@@ -173,6 +173,8 @@ class Expressions {
                 return this.allocation(x{ast.Expr.New*});
             case (ast.Expr.Kind::Tuple)
                 return this.tuple(x{ast.Expr.Tuple*});
+            case (ast.Expr.Kind::Assign)
+                return this.assign(x{ast.Expr.Assign*});
             case (ast.Expr.Kind::TypeValue) {
                 var Type* named = this.e.ground(this.p.model.TypeOf(x{ast.Expr.TypeValue*}.named));
                 if(Members::DeclOf(Program::stripConst(named)) != null) {
@@ -255,14 +257,6 @@ class Expressions {
             }
         }
         return this.unsupported("a " + tok.kind.text + " expression");
-    }
-
-    // AssignTo stores v, of type from, into the place target names
-    public fun void(ast.Expr*, Value*, Type*) AssignTo = (target, v, from) {
-        var Place* pl = this.place(target);
-        if(pl != null) {
-            this.store(pl, this.convert(v, from, pl.ty));
-        }
     }
 
     // place answers where x names, or null where it names what this cannot lower yet
@@ -597,6 +591,8 @@ class Expressions {
             }
             case (TokenKind::AndAnd, TokenKind::OrOr)
                 return this.logical(x);
+            case (TokenKind::QuestionQuestion)
+                return this.coalesce(x);
             case (TokenKind::EqualEqual, TokenKind::BangEqual, TokenKind::Less, TokenKind::Greater, TokenKind::LessEqual, TokenKind::GreaterEqual)
                 return this.comparison(x);
             case (TokenKind::Spaceship)
@@ -766,10 +762,61 @@ class Expressions {
         return this.zext(Builder::PhiValue(phi));
     }
 
+    // aggregateTernary copies the arm of x its condition picks into a rooted slot of t, answering the slot's address
+    fun Value*(ast.Expr.Ternary*, Type*) aggregateTernary = (x, t) {
+        if(!this.Held(t)) {
+            return this.unsupported("a ternary of type " + t.Text());
+        }
+        var Place* out = this.SlotPlace(this.e.Temp(t), t);
+        var Value* condition = this.Condition(x.condition);
+        var Module.Block* then = this.e.fn.AddBlock();
+        var Module.Block* otherwise = this.e.fn.AddBlock();
+        var Module.Block* end = this.e.fn.AddBlock();
+        this.b.CondBr(condition, then, otherwise);
+        var ArrList[Module.Block*]* arms = ArrList::[Module.Block*]New(2U, then, otherwise);
+        var ArrList[ast.Expr*]* exprs = ArrList::[ast.Expr*]New(2U, x.then, x.otherwise);
+        for(var uint i = 0U; i < 2U; i++) {
+            this.b.At(arms.Get(i));
+            this.store(out, this.As(exprs.Get(i), t));
+            this.b.Br(end);
+        }
+        this.b.At(end);
+        return out.address;
+    }
+
+    // coalesce answers the first operand of x that is not null, or the last, evaluating none after the one answered
+    fun Value*(ast.Expr.NAry*) coalesce = (x) {
+        var Type* t = this.typeOf(x);
+        if(this.kindOf(Program::stripConst(t)) != Kind::Pointer) {
+            return this.unsupported("coalescing a value of type " + t.Text());
+        }
+        var Module.Block* end = this.e.fn.AddBlock();
+        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
+        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0U);
+        for(var uint i = 0U; i < x.operands.Len(); i++) {
+            var Value* v = this.As(x.operands.Get(i), t);
+            values.AddLast(v);
+            blocks.AddLast(this.b.Block());
+            if(i + 1U == x.operands.Len()) {
+                this.b.Br(end);
+                break;
+            }
+            var Module.Block* next = this.e.fn.AddBlock();
+            this.b.CondBr(this.b.ICmp("ne", v, Program::Word(0U)), end, next);
+            this.b.At(next);
+        }
+        this.b.At(end);
+        var Module.Instr* phi = this.b.Phi(IrType::Int(64U));
+        for(var uint i = 0U; i < values.Len(); i++) {
+            Builder::Incoming(phi, values.Get(i), blocks.Get(i));
+        }
+        return Builder::PhiValue(phi);
+    }
+
     fun Value*(ast.Expr.Ternary*) ternary = (x) {
         var Type* t = this.typeOf(x);
         if(this.kindOf(t) == Kind::Aggregate) {
-            return this.unsupported("a ternary of aggregates");
+            return this.aggregateTernary(x, t);
         }
         var Value* condition = this.Condition(x.condition);
         var Module.Block* then = this.e.fn.AddBlock();
@@ -1020,9 +1067,6 @@ class Expressions {
     // callKind calls a native, a static method, an instance method or a closure
     fun Value*(ast.Expr.Call*) callKind = (x) {
         if(x.callee.kind == ast.Expr.Kind::Cast && x.callee{ast.Expr.Cast*}.inner.kind == ast.Expr.Kind::Native) {
-            if(this.armed != null) {
-                return this.unsupported("async of call");
-            }
             return this.nativeCall(x);
         }
         var ast.Field.Method* method = this.staticCallee(x.callee);
@@ -1056,6 +1100,8 @@ class Expressions {
 
     // nativeCall calls the native x's callee names through the native table, or computes it in place when it is an intrinsic
     fun Value*(ast.Expr.Call*) nativeCall = (x) {
+        var Spawn* spawn = this.armed;
+        this.armed = null;
         var ast.Expr.Cast* cast = x.callee{ast.Expr.Cast*};
         var str id = cast.inner{ast.Expr.Native*}.id.value{str};
         var Type* t = this.e.ground(this.p.model.TypeOf(cast.to));
@@ -1063,7 +1109,9 @@ class Expressions {
             return this.unsupported("native " + id + " called as " + t.Text());
         }
         var Type.Function* ft = t{Type.Function*};
-        if(Strs::HasPrefix(id, "STD_ENUM_") && Intrinsics::Is(id)) {
+        if(Intrinsics::Is(id) && spawn != null) {
+            return this.spawnIntrinsic(spawn, x, ft, id);
+        } else if(Strs::HasPrefix(id, "STD_ENUM_") && Intrinsics::Is(id)) {
             return this.enumIntrinsic(x, ft, id);
         } else if(Intrinsics::Is(id)) {
             return this.nativeIntrinsic(x, ft, id);
@@ -1075,12 +1123,14 @@ class Expressions {
             return this.unsupported("a native call with variadic arguments");
         }
         var ArrList[uint]* slots = ArrList::[uint]New(0U);
+        var ArrList[Type*]* params = ArrList::[Type*]New(0U);
         var uint argWords = 0U;
         for(var uint i = 0U; i < ft.parameters.Len(); i++) {
             var Type* param = ft.parameters.Get(i);
             if(!this.Held(param)) {
                 return this.unsupported("an argument of type " + param.Text());
             }
+            params.AddLast(param);
             slots.AddLast(this.e.Temp(param));
             argWords = argWords + this.Words(param);
         }
@@ -1091,7 +1141,9 @@ class Expressions {
                 return this.unsupported("a result of type " + ft.returns.Text());
             }
             resultWords = this.Words(ft.returns);
-            result = this.e.slot(this.e.Temp(ft.returns));
+            if(spawn == null) {
+                result = this.e.slot(this.e.Temp(ft.returns));
+            }
         }
         for(var uint i = 0U; i < ft.parameters.Len() && this.e.reason == ""; i++) {
             this.store(this.SlotPlace(slots.Get(i), ft.parameters.Get(i)), this.As(x.arguments.Get(i), ft.parameters.Get(i)));
@@ -1099,6 +1151,19 @@ class Expressions {
         var Value* args = Value::Null();
         if(slots.Len() > 0U) {
             args = this.e.slot(slots.Get(0U));
+        }
+        if(this.e.reason != "") {
+            return Program::Word(0U);
+        } else if(spawn != null) {
+            var Value* resultType = Value::Null();
+            if(resultWords > 0U) {
+                resultType = this.p.TypeID(ft.returns);
+            }
+            var Module.Function* entry = this.p.NativeEntry(index.0, argWords, resultWords);
+            var Value* info = this.spawnInfo(ft, null, params, null, 0U);
+            var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, resultType));
+            spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
+            return Program::Word(0U);
         }
         this.p.Call(this.b, "zamrt_call_native", ArrList::[Value*]New(6U, this.e.threadValue(), Program::Word(index.0), args, Program::Word(argWords), result, Program::Word(resultWords)));
         if(resultWords == 0U) {
@@ -1109,11 +1174,50 @@ class Expressions {
         return this.b.Load(IrType::Int(64U), result, false, 0U);
     }
 
+    // spawnIntrinsic starts a thread computing the intrinsic id that x calls as ft, its arguments evaluated here, but for an enum intrinsic's enum, which its entry is compiled for
+    fun Value*(Spawn*, ast.Expr.Call*, Type.Function*, str) spawnIntrinsic = (spawn, x, ft, id) {
+        if(x.arguments.Len() != ft.parameters.Len()) {
+            return this.unsupported("native " + id + " as " + ft.Text());
+        }
+        var Type* enumType = null;
+        var uint first = 0U;
+        if(Strs::HasPrefix(id, "STD_ENUM_")) {
+            if(x.arguments.Len() == 0U || x.arguments.Get(0U).kind != ast.Expr.Kind::TypeValue) {
+                return this.unsupported("native " + id + " passed no enum's type value first");
+            }
+            enumType = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0U){ast.Expr.TypeValue*}.named));
+            first = 1U;
+        }
+        var ArrList[uint]* slots = ArrList::[uint]New(0U);
+        var ArrList[Type*]* params = ArrList::[Type*]New(0U);
+        for(var uint i = first; i < ft.parameters.Len(); i++) {
+            var Type* param = this.e.ground(ft.parameters.Get(i));
+            if(!this.Held(param)) {
+                return this.unsupported("an argument of type " + param.Text());
+            }
+            params.AddLast(param);
+            slots.AddLast(this.e.Temp(param));
+        }
+        for(var uint i = 0U; i < params.Len() && this.e.reason == ""; i++) {
+            this.store(this.SlotPlace(slots.Get(i), params.Get(i)), this.As(x.arguments.Get(first + i), params.Get(i)));
+        }
+        if(this.e.reason != "") {
+            return Program::Word(0U);
+        }
+        var Value* args = Value::Null();
+        if(slots.Len() > 0U) {
+            args = this.e.slot(slots.Get(0U));
+        }
+        var Module.Function* entry = this.p.IntrinsicEntry(id, ft, enumType, params);
+        var Value* info = this.spawnInfo(ft, null, params, null, 0U);
+        var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, Value::Null()));
+        spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
+        return Program::Word(0U);
+    }
+
     // nativeIntrinsic computes the native intrinsic id over x's arguments and writes what it answers through the pointer passed last
     fun Value*(ast.Expr.Call*, Type.Function*, str) nativeIntrinsic = (x, ft, id) {
-        var (uint, str, str) shape = Expressions::intrinsicOf(id);
-        var uint arity = shape.0;
-        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 1U || x.arguments.Len() != ft.parameters.Len()) {
+        if(x.arguments.Len() != ft.parameters.Len()) {
             return this.unsupported("native " + id + " as " + ft.Text());
         }
         var ArrList[Value*]* args = ArrList::[Value*]New(0U);
@@ -1123,6 +1227,16 @@ class Expressions {
                 return this.unsupported("an argument of type " + param.Text());
             }
             args.AddLast(this.As(x.arguments.Get(i), param));
+        }
+        return this.IntrinsicOf(ft, id, args);
+    }
+
+    // IntrinsicOf computes the native intrinsic id, called as ft, over args, writing what it answers through the pointer passed last
+    fun Value*(Type.Function*, str, ArrList[Value*]*) IntrinsicOf = (ft, id, args) {
+        var (uint, str, str) shape = Expressions::intrinsicOf(id);
+        var uint arity = shape.0;
+        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 1U || args.Len() != ft.parameters.Len()) {
+            return this.unsupported("native " + id + " as " + ft.Text());
         }
         var Value* out = this.b.Cast("inttoptr", args.Get(arity), IrType::Ptr());
         var IrType* i64 = IrType::Int(64U);
@@ -1161,10 +1275,6 @@ class Expressions {
             return this.unsupported("native " + id + " passed no enum's type value first");
         }
         var Type* t = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0U){ast.Expr.TypeValue*}.named));
-        var ast.Decl* d = Members::DeclOf(Program::stripConst(t));
-        if(d == null || d.kind != ast.Field.Kind::Enum) {
-            return this.unsupported("native " + id + " passed " + t.Text() + ", which is not an enum");
-        }
         var ArrList[Value*]* args = ArrList::[Value*]New(0U);
         for(var uint i = 1U; i < ft.parameters.Len(); i++) {
             var Type* param = this.e.ground(ft.parameters.Get(i));
@@ -1172,6 +1282,21 @@ class Expressions {
                 return this.unsupported("an argument of type " + param.Text());
             }
             args.AddLast(this.As(x.arguments.Get(i), param));
+        }
+        return this.EnumIntrinsicOf(ft, id, t, args);
+    }
+
+    // EnumIntrinsicOf computes the enum intrinsic id, called as ft, for the enum t over args, all but the enum's type value, writing what it answers through the pointer passed last
+    fun Value*(Type.Function*, str, Type*, ArrList[Value*]*) EnumIntrinsicOf = (ft, id, t, args) {
+        var uint arity = 0U;
+        if(id == "STD_ENUM_ORDINAL" || id == "STD_ENUM_ADDRESS") {
+            arity = 1U;
+        }
+        var ast.Decl* d = Members::DeclOf(Program::stripConst(t));
+        if(!Function::isVoid(ft.returns) || args.Len() != arity + 1U) {
+            return this.unsupported("native " + id + " as " + ft.Text());
+        } else if(d == null || d.kind != ast.Field.Kind::Enum) {
+            return this.unsupported("native " + id + " passed " + t.Text() + ", which is not an enum");
         }
         var Value* out = this.b.Cast("inttoptr", args.Get(arity), IrType::Ptr());
         var ArrList[ast.Field.Value*]* values = Function::EnumValues(d);
@@ -1762,8 +1887,11 @@ class Expressions {
         var uint n = arguments.Len() - from;
         if(n == 1U && arguments.Get(from).kind == ast.Expr.Kind::Spread) {
             var ast.Expr* inner = arguments.Get(from){ast.Expr.Spread*}.inner;
-            if(this.kindOf(this.typeOf(inner)) != Kind::Pointer) {
-                return this.unsupported("spreading " + this.typeOf(inner).Text());
+            var Type* spread = Program::stripConst(this.typeOf(inner));
+            if(spread.kind == Type.Kind::Array && spread{Type.Array*}.sized) {
+                return this.spreadArray(inner, spread{Type.Array*}, element);
+            } else if(this.kindOf(spread) != Kind::Pointer) {
+                return this.unsupported("spreading " + spread.Text());
             }
             return this.Of(inner);
         } else if(n == 0U) {
@@ -1809,6 +1937,30 @@ class Expressions {
         return this.b.Cast("ptrtoint", run, IrType::Int(64U));
     }
 
+    // spreadArray answers a fresh run of element holding each element of the array inner, of type array, converted
+    fun Value*(ast.Expr*, Type.Array*, Type*) spreadArray = (inner, array, element) {
+        if(!this.Held(element) || !this.Held(array.inner)) {
+            return this.unsupported("spreading " + array.Text());
+        }
+        var Value* source = this.Of(inner);
+        var uint from = this.p.layout.FieldInfo(array.inner).0;
+        var uint stride = this.p.layout.FieldInfo(element).0;
+        var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(element), Program::Word(array.size)));
+        for(var uint i = 0U; i < array.size && this.e.reason == ""; i++) {
+            var Place* src = new(Place);
+            src.address = this.b.Gep(IrType::Int(8U), source, ArrList::[Value*]New(1U, Program::Word(i * from)), false);
+            src.ty = array.inner;
+            src.width = from;
+            var Place* dst = new(Place);
+            dst.address = this.b.Gep(IrType::Int(8U), run, ArrList::[Value*]New(1U, Program::Word(i * stride)), false);
+            dst.ty = element;
+            dst.width = stride;
+            dst.heap = true;
+            this.store(dst, this.convert(this.load(src), array.inner, element));
+        }
+        return this.b.Cast("ptrtoint", run, IrType::Int(64U));
+    }
+
     // concat joins the strings x adds up, each kept rooted until the statement ends
     fun Value*(ast.Expr.NAry*, Type*) concat = (x, t) {
         var Value* v = this.As(x.operands.Get(0U), t);
@@ -1844,6 +1996,45 @@ class Expressions {
             pl.ty = tuple.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
             this.store(pl, values.Get(i));
+        }
+        return base;
+    }
+
+    // assign stores each element of the tuple x assigns into its target, every element read before any is stored, answering the tuple stored
+    fun Value*(ast.Expr.Assign*) assign = (x) {
+        var Type* t = Program::stripConst(this.typeOf(x.value));
+        var Type* r = Program::stripConst(this.typeOf(x));
+        if(t.kind != Type.Kind::Tuple || t{Type.Tuple*}.types.Len() != x.targets.Len() || r.kind != Type.Kind::Tuple) {
+            return this.unsupported("assigning " + t.Text());
+        }
+        var Type.Tuple* from = t{Type.Tuple*};
+        var Type.Tuple* to = r{Type.Tuple*};
+        var Value* v = this.Of(x.value);
+        var ArrList[uint]* offsets = this.p.layout.Tuple(from).2;
+        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
+        for(var uint i = 0U; i < from.types.Len() && this.e.reason == ""; i++) {
+            var Place* pl = new(Place);
+            pl.address = this.b.Gep(IrType::Int(8U), v, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), false);
+            pl.ty = from.types.Get(i);
+            pl.width = this.p.layout.FieldInfo(pl.ty).0;
+            values.AddLast(this.load(pl));
+        }
+        var Value* base = this.e.slot(this.e.Temp(to));
+        var ArrList[uint]* assigned = this.p.layout.Tuple(to).2;
+        for(var uint i = 0U; i < x.targets.Len() && this.e.reason == ""; i++) {
+            var Value* converted = this.convert(values.Get(i), from.types.Get(i), to.types.Get(i));
+            if(x.targets.Get(i) != null) {
+                var Place* target = this.place(x.targets.Get(i));
+                if(target == null) {
+                    return Program::Word(0U);
+                }
+                this.store(target, converted);
+            }
+            var Place* pl = new(Place);
+            pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(assigned.Get(i))), true);
+            pl.ty = to.types.Get(i);
+            pl.width = this.p.layout.FieldInfo(pl.ty).0;
+            this.store(pl, converted);
         }
         return base;
     }

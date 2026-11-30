@@ -103,6 +103,8 @@ public class Expressions {
                 }
                 return (ts.Get(1U), true);
             }
+            case (ast.Expr.Kind::Assign)
+                return this.assignment(e{ast.Expr.Assign*});
             case (ast.Expr.Kind::Tuple) {
                 var ArrList[Type*]* ts = this.operands(e{ast.Expr.Tuple*}.elements, false);
                 if(ts == null) {
@@ -208,6 +210,68 @@ public class Expressions {
             ts.AddLast(checked.0);
         }
         return ts;
+    }
+
+    // assignment types e, which assigns each element of a tuple to a target, as the tuple of what it assigns
+    fun (Type*, bool)(ast.Expr.Assign*) assignment = (e) {
+        var ArrList[Type*]* targets = ArrList::[Type*]New(0U);
+        var bool ok = true;
+        var bool untyped = false;
+        for(var uint i = 0U; i < e.targets.Len(); i++) {
+            var ast.Expr* target = e.targets.Get(i);
+            if(target == null) {
+                targets.AddLast(null);
+                continue;
+            }
+            var (Type*, bool) t = this.Check(target);
+            targets.AddLast(t.0);
+            if(!t.1) {
+                ok = false;
+            } else if(t.0 == null) {
+                untyped = true;
+            } else if(!this.IsLValue(target)) {
+                this.checker.fail(target.start, "assignment target is not an lvalue");
+                ok = false;
+            } else if(Expressions::isConst(t.0)) {
+                this.checker.fail(target.start, "cannot assign to const " + t.0.Text());
+                ok = false;
+            }
+        }
+        var (Type*, bool) value = this.Check(e.value);
+        if(!ok || !value.1) {
+            return (null, false);
+        } else if(untyped || value.0 == null) {
+            return (null, true);
+        }
+        var Type* tuple = Subtyping::StripConst(value.0);
+        if(tuple.kind != Type.Kind::Tuple || tuple{Type.Tuple*}.types.Len() != targets.Len()) {
+            return this.fail(e.value.start, "cannot unpack " + value.0.Text() + " into " + targets.Len(){str} + " targets");
+        }
+        var ArrList[Type*]* elements = tuple{Type.Tuple*}.types;
+        var bool literal = e.value.kind == ast.Expr.Kind::Tuple;
+        for(var uint i = 0U; i < targets.Len(); i++) {
+            var Type* target = targets.Get(i);
+            if(target == null) {
+                continue;
+            } else if(literal) {
+                var ast.Expr* element = e.value{ast.Expr.Tuple*}.elements.Get(i);
+                if(!this.Packs(element, elements.Get(i), target)) {
+                    this.checker.fail(element.start, "cannot assign " + elements.Get(i).Text() + " to " + target.Text());
+                    ok = false;
+                }
+            } else if(!this.subtyping.Is(elements.Get(i), target)) {
+                this.checker.fail(e.value.start, "element " + i{str} + " of " + value.0.Text() + " cannot be assigned to " + target.Text());
+                ok = false;
+            }
+        }
+        if(!ok) {
+            return (null, false);
+        }
+        var ArrList[Type*]* assigned = ArrList::[Type*]New(0U);
+        for(var uint i = 0U; i < targets.Len(); i++) {
+            assigned.AddLast(Subtyping::StripConst(targets.Get(i) == null ? elements.Get(i) : targets.Get(i)));
+        }
+        return (Type.Tuple::New(e.start, assigned), true);
     }
 
     // binary types the operator op written as e over xs, typed ts

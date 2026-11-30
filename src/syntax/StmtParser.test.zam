@@ -73,6 +73,7 @@ public namespace StmtParserTest {
         StmtParserTest::parses("_, p.x, q[0], *r = f();", "(assign _ p.x (index q 0) (* r) (call f))");
         StmtParserTest::parses("a, b = b, a;", "(assign a b (tuple b a))");
         StmtParserTest::parses("a, b = c ? d : e;", "(assign a b (? c d e))");
+        StmtParserTest::parses("return x, y = 0, 1;", "(return (assign x y (tuple 0 1)))");
         StmtParserTest::parses("a = 1, b;", "(tuple (= a 1) b)");
         StmtParserTest::parses("a, b;", "(tuple a b)");
         StmtParserTest::parses("for (i, j = 0, n; i < j; i++) {}", "(for (assign i j (tuple 0 n)) (< i j) (i ++) { })");

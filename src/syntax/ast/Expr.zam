@@ -27,7 +27,8 @@ public abstract Expr {
         Native(14),
         Async(15),
         Wait(16),
-        Lambda(17);
+        Lambda(17),
+        Assign(18);
     }
 
     public var Kind kind;
@@ -143,6 +144,30 @@ public abstract Expr {
 
         public fun str() Str = () {
             return "(? " + this.condition.Str() + " " + this.then.Str() + " " + this.otherwise.Str() + ")";
+        }
+    }
+
+    // Assign assigns each element of a tuple to a target, in order, null targets discarding theirs, answering the tuple assigned
+    public class Assign <: Expr* {
+        public var ArrList[Expr*]* targets;
+        public var Expr* value;
+
+        public static fun Assign*(Token*, ArrList[Expr*]*, Expr*) New = (start, targets, value) {
+            var Assign* e = new(Assign);
+            e.kind = Kind::Assign;
+            e.start = start;
+            e.targets = targets;
+            e.value = value;
+            return e;
+        }
+
+        public fun str() Str = () {
+            var str out = "(assign";
+            for(var uint i = 0U; i < this.targets.Len(); i++) {
+                var Expr* target = this.targets.Get(i);
+                out = out + " " + (target == null ? "_" : target.Str());
+            }
+            return out + " " + this.value.Str() + ")";
         }
     }
 

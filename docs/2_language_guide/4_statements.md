@@ -11,14 +11,22 @@ var str text, Err* err = FS::ReadFile(path);
 var int n, str _ = Main::count();
 ```
 
-An assignment to several targets, written as a statement of its own, assigns each an element of a tuple. A target is anything a single `=` assigns to, or `_` to discard its element.
+An assignment to several targets assigns each an element of a tuple. A target is anything a single `=` assigns to, or `_` to discard its element.
 ```
 text, err = FS::ReadFile(other);
 cell.value, _ = Main::count();
 a, b = b, a; // swaps a and b
 ```
 
-The tuple is worked out whole before anything is assigned, then the targets are worked out and assigned left to right. The tuple must have exactly as many elements as there are targets, each fitting the target it is assigned to.
+The tuple is worked out whole before anything is assigned, then the targets are worked out and assigned left to right.
+
+Like a single `=`, it is an expression answering what it assigned: a tuple of each element as its target holds it, or as it was for `_`.
+```
+return x, y = 0, 1;           // assigns x and y, then returns (0, 1)
+var (int, str) t = (n, _ = Main::count());
+```
+
+Arguments to a call are already separated by commas, so `f(x, y = 0, 1)` passes three arguments. Parenthesize the assignment to pass its tuple instead: `f((x, y = 0, 1))`. The tuple must have exactly as many elements as there are targets, each fitting the target it is assigned to.
 
 ## Defer
 `defer` runs a statement when control leaves the block it is written in, however it leaves: by reaching the end, by `return`, or by a `break` or `continue` out of it.

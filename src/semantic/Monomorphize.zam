@@ -235,6 +235,16 @@ public class Monomorphize <: ast.Walker* {
         this.operation(this.model.ExprType(e));
     }
 
+    fun void(ast.Expr.Assign*) VisitExprAssign = (e) {
+        for(var uint i = 0U; i < e.targets.Len(); i++) {
+            if(e.targets.Get(i) != null) {
+                this.VisitExpr(e.targets.Get(i));
+            }
+        }
+        this.VisitExpr(e.value);
+        this.operation(this.model.ExprType(e));
+    }
+
     fun void(ast.Expr.Call*) VisitExprCall = (e) {
         this.VisitExpr(e.callee);
         for(var uint i = 0U; i < e.arguments.Len(); i++) {

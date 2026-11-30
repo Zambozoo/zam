@@ -402,6 +402,41 @@ public class Program {
         this.staticValues.AddLast(method);
     }
 
+    // NativeEntry answers the entry a thread spawned on the native numbered index runs, which calls it over argWords words of arguments for resultWords words of result
+    public fun Module.Function*(uint, uint, uint) NativeEntry = (index, argWords, resultWords) {
+        var str name = "zam.native." + index{str} + "." + argWords{str} + "." + resultWords{str};
+        var (Module.Function*, bool) found = this.owned.Get(name);
+        if(found.1) {
+            return found.0;
+        }
+        var Module.Function* fn = this.newFunction(name);
+        this.owned.Put(name, fn);
+        var Builder* b = Builder::New(fn);
+        b.At(fn.AddBlock());
+        this.Call(b, "zamrt_call_native", ArrList::[Value*]New(6U, fn.params.Get(0U), Program::Word(index), fn.params.Get(2U), Program::Word(argWords), fn.params.Get(3U), Program::Word(resultWords)));
+        b.RetVoid();
+        return fn;
+    }
+
+    // IntrinsicEntry answers the entry a thread spawned on the intrinsic id, called as ft for the enum enumType or null, runs over arguments of params
+    public fun Module.Function*(str, Type.Function*, Type*, ArrList[Type*]*) IntrinsicEntry = (id, ft, enumType, params) {
+        var str name = "zam.intrinsic." + id + "." + Canonical::Text(this.model, ft);
+        if(enumType != null) {
+            name = name + "." + Canonical::Text(this.model, enumType);
+        }
+        var (Module.Function*, bool) found = this.owned.Get(name);
+        if(found.1) {
+            return found.0;
+        }
+        var Module.Function* fn = this.newFunction(name);
+        this.owned.Put(name, fn);
+        var Function* e = Function::New(this, fn, null);
+        e.Named(name, null);
+        e.Intrinsic(id, ft, enumType, params);
+        e.Finish();
+        return fn;
+    }
+
     // LambdaFunction declares the function a lambda written in the function named enclosing compiles to
     public fun Module.Function*(str) LambdaFunction = (enclosing) {
         this.lambdas++;

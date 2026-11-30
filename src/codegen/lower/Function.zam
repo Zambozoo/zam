@@ -335,6 +335,22 @@ public class Function {
         this.fallthrough();
     }
 
+    // Intrinsic compiles computing the intrinsic id, called as ft for the enum enumType or null, over arguments of params
+    public fun void(str, Type.Function*, Type*, ArrList[Type*]*) Intrinsic = (id, ft, enumType, params) {
+        var ArrList[Value*]* args = ArrList::[Value*]New(0U);
+        var uint word = 0U;
+        for(var uint i = 0U; i < params.Len(); i++) {
+            var Local* local = this.copyArgument(this.fn.params.Get(2U), word, null, params.Get(i));
+            args.AddLast(this.x.load(this.x.SlotPlace(local.slot, local.ty)));
+            word = word + this.x.Words(local.ty);
+        }
+        if(enumType != null) {
+            this.x.EnumIntrinsicOf(ft, id, enumType, args);
+        } else {
+            this.x.IntrinsicOf(ft, id, args);
+        }
+    }
+
     // Temp gives a temporary of type t a slot, cleared as the statement holding it ends
     public fun uint(Type*) Temp = (t) {
         var uint slot = this.local(t);
@@ -430,8 +446,6 @@ public class Function {
                 this.variable(s{ast.Stmt.Variable*});
             case (ast.Stmt.Kind::Unpack)
                 this.unpack(s{ast.Stmt.Unpack*});
-            case (ast.Stmt.Kind::Assign)
-                this.assign(s{ast.Stmt.Assign*});
             case (ast.Stmt.Kind::Return) {
                 var ast.Expr* value = s{ast.Stmt.Value*}.value;
                 if(value != null && this.returns == null) {
@@ -1025,31 +1039,6 @@ public class Function {
             }
             var Type* declared = this.ground(this.p.model.TypeOf(variable.declared));
             this.x.store(this.x.SlotPlace(this.declare(variable.name, declared), declared), values.Get(i));
-        }
-    }
-
-    // assign stores each element of the tuple s assigns into its target, every element read before any is stored
-    fun void(ast.Stmt.Assign*) assign = (s) {
-        var Type* t = Program::stripConst(this.x.typeOf(s.value));
-        if(t.kind != Type.Kind::Tuple || t{Type.Tuple*}.types.Len() != s.targets.Len()) {
-            this.Unsupported("assigning " + t.Text());
-            return;
-        }
-        var Type.Tuple* tuple = t{Type.Tuple*};
-        var Value* v = this.x.Of(s.value);
-        var ArrList[uint]* offsets = this.p.layout.Tuple(tuple).2;
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < tuple.types.Len() && this.reason == ""; i++) {
-            var Expressions.Place* pl = new(Expressions.Place);
-            pl.address = this.b.Gep(IrType::Int(8U), v, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), false);
-            pl.ty = tuple.types.Get(i);
-            pl.width = this.p.layout.FieldInfo(pl.ty).0;
-            values.AddLast(this.x.load(pl));
-        }
-        for(var uint i = 0U; i < s.targets.Len() && this.reason == ""; i++) {
-            if(s.targets.Get(i) != null) {
-                this.x.AssignTo(s.targets.Get(i), values.Get(i), tuple.types.Get(i));
-            }
         }
     }
 

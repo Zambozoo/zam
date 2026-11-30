@@ -43,7 +43,10 @@ public namespace StatementsTest {
             "    fun void() Single = () { var int a; var int b; a, b = 1; }\n" +
             "    fun void() Literal = () { var int a; var str b; a, b = 1, 2; }\n" +
             "    fun void() Element = () { var int a; var str b; a, b = Main::Pair(); }\n" +
-            "    static fun (str, int)() Pair = () { return (\"x\", 1); }\n", 16U,
+            "    static fun (str, int)() Pair = () { return (\"x\", 1); }\n" +
+            "    fun (int, int)() Returns = () { var int a; var int b; return a, b = 0, 1; }\n" +
+            "    fun (int, str)() Discards = () { var int a; return (a, _ = 0, \"x\"); }\n" +
+            "    fun int() Chained = () { var str b; var int a; var (str, int) t = (b, a = Main::Pair()); return t.1; }\n", 16U,
             "assignment target is not an lvalue", "[3:44]",
             "cannot assign to const int$", "[4:59]",
             "cannot assign (str, int) to int", "[5:58]",

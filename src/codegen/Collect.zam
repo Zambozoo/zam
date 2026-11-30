@@ -197,10 +197,6 @@ public class Collect {
             }
             case (ast.Stmt.Kind::Unpack)
                 this.expr(s{ast.Stmt.Unpack*}.init);
-            case (ast.Stmt.Kind::Assign) {
-                this.expr(s{ast.Stmt.Assign*}.value);
-                this.exprs(s{ast.Stmt.Assign*}.targets);
-            }
             case (ast.Stmt.Kind::Variable)
                 this.expr(s{ast.Stmt.Variable*}.init);
         }
@@ -238,6 +234,10 @@ public class Collect {
             }
             case (ast.Expr.Kind::Tuple)
                 this.exprs(e{ast.Expr.Tuple*}.elements);
+            case (ast.Expr.Kind::Assign) {
+                this.expr(e{ast.Expr.Assign*}.value);
+                this.exprs(e{ast.Expr.Assign*}.targets);
+            }
             case (ast.Expr.Kind::Call) {
                 this.expr(e{ast.Expr.Call*}.callee);
                 this.exprs(e{ast.Expr.Call*}.arguments);

@@ -188,8 +188,6 @@ public class Statements {
                 this.visitVariable(s{ast.Stmt.Variable*});
             case (ast.Stmt.Kind::Unpack)
                 this.visitUnpack(s{ast.Stmt.Unpack*});
-            case (ast.Stmt.Kind::Assign)
-                this.visitAssign(s{ast.Stmt.Assign*});
             case (ast.Stmt.Kind::Defer)
                 this.visitDefer(s{ast.Stmt.Defer*});
         }
@@ -390,52 +388,6 @@ public class Statements {
             var Type* declared = this.model.TypeOf(variables.Get(i).declared);
             if(declared != null && !this.expressions.subtyping.Is(tuple{Type.Tuple*}.types.Get(i), Expressions::InitTarget(declared))) {
                 this.checker.fail(s.init.start, "element " + i{str} + " of " + t.Text() + " is not a subtype of " + declared.Text());
-            }
-        }
-    }
-
-    // visitAssign checks each target of s can be assigned, then that its value has an element for each that fits it
-    fun void(ast.Stmt.Assign*) visitAssign = (s) {
-        var ArrList[Type*]* targets = ArrList::[Type*]New(0U);
-        var bool typed = true;
-        for(var uint i = 0U; i < s.targets.Len(); i++) {
-            var ast.Expr* target = s.targets.Get(i);
-            var (Type*, bool) t = this.expression(target);
-            targets.AddLast(t.0);
-            if(target == null) {
-                continue;
-            } else if(!t.1 || t.0 == null) {
-                typed = false;
-            } else if(!this.expressions.IsLValue(target)) {
-                this.checker.fail(target.start, "assignment target is not an lvalue");
-                typed = false;
-            } else if(Expressions::isConst(t.0)) {
-                this.checker.fail(target.start, "cannot assign to const " + t.0.Text());
-                typed = false;
-            }
-        }
-        var (Type*, bool) value = this.expression(s.value);
-        if(!typed || !value.1 || value.0 == null) {
-            return;
-        }
-        if(s.value.kind == ast.Expr.Kind::Tuple && s.value{ast.Expr.Tuple*}.elements.Len() == targets.Len()) {
-            var ArrList[ast.Expr*]* elements = s.value{ast.Expr.Tuple*}.elements;
-            for(var uint i = 0U; i < targets.Len(); i++) {
-                var ast.Expr* element = elements.Get(i);
-                if(targets.Get(i) != null && !this.expressions.Packs(element, this.model.ExprType(element), targets.Get(i))) {
-                    this.checker.fail(element.start, "cannot assign " + this.model.ExprType(element).Text() + " to " + targets.Get(i).Text());
-                }
-            }
-            return;
-        }
-        var Type* tuple = Subtyping::StripConst(value.0);
-        if(tuple.kind != Type.Kind::Tuple || tuple{Type.Tuple*}.types.Len() != targets.Len()) {
-            this.checker.fail(s.value.start, "cannot unpack " + value.0.Text() + " into " + targets.Len(){str} + " targets");
-            return;
-        }
-        for(var uint i = 0U; i < targets.Len(); i++) {
-            if(targets.Get(i) != null && !this.expressions.subtyping.Is(tuple{Type.Tuple*}.types.Get(i), targets.Get(i))) {
-                this.checker.fail(s.value.start, "element " + i{str} + " of " + value.0.Text() + " cannot be assigned to " + targets.Get(i).Text());
             }
         }
     }

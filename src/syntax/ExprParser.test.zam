@@ -42,7 +42,11 @@ public namespace ExprParserTest {
 
     public fun void(uint, str...) AssignTernaryTuple = (argC, argV) {
         ExprParserTest::parses("a = b ? c : d", "(= a (? b c d))");
-        ExprParserTest::parses("a, b = 1", "(tuple a (= b 1))");
+        ExprParserTest::parses("a, b = 1", "(assign a b 1)");
+        ExprParserTest::parses("(x, y = 0, 1)", "(assign x y (tuple 0 1))");
+        ExprParserTest::parses("_, y = 0, 1", "(assign _ y (tuple 0 1))");
+        ExprParserTest::parses("a = 1, b", "(tuple (= a 1) b)");
+        ExprParserTest::parses("f(x, y = 0, 1)", "(call f x (= y 0) 1)");
         ExprParserTest::parses("(1, 2)", "(tuple 1 2)");
     }
 

@@ -25,8 +25,7 @@ public abstract Stmt {
         Import(12),
         Variable(13),
         Unpack(14),
-        Defer(15),
-        Assign(16);
+        Defer(15);
     }
 
     public var Kind kind;
@@ -312,30 +311,6 @@ public abstract Stmt {
                 out = out + " " + this.init.Str();
             }
             return out + ")";
-        }
-    }
-
-    // Assign assigns each element of a tuple to a target, in order, null targets discarding theirs
-    public class Assign <: Stmt* {
-        public var ArrList[Expr*]* targets;
-        public var Expr* value;
-
-        public static fun Assign*(Token*, ArrList[Expr*]*, Expr*) New = (start, targets, value) {
-            var Assign* s = new(Assign);
-            s.kind = Kind::Assign;
-            s.start = start;
-            s.targets = targets;
-            s.value = value;
-            return s;
-        }
-
-        public fun str() Str = () {
-            var str out = "(assign";
-            for(var uint i = 0U; i < this.targets.Len(); i++) {
-                var Expr* target = this.targets.Get(i);
-                out = out + " " + (target == null ? "_" : target.Str());
-            }
-            return out + " " + this.value.Str() + ")";
         }
     }
 

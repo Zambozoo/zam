@@ -72,10 +72,10 @@ public namespace ProgramTest {
 
     public fun void(uint, str...) Traps = (argC, argV) {
         var str text = ProgramTest::lowered("    static fun void(uint, str...) main = (argC, argV) {\n" +
-            "        var (int, int) pair = argC > 0U ? (1, 2) : (3, 4);\n" +
+            "        native(STD_BITS_ONES){void(uint)}(argC);\n" +
             "    }\n").Text();
         Assert::True(Strs::Contains(text, "@zamrt_unsupported(ptr %p0, ptr @zam.text."), text);
-        Assert::True(Strs::Contains(text, "Main.main: a ternary of aggregates"), text);
+        Assert::True(Strs::Contains(text, "Main.main: native STD_BITS_ONES as void(uint)"), text);
     }
 
     public fun void(uint, str...) Statics = (argC, argV) {
@@ -245,10 +245,71 @@ public namespace ProgramTest {
             "        var int[2] xs;\n" +
             "        c.value, c.name = Main::pair();\n" +
             "        xs[0], _ = Main::pair();\n" +
+            "        var (int, str) r = (a, _ = Main::pair());\n" +
+            "        var (int, int) z = Main::both();\n" +
+            "    }\n" +
+            "    static fun (int, int)() both = () {\n" +
+            "        var int x;\n" +
+            "        var int y;\n" +
+            "        return x, y = 0, 1;\n" +
             "    }\n");
         var str text = m.Text();
         Assert::True(!Strs::Contains(text, "Main.main: "), text);
+        Assert::True(!Strs::Contains(text, "Main.both: "), text);
         Assert::True(Strs::Contains(text, "@zamrt_record_write("), text);
+
+        var (Target, Err*) host = Zig::Host(FS::TempDir());
+        if(Assert::True(host.1 == null, "zig reports no host")) {
+            m.triple = host.0.triple;
+            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
+            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        }
+    }
+
+    public fun void(uint, str...) Aggregates = (argC, argV) {
+        var Module* m = ProgramTest::lowered("    struct Point {\n        var int x;\n        var str name;\n    }\n" +
+            "    enum Shade {\n        Light,\n        Dark;\n    }\n" +
+            "    static fun int(int...) sum = (xs) {\n        return 0;\n    }\n" +
+            "    static fun void(uint, str...) main = (argC, argV) {\n" +
+            "        var Point a;\n" +
+            "        var Point b;\n" +
+            "        var Point p = argC > 0U ? a : b;\n" +
+            "        var (int, str) pair = argC > 0U ? (1, \"a\") : (2, \"b\");\n" +
+            "        var int[2] xs;\n" +
+            "        var int[2] ys = argC > 0U ? xs : xs;\n" +
+            "        var int total = Main::sum(xs...);\n" +
+            "        var int* clock = new(int, 2);\n" +
+            "        var thread[void] now = async(native(STD_TIME_NOW){void(int*, int*)}(clock, clock + 1));\n" +
+            "        var uint* ones = new(uint, 1);\n" +
+            "        var thread[void] counted = async(native(STD_BITS_ONES){void(uint, uint*)}(7U, ones));\n" +
+            "        var thread[void] ordinal = async(native(STD_ENUM_ORDINAL){void(type, Shade, uint*)}(type(Shade), Shade::Dark, ones));\n" +
+            "    }\n");
+        var str text = m.Text();
+        Assert::True(!Strs::Contains(text, "Main.main: "), text);
+        Assert::True(Strs::Contains(text, "define internal void @zam.native."), text);
+        Assert::True(Strs::Contains(text, "define internal void @\"zam.intrinsic.STD_BITS_ONES."), text);
+        Assert::True(Strs::Contains(text, "define internal void @\"zam.intrinsic.STD_ENUM_ORDINAL."), text);
+        Assert::True(Strs::Contains(text, "@zamrt_new_run("), text);
+
+        var (Target, Err*) host = Zig::Host(FS::TempDir());
+        if(Assert::True(host.1 == null, "zig reports no host")) {
+            m.triple = host.0.triple;
+            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
+            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        }
+    }
+
+    public fun void(uint, str...) Coalesce = (argC, argV) {
+        var Module* m = ProgramTest::lowered("    class Cell {\n        var int value;\n    }\n" +
+            "    static fun Cell*() none = () {\n        return null;\n    }\n" +
+            "    static fun void(uint, str...) main = (argC, argV) {\n" +
+            "        var Cell* fallback = new(Cell);\n" +
+            "        var Cell* c = Main::none() ?? Main::none() ?? fallback;\n" +
+            "        var Cell* d = c ?? null;\n" +
+            "    }\n");
+        var str text = m.Text();
+        Assert::True(!Strs::Contains(text, "Main.main: "), text);
+        Assert::True(Strs::Contains(text, "phi i64 ["), text);
 
         var (Target, Err*) host = Zig::Host(FS::TempDir());
         if(Assert::True(host.1 == null, "zig reports no host")) {
@@ -279,11 +340,11 @@ public namespace ProgramTest {
 
     public fun void(uint, str...) Reachable = (argC, argV) {
         var (Module*, ArrList[str]*) lowered = ProgramTest::lowering("    static fun int() unused = () {\n" +
-            "        var thread[void] t = async(native(STD_SYSTEM_EXIT){void(int)}(1));\n" +
+            "        native(STD_BITS_ONES){void(uint)}(1U);\n" +
             "        return 1;\n" +
             "    }\n" +
             "    static fun int() used = () {\n" +
-            "        var thread[void] t = async(native(STD_SYSTEM_EXIT){void(int)}(1));\n" +
+            "        native(STD_BITS_ONES){void(uint)}(1U);\n" +
             "        return 2;\n" +
             "    }\n" +
             "    static fun void(uint, str...) main = (argC, argV) {\n" +
