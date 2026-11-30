@@ -132,6 +132,8 @@ public abstract Walker {
                 this.VisitStmtUnpack(s{Stmt.Unpack*});
             case (Stmt.Kind::Defer)
                 this.VisitStmtDefer(s{Stmt.Defer*});
+            case (Stmt.Kind::Assign)
+                this.VisitStmtAssign(s{Stmt.Assign*});
         }
     }
 
@@ -194,6 +196,13 @@ public abstract Walker {
             this.VisitStmtVariable(s.variables.Get(i));
         }
         this.expr(s.init);
+    }
+
+    public fun void(Stmt.Assign*) VisitStmtAssign = (s) {
+        for(var uint i = 0U; i < s.targets.Len(); i++) {
+            this.expr(s.targets.Get(i));
+        }
+        this.expr(s.value);
     }
 
     public fun void(Stmt.Defer*) VisitStmtDefer = (s) {

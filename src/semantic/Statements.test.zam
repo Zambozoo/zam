@@ -34,6 +34,26 @@ public namespace StatementsTest {
             "variable y already declared", "[6:50]");
     }
 
+    public fun void(uint, str...) Assignments = (argC, argV) {
+        StatementsTest::reports(
+            "    fun void() Fine = () { var int a; var str b; a, b = 1, \"x\"; b, a = Main::Pair(); _, a = Main::Pair(); a, b = a, b; }\n" +
+            "    fun void() Lvalue = () { var int a; a, 1 = 1, 2; }\n" +
+            "    fun void() Const = () { var int a; var int$ c = 1; a, c = 1, 2; }\n" +
+            "    fun void() Arity = () { var int a; var str b; a, b = Main::Pair(), 1; }\n" +
+            "    fun void() Single = () { var int a; var int b; a, b = 1; }\n" +
+            "    fun void() Literal = () { var int a; var str b; a, b = 1, 2; }\n" +
+            "    fun void() Element = () { var int a; var str b; a, b = Main::Pair(); }\n" +
+            "    static fun (str, int)() Pair = () { return (\"x\", 1); }\n", 16U,
+            "assignment target is not an lvalue", "[3:44]",
+            "cannot assign to const int$", "[4:59]",
+            "cannot assign (str, int) to int", "[5:58]",
+            "cannot assign int to str", "[5:72]",
+            "cannot unpack int into 2 targets", "[6:59]",
+            "cannot assign int to str", "[7:63]",
+            "element 0 of (str, int) cannot be assigned to int", "[8:60]",
+            "element 1 of (str, int) cannot be assigned to str", "[8:60]");
+    }
+
     public fun void(uint, str...) Jumps = (argC, argV) {
         StatementsTest::reports(
             "    fun void() Last = () { switch (1) { case (1) continue; } }\n" +

@@ -430,6 +430,8 @@ public class Function {
                 this.variable(s{ast.Stmt.Variable*});
             case (ast.Stmt.Kind::Unpack)
                 this.unpack(s{ast.Stmt.Unpack*});
+            case (ast.Stmt.Kind::Assign)
+                this.assign(s{ast.Stmt.Assign*});
             case (ast.Stmt.Kind::Return) {
                 var ast.Expr* value = s{ast.Stmt.Value*}.value;
                 if(value != null && this.returns == null) {
@@ -1023,6 +1025,31 @@ public class Function {
             }
             var Type* declared = this.ground(this.p.model.TypeOf(variable.declared));
             this.x.store(this.x.SlotPlace(this.declare(variable.name, declared), declared), values.Get(i));
+        }
+    }
+
+    // assign stores each element of the tuple s assigns into its target, every element read before any is stored
+    fun void(ast.Stmt.Assign*) assign = (s) {
+        var Type* t = Program::stripConst(this.x.typeOf(s.value));
+        if(t.kind != Type.Kind::Tuple || t{Type.Tuple*}.types.Len() != s.targets.Len()) {
+            this.Unsupported("assigning " + t.Text());
+            return;
+        }
+        var Type.Tuple* tuple = t{Type.Tuple*};
+        var Value* v = this.x.Of(s.value);
+        var ArrList[uint]* offsets = this.p.layout.Tuple(tuple).2;
+        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
+        for(var uint i = 0U; i < tuple.types.Len() && this.reason == ""; i++) {
+            var Expressions.Place* pl = new(Expressions.Place);
+            pl.address = this.b.Gep(IrType::Int(8U), v, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), false);
+            pl.ty = tuple.types.Get(i);
+            pl.width = this.p.layout.FieldInfo(pl.ty).0;
+            values.AddLast(this.x.load(pl));
+        }
+        for(var uint i = 0U; i < s.targets.Len() && this.reason == ""; i++) {
+            if(s.targets.Get(i) != null) {
+                this.x.AssignTo(s.targets.Get(i), values.Get(i), tuple.types.Get(i));
+            }
         }
     }
 

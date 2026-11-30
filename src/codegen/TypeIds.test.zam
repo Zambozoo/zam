@@ -46,11 +46,11 @@ public namespace TypeIdsTest {
         Assert::[uint]Equal(3U, points.arrayLength);
         var Type* pair = Type.Named::New(null, m.Nested(main, "Pair"), "Pair", "");
         var uint pairs = ids.Start(TypeIds.Bucket::GenericStruct{uint});
-        Assert::[uint]Equal(pairs, ids.Instance(Type.Generic::New(null, pair, ArrList::[Type*]New(1U, Type.Primitive::New(null, TokenKind::Int)))).typeID);
-        Assert::[uint]Equal(pairs + 1U, ids.Instance(Type.Generic::New(null, pair, ArrList::[Type*]New(1U, Type.Primitive::New(null, TokenKind::String)))).typeID);
+        Assert::[uint]Equal(pairs, ids.Instance(Type.Generic::New(null, pair, ArrList::[Type*]New(1U, Type.Primitive::New(null, TokenKind::String)))).typeID);
+        Assert::[uint]Equal(pairs + 1U, ids.Instance(Type.Generic::New(null, pair, ArrList::[Type*]New(1U, Type.Primitive::New(null, TokenKind::Int)))).typeID);
         var Type* box = Type.Named::New(null, m.Nested(main, "Box"), "Box", "");
         var TypeIds.Instance* boxStr = ids.Instance(Type.Generic::New(null, box, ArrList::[Type*]New(1U, Type.Primitive::New(null, TokenKind::String))));
         Assert::[uint]Equal(ids.Start(TypeIds.Bucket::GenericClass{uint}), boxStr.typeID);
-        Assert::[uint]Equal(1U, boxStr.genericID);
+        Assert::[uint]Equal(0U, boxStr.genericID);
     }
 }

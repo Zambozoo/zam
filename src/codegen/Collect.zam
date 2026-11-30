@@ -197,6 +197,10 @@ public class Collect {
             }
             case (ast.Stmt.Kind::Unpack)
                 this.expr(s{ast.Stmt.Unpack*}.init);
+            case (ast.Stmt.Kind::Assign) {
+                this.expr(s{ast.Stmt.Assign*}.value);
+                this.exprs(s{ast.Stmt.Assign*}.targets);
+            }
             case (ast.Stmt.Kind::Variable)
                 this.expr(s{ast.Stmt.Variable*}.init);
         }

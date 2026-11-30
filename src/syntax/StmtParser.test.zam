@@ -67,6 +67,19 @@ public namespace StmtParserTest {
         StmtParserTest::parses("var int a, str _ = f();", "(unpack (int a) (str _) (call f))");
     }
 
+    public fun void(uint, str...) Assignments = (argC, argV) {
+        StmtParserTest::parses("a, b = f();", "(assign a b (call f))");
+        StmtParserTest::parses("a, _ = f();", "(assign a _ (call f))");
+        StmtParserTest::parses("_, p.x, q[0], *r = f();", "(assign _ p.x (index q 0) (* r) (call f))");
+        StmtParserTest::parses("a, b = b, a;", "(assign a b (tuple b a))");
+        StmtParserTest::parses("a, b = c ? d : e;", "(assign a b (? c d e))");
+        StmtParserTest::parses("a = 1, b;", "(tuple (= a 1) b)");
+        StmtParserTest::parses("a, b;", "(tuple a b)");
+        StmtParserTest::parses("for (i, j = 0, n; i < j; i++) {}", "(for (assign i j (tuple 0 n)) (< i j) (i ++) { })");
+        StmtParserTest::fails("a, _;", "=");
+        StmtParserTest::fails("a = 1, _ = 2;", "");
+    }
+
     public fun void(uint, str...) Blocks = (argC, argV) {
         StmtParserTest::parses("{ a; { b; } }", "{ a { b } }");
         StmtParserTest::parses("{ a; import \"X.zam\"; b; }", "{ a (import \"X.zam\") b }");

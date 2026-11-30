@@ -257,6 +257,14 @@ class Expressions {
         return this.unsupported("a " + tok.kind.text + " expression");
     }
 
+    // AssignTo stores v, of type from, into the place target names
+    public fun void(ast.Expr*, Value*, Type*) AssignTo = (target, v, from) {
+        var Place* pl = this.place(target);
+        if(pl != null) {
+            this.store(pl, this.convert(v, from, pl.ty));
+        }
+    }
+
     // place answers where x names, or null where it names what this cannot lower yet
     fun Place*(ast.Expr*) place = (x) {
         if(x.kind == ast.Expr.Kind::Unary && x{ast.Expr.Unary*}.operator == TokenKind::Star) {

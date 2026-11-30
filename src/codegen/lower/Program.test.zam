@@ -234,6 +234,30 @@ public namespace ProgramTest {
         }
     }
 
+    public fun void(uint, str...) Assignments = (argC, argV) {
+        var Module* m = ProgramTest::lowered("    class Cell {\n        var int value;\n        var str name;\n    }\n" +
+            "    static fun (int, str)() pair = () {\n        return (1, \"a\");\n    }\n" +
+            "    static fun void(uint, str...) main = (argC, argV) {\n" +
+            "        var int a = 1;\n" +
+            "        var int b = 2;\n" +
+            "        a, b = b, a;\n" +
+            "        var Cell* c = new(Cell);\n" +
+            "        var int[2] xs;\n" +
+            "        c.value, c.name = Main::pair();\n" +
+            "        xs[0], _ = Main::pair();\n" +
+            "    }\n");
+        var str text = m.Text();
+        Assert::True(!Strs::Contains(text, "Main.main: "), text);
+        Assert::True(Strs::Contains(text, "@zamrt_record_write("), text);
+
+        var (Target, Err*) host = Zig::Host(FS::TempDir());
+        if(Assert::True(host.1 == null, "zig reports no host")) {
+            m.triple = host.0.triple;
+            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
+            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        }
+    }
+
     public fun void(uint, str...) Strings = (argC, argV) {
         var Module* m = ProgramTest::lowered("    static fun void(uint, str...) main = (argC, argV) {\n" +
             "        var str s = \"a\" + argC{str} + \"b\";\n" +
