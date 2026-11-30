@@ -70,6 +70,8 @@ public class Function {
     var Module.Block* entry;
     var Module.Block* body;
     var Module.Instr* alloca;
+    // push is the call entering the frame, located once the function is named
+    var Module.Instr* push;
     var str frame;
     var Value* slots;
     var Module.Global* info;
@@ -140,6 +142,7 @@ public class Function {
         e.info.constant = true;
         e.info.linkage = "private";
         p.Call(e.b, "zamrt_frame_push", ArrList::[Value*]New(3U, e.threadValue(), e.frameValue(), e.info.Ref()));
+        e.push = e.entry.instrs.Get(e.entry.instrs.Len() - 1U);
         e.slots = e.b.Gep(IrType::Int(64U), e.frameValue(), ArrList::[Value*]New(1U, Program::Word(Function::headerWords)), true);
         e.b.At(e.body);
         e.pushScope();
@@ -163,6 +166,7 @@ public class Function {
         this.debugged = true;
         this.line = this.startLine;
         this.locate(this.line, 0U);
+        this.push.dbg = this.b.Location;
     }
 
     // Body compiles a body over the parameters of t named names

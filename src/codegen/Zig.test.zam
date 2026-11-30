@@ -36,7 +36,7 @@ public namespace ZigTest {
         var Builder* b = Builder::New(f);
         b.At(f.AddBlock());
         b.Ret(Value::Int(i64, 42));
-        var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None);
+        var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
         if(!Assert::True(object.1 == null, "the module does not compile") || !Assert::True(object.0.Len() > 4U, "the object is empty")) {
             return;
         }
@@ -63,7 +63,7 @@ public namespace ZigTest {
             var Builder* b = Builder::New(f);
             b.At(f.AddBlock());
             b.Ret(Value::Int(i64, 42));
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), all.Get(i));
+            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), all.Get(i), null);
             Assert::True(object.1 == null, "the module does not compile at " + all.Get(i){str});
             var str text = m.Text();
             Assert::True(Strs::Contains(text, "() optsize {") == (all.Get(i) == Optimization::Size), text);
@@ -78,7 +78,7 @@ public namespace ZigTest {
         }
         var Module* m = Module::New();
         m.AddGlobal("broken", IrType::Named("Missing"), Value::Zero(IrType::Named("Missing")));
-        var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None);
+        var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
         if(Assert::True(object.1 != null, "IR naming an undefined type compiles")) {
             Assert::True(Strs::Contains(object.1.Err(), "cannot compile the program's IR"), object.1.Err());
         }

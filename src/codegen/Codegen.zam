@@ -1,12 +1,15 @@
 import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
+    std("io/Paths.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
     std("lang/Strs.zam");
-    std("lang/System.zam");
     std("lang/Arr.zam");
+    "../build/Pack.zam";
+    "../build/RuntimeArchive.zam";
     "../cli/Command.zam";
+    "../cli/Optimization.zam";
     "../cli/Target.zam";
     "../syntax/TokenKind.zam";
     ast = "../syntax/ast/*";
@@ -26,11 +29,6 @@ import {
 
 // Codegen generates what a validated program is run from
 public namespace Codegen {
-    // Image answers the runtime image of the program m models, built as cmd configures it
-    public fun ArrList[byte]*(Model*, Command*) Image = (m, cmd) {
-        return ImageWriter::Write(m, cmd, TypeIds::New(m, Codegen::canonical()));
-    }
-
     // Main answers why the program m models has no method to be entered through
     public fun Err*(Model*) Main = (m) {
         var ast.Decl* d = m.Program().main;
@@ -68,6 +66,8 @@ public namespace Codegen {
     // Compiled is a program's object file, its trapped functions, and the statements it covers
     public class Compiled {
         public var ArrList[byte]* object;
+        // runtime says the object holds the runtime, optimized together with the program
+        public var bool runtime;
         public var ArrList[str]* traps;
         public var ArrList[Collect.Statement*]* covered;
     }
@@ -86,7 +86,7 @@ public namespace Codegen {
         if(tables.1 != null) {
             return (null, tables.1);
         }
-        var TypeIds* ids = TypeIds::New(m, Codegen::canonical());
+        var TypeIds* ids = TypeIds::New(m);
         var Layout* layout = Layout::New(m);
         var Collect* collected = Collect::Run(m, ids);
         var Arr[str]* natives = collected.Natives().Arr();
@@ -98,37 +98,28 @@ public namespace Codegen {
         if(cmd.coverProfile != "") {
             covered = collected.Statements();
         }
-        var (Module*, ArrList[str]*) lowered = Program::Lower(m, target.triple, Codegen::Image(m, cmd), ids, layout, Statics::Lay(m, ids, layout, collected), natives, tables.0, covered);
-        var (ArrList[byte]*, Err*) object = Zig::Compile(lowered.0, target, cache, cmd.optimization);
+        var (Module*, ArrList[str]*) lowered = Program::Lower(m, target.triple, ImageWriter::Write(m, cmd, ids), ids, layout, Statics::Lay(m, ids, layout, collected), natives, tables.0, covered);
+        var ArrList[str]* bitcode = null;
+        if(cmd.optimization != Optimization::None) {
+            var (str, Err*) pack = Pack::Dir(target, cache);
+            if(pack.1 != null) {
+                return (null, pack.1);
+            }
+            var (ArrList[str]*, Err*) compiled = RuntimeArchive::Bitcode(Paths::Join(cache, "runtime"), target, pack.0, runtime);
+            if(compiled.1 != null) {
+                return (null, compiled.1);
+            }
+            bitcode = compiled.0;
+        }
+        var (ArrList[byte]*, Err*) object = Zig::Compile(lowered.0, target, cache, cmd.optimization, bitcode);
         if(object.1 != null) {
             return (null, object.1);
         }
         var Codegen.Compiled* c = new(Codegen.Compiled);
         c.object = object.0;
+        c.runtime = bitcode != null;
         c.traps = lowered.1;
         c.covered = covered == null ? ArrList::[Collect.Statement*]New(0U) : covered;
         return (c, null);
-    }
-
-    // canonical reports whether the lists the passes filled are to be put in canonical order
-    fun bool() canonical = () {
-        var (str, bool) env = System::Env("ZAM_CANONICAL_ORDER");
-        return env.1 && env.0 != "";
-    }
-
-    // Hex writes bytes as lowercase hexadecimal, two digits a byte
-    public fun str(ArrList[byte]*) Hex = (bytes) {
-        var (byte*, uint) digits = Strs::ToBytes("0123456789abcdef");
-        var uint n = bytes.Len() * 2U;
-        if(n == 0U) {
-            return "";
-        }
-        var byte* out = new(byte, n);
-        for(var uint i = 0U; i < bytes.Len(); i++) {
-            var byte b = bytes.Get(i);
-            out[2U * i] = digits.0[(b >> 4){uint}];
-            out[2U * i + 1U] = digits.0[(b & 15{byte}){uint}];
-        }
-        return Strs::FromBytes(out, n);
     }
 }

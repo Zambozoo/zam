@@ -11,6 +11,7 @@ import {
     "../cli/Command.zam";
     "../cli/LocalFiles.zam";
     "../cli/Target.zam";
+    "../codegen/Codegen.zam";
     "../codegen/Runtime.zam";
     "../codegen/Zig.zam";
     "Build.zam";
@@ -31,9 +32,10 @@ public namespace BuildTest {
             return;
         }
         var (byte*, uint) bytes = Strs::ToBytes(FS::ReadFile(objectPath).0);
-        var ArrList[byte]* object = ArrList::[byte]New(0U);
+        var Codegen.Compiled* object = new(Codegen.Compiled);
+        object.object = ArrList::[byte]New(0U);
         for(var uint i = 0U; i < bytes.1; i++) {
-            object.AddLast(bytes.0[i]);
+            object.object.AddLast(bytes.0[i]);
         }
         var str entry = Paths::Join(dir, "Main.zam");
         FS::WriteFile(entry, "");

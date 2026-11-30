@@ -30,7 +30,7 @@
 1. Static Field Enumeration and Type Definition Resolution
     * Computes static field offsets and populates type definition type references. The type definitions, statics, string literals and native names make up the image the runtime reads.
 1. Native Code Generation
-    * Compiles every function to LLVM IR, along with a table of the program's classes and functions and the image as a constant, optimizes it with LLVM's pipeline for the `-O` level, `2` by default, and emits an object for the target. `zam debug` compiles without optimizing.
+    * Compiles every function to LLVM IR, along with a table of the program's classes and functions and the image as a constant. Unless compiling without optimization, links in the runtime compiled to bitcode, so the runtime is inlined into and optimized with the program. Optimizes the whole with LLVM's pipeline for the `-O` level, `2` by default, and emits an object for the target. `zam debug` compiles without optimizing.
 ### Build
 1. Link Executable
-    * Compiles the runtime with `zig cc` against the target's pack, or takes the pack's prebuilt runtime, compiles the project's `native.files`, and links them with the object and the pack's libraries through lld into a single executable.
+    * Compiles the project's `native.files` and links them with the object and the pack's libraries into a single executable, dropping what nothing reaches when the object holds the runtime. An object compiled without optimization is linked with the runtime compiled with `zig cc` against the target's pack, or the pack's prebuilt runtime.

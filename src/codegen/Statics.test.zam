@@ -42,7 +42,7 @@ public namespace StaticsTest {
             Assert::True(false, validated.1.Get(i).Err());
         }
         var Model* m = validated.0;
-        var TypeIds* ids = TypeIds::New(m, true);
+        var TypeIds* ids = TypeIds::New(m);
         var Statics* s = Statics::Lay(m, ids, Layout::New(m), Collect::Run(m, ids));
         var ArrList[uint]* offsets = s.Offsets();
         var ArrList[uint]* want = ArrList::[uint]New(10U, 24U, 32U, 56U, 104U, 112U, 120U, 128U, 136U, 144U, 0U);

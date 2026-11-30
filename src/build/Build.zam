@@ -11,6 +11,7 @@ import {
     std("lang/System.zam");
     "../cli/Command.zam";
     "../cli/Target.zam";
+    "../codegen/Codegen.zam";
     "../codegen/Zig.zam";
     "../syntax/Project.zam";
     "Natives.zam";
@@ -28,8 +29,8 @@ public namespace Build {
         return Paths::Join(runtime, "zam_lldb.py");
     }
 
-    // Link links object with the runtime and the project's natives into an executable at output
-    public fun (str, Err*)(ArrList[byte]*, Command*, str, Project*, str, str, bool) Link = (object, cmd, output, project, cache, runtime, debuggable) {
+    // Link links compiled with the project's natives, and the runtime unless compiled holds it, into an executable at output
+    public fun (str, Err*)(Codegen.Compiled*, Command*, str, Project*, str, str, bool) Link = (compiled, cmd, output, project, cache, runtime, debuggable) {
         var Target t = cmd.target;
         if(!cmd.hasTarget) {
             var (Target, Err*) host = Zig::Host(cache);
@@ -43,9 +44,13 @@ public namespace Build {
             return ("", pack.1);
         }
         var str runtimeCache = Paths::Join(cache, "runtime");
-        var (str, Err*) archive = RuntimeArchive::Build(runtimeCache, t, pack.0, runtime);
-        if(archive.1 != null) {
-            return ("", archive.1);
+        var str archive = "";
+        if(!compiled.runtime) {
+            var (str, Err*) built = RuntimeArchive::Build(runtimeCache, t, pack.0, runtime);
+            if(built.1 != null) {
+                return ("", built.1);
+            }
+            archive = built.0;
         }
         var (str, Err*) absolute = Build::abs(output);
         if(absolute.1 != null) {
@@ -63,7 +68,7 @@ public namespace Build {
         if(file.1 != null) {
             return ("", file.1);
         }
-        var Arr[byte]* bytes = object.Arr();
+        var Arr[byte]* bytes = compiled.object.Arr();
         var (uint, Err*) written = file.0.Write(bytes.Arr(), bytes.Len());
         var Err* closed = file.0.Close();
         if(written.1 != null) {
@@ -80,8 +85,10 @@ public namespace Build {
         for(var uint i = 0U; i < natives.0.Len(); i++) {
             inputs.AddLast(natives.0.Get(i));
         }
-        inputs.AddLast(archive.0);
-        var (ArrList[str]*, Err*) argv = Build::linkArgs(t, pack.0, executable, inputs, Natives::Links(project), debuggable);
+        if(archive != "") {
+            inputs.AddLast(archive);
+        }
+        var (ArrList[str]*, Err*) argv = Build::linkArgs(t, pack.0, executable, inputs, Natives::Links(project), debuggable, compiled.runtime);
         if(argv.1 != null) {
             return ("", argv.1);
         }
@@ -102,14 +109,14 @@ public namespace Build {
         return (executable, null);
     }
 
-    // Run links object as Link does into a directory of its own
-    public fun (int, Err*)(ArrList[byte]*, Command*, Project*, str, str) Run = (object, cmd, project, cache, runtime) {
+    // Run links compiled as Link does into a directory of its own
+    public fun (int, Err*)(Codegen.Compiled*, Command*, Project*, str, str) Run = (compiled, cmd, project, cache, runtime) {
         var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-run-");
         if(dir.1 != null) {
             return (0, StrErr::New("cannot create run directory: " + dir.1.Err()));
         }
         defer FS::RemoveAll(dir.0);
-        var (str, Err*) linked = Build::Link(object, cmd, Paths::Join(dir.0, "main"), project, cache, runtime, false);
+        var (str, Err*) linked = Build::Link(compiled, cmd, Paths::Join(dir.0, "main"), project, cache, runtime, false);
         if(linked.1 != null) {
             return (0, linked.1);
         }
@@ -145,10 +152,13 @@ public namespace Build {
         return (Paths::Join(FS::ToSlash(cwd.0), slashed), null);
     }
 
-    // linkArgs answers zig's arguments linking inputs into an executable for t
-    fun (ArrList[str]*, Err*)(Target, str, str, ArrList[str]*, ArrList[str]*, bool) linkArgs = (t, pack, output, inputs, links, debuggable) {
+    // linkArgs answers zig's arguments linking inputs into an executable for t, dropping what nothing reaches when an input holds the whole runtime
+    fun (ArrList[str]*, Err*)(Target, str, str, ArrList[str]*, ArrList[str]*, bool, bool) linkArgs = (t, pack, output, inputs, links, debuggable, strip) {
         var str lib = Paths::Join(pack, "lib");
         var ArrList[str]* argv = ArrList::[str]New(6U, "zig", "cc", "-target", t.zig, "-o", output);
+        if(strip) {
+            argv.AddLast(t.os == "macos" ? "-Wl,-dead_strip" : "-Wl,--gc-sections");
+        }
         if(t.os == "linux") {
             argv.AddLast("-static");
             if(!debuggable) {

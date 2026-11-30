@@ -46,7 +46,7 @@ public namespace CollectTest {
         for(var uint i = 0U; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
-        var Collect* c = Collect::Run(validated.0, TypeIds::New(validated.0, true));
+        var Collect* c = Collect::Run(validated.0, TypeIds::New(validated.0));
         Assert::[str]Equal("B,A", CollectTest::joined(c.Natives()));
         Assert::[str]Equal("init,body,step,case,then,else,enum,str,other", CollectTest::joined(c.Literals()));
     }

@@ -11,11 +11,6 @@ import {
 }
 
 public namespace CodegenTest {
-    public fun void(uint, str...) Hex = (argC, argV) {
-        Assert::[str]Equal("", Codegen::Hex(ArrList::[byte]New(0U)));
-        Assert::[str]Equal("00ff0a7f80", Codegen::Hex(ArrList::[byte]New(5U, 0{byte}, 255{byte}, 10{byte}, 127{byte}, 128{byte})));
-    }
-
     // mainErr answers what checking the entry of a program holding body says
     private fun Err*(str) mainErr = (body) {
         var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));

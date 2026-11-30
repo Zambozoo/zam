@@ -1,4 +1,5 @@
 import {
+    std("data/list/ArrList.zam");
     std("io/Paths.zam");
     std("io/local/FS.zam");
     std("lang/Err.zam");
@@ -35,5 +36,32 @@ public namespace RuntimeArchiveTest {
         var (str, Err*) again = RuntimeArchive::Build(cache, host.0, pack.0, runtime);
         Assert::True(again.1 == null && again.0 == archive.0, again.0);
         FS::RemoveAll(cache);
+    }
+
+    public fun void(uint, str...) Bitcode = (argC, argV) {
+        var str cache = FS::MakeTempDir(FS::TempDir(), "runtime-").0;
+        defer FS::RemoveAll(cache);
+        var (Target, Err*) host = Zig::Host(cache);
+        if(!Assert::True(host.1 == null, "zig reports no host")) {
+            return;
+        }
+        var (str, Err*) pack = Pack::Dir(host.0, cache);
+        if(!Assert::True(pack.1 == null, pack.1 == null ? "" : pack.1.Err())) {
+            return;
+        }
+        var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
+        var (ArrList[str]*, Err*) bitcode = RuntimeArchive::Bitcode(cache, host.0, pack.0, runtime);
+        if(!Assert::True(bitcode.1 == null, bitcode.1 == null ? "" : bitcode.1.Err())) {
+            return;
+        }
+        Assert::True(bitcode.0.Len() > 0U, "the runtime compiles to no bitcode");
+        for(var uint i = 0U; i < bitcode.0.Len(); i++) {
+            var str path = bitcode.0.Get(i);
+            Assert::True(Strs::HasPrefix(path, cache) && Strs::HasSuffix(path, ".bc") && FS::Exists(path), path);
+            Assert::False(Strs::HasSuffix(path, "/stdtables.bc"), "the bitcode holds the native tables a program replaces");
+        }
+
+        var (ArrList[str]*, Err*) again = RuntimeArchive::Bitcode(cache, host.0, pack.0, runtime);
+        Assert::True(again.1 == null && again.0.Len() == bitcode.0.Len() && again.0.Get(0U) == bitcode.0.Get(0U), "the bitcode is compiled again");
     }
 }

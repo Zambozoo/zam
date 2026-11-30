@@ -36,7 +36,7 @@ public namespace TypeIdsTest {
             "    static var Box[str]* bs;\n" +
             "    static var Box[int]* bi;\n" +
             "    static var Point[3] points;\n");
-        var TypeIds* ids = TypeIds::New(m, true);
+        var TypeIds* ids = TypeIds::New(m);
         var ast.Decl* main = m.Program().main;
         Assert::[uint]Equal(4U, ids.Instance(Type.Primitive::New(null, TokenKind::Int)).typeID);
         Assert::[uint]Equal(10U, ids.Instance(Type.Primitive::New(null, TokenKind::Posit)).typeID);

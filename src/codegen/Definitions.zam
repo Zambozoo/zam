@@ -118,7 +118,6 @@ public class Definitions {
                 open.AddLast(recorded.0.Get(i));
             }
         }
-        open = this.ids.Ordered(open);
         for(var uint i = 0U; i < instances.Len(); i++) {
             var Type* instance = instances.Get(i);
             var Layout.Shape* shape = this.layout.Of(instance);

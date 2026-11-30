@@ -63,13 +63,11 @@ public class TypeIds {
     var ArrList[ArrList[Type*]*]* internedTypes;
     // entries is each bucket's definitions in id order, empty for the interned buckets
     var ArrList[ArrList[Entry*]*]* entries;
-    // canonical says the lists the passes filled are put in canonical order
-    var bool canonical;
     // files is the files that declare something, by path
     var ArrList[Source*]* files;
 
-    // New numbers the types of the program m models, putting the lists the passes filled in canonical order when canonical
-    public static fun TypeIds*(Model*, bool) New = (m, canonical) {
+    // New numbers the types of the program m models
+    public static fun TypeIds*(Model*) New = (m) {
         var TypeIds* ids = new(TypeIds);
         ids.model = m;
         ids.lengths = ArrList::[uint]New(0U);
@@ -79,18 +77,17 @@ public class TypeIds {
         ids.decls = ArrList::[ast.Decl*]New(0U);
         ids.internedTypes = ArrList::[ArrList[Type*]*]New(0U);
         ids.entries = ArrList::[ArrList[Entry*]*]New(0U);
-        ids.canonical = canonical;
         for(var uint b = 0U; b < 13U; b++) {
             ids.lengths.AddLast(0U);
             ids.entries.AddLast(ArrList::[Entry*]New(0U));
         }
-        ids.intern(Bucket::Thread, m.ThreadTypes(), canonical);
-        ids.intern(Bucket::Function, m.FunctionTypes(), canonical);
-        ids.intern(Bucket::Pointer, m.PointerTypes(), canonical);
-        ids.intern(Bucket::Tuple, m.TupleTypes(), canonical);
+        ids.intern(Bucket::Thread, m.ThreadTypes());
+        ids.intern(Bucket::Function, m.FunctionTypes());
+        ids.intern(Bucket::Pointer, m.PointerTypes());
+        ids.intern(Bucket::Tuple, m.TupleTypes());
         ids.files = TypeIds::sortedFiles(m);
         for(var uint i = 0U; i < ids.files.Len(); i++) {
-            ids.visit(ids.files.Get(i).file.decl, canonical);
+            ids.visit(ids.files.Get(i).file.decl);
         }
         return ids;
     }
@@ -179,8 +176,8 @@ public class TypeIds {
     }
 
     // intern numbers the types of set as the next run of the interned buckets
-    fun void(Bucket, TypeSet*, bool) intern = (b, set, canonical) {
-        var ArrList[Type*]* types = this.ordered(TypeIds::all(set), canonical);
+    fun void(Bucket, TypeSet*) intern = (b, set) {
+        var ArrList[Type*]* types = TypeIds::all(set);
         var uint base = this.interned.Len();
         for(var uint i = 0U; i < types.Len(); i++) {
             this.interned.Put(Canonical::Text(this.model, types.Get(i)), base + i);
@@ -195,7 +192,7 @@ public class TypeIds {
     }
 
     // visit numbers d and the declarations nested in it, d first
-    fun void(ast.Decl*, bool) visit = (d, canonical) {
+    fun void(ast.Decl*) visit = (d) {
         if(d.kind != ast.Field.Kind::Alias && d.kind != ast.Field.Kind::Namespace) {
             var Bucket b = TypeIds::bucketOf(d);
             if(b == Bucket::GenericStruct) {
@@ -221,7 +218,7 @@ public class TypeIds {
         for(var uint i = 0U; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
-                this.visit(nested, canonical);
+                this.visit(nested);
             }
         }
     }
@@ -236,11 +233,6 @@ public class TypeIds {
         return this.entries.Get(b);
     }
 
-    // Ordered answers types in canonical order when this numbering asks for it, and as they are otherwise
-    public fun ArrList[Type*]*(ArrList[Type*]*) Ordered = (types) {
-        return this.ordered(types, this.canonical);
-    }
-
     fun void(Bucket, ast.Decl*, Type*) entry = (b, d, instance) {
         var Entry* e = new(Entry);
         e.decl = d;
@@ -251,26 +243,17 @@ public class TypeIds {
     // MethodInstancesOf answers the ground instances of the generic static method method
     public fun ArrList[Model.MethodInstance*]*(ast.Field.Method*) MethodInstancesOf = (method) {
         var ArrList[Model.MethodInstance*]* instances = ArrList::[Model.MethodInstance*]New(0U);
-        var ArrList[str]* keys = ArrList::[str]New(0U);
         var ArrList[Model.MethodInstance*]* all = this.model.MethodInstances();
         for(var uint i = 0U; i < all.Len(); i++) {
-            if(all.Get(i).method != method) {
-                continue;
+            if(all.Get(i).method == method) {
+                instances.AddLast(all.Get(i));
             }
-            var str key = Canonical::Texts(this.model, all.Get(i).arguments);
-            var uint at = instances.Len();
-            if(this.canonical) {
-                for(; at > 0U && keys.Get(at - 1U) > key; at--) {}
-            }
-            keys.Add(at, key);
-            instances.Add(at, all.Get(i));
         }
         return instances;
     }
 
     // InstancesOf answers the ground instances of the generic declaration d, in generic id order
     public fun ArrList[Type*]*(ast.Decl*) InstancesOf = (d) {
-        var bool canonical = this.canonical;
         var ArrList[Type*]* instances = ArrList::[Type*]New(0U);
         var ArrList[Type*]* all = this.model.Instances();
         for(var uint i = 0U; i < all.Len(); i++) {
@@ -278,24 +261,7 @@ public class TypeIds {
                 instances.AddLast(all.Get(i));
             }
         }
-        return this.ordered(instances, canonical);
-    }
-
-    // ordered answers types in canonical order when canonical, and as they are otherwise
-    fun ArrList[Type*]*(ArrList[Type*]*, bool) ordered = (types, canonical) {
-        if(!canonical) {
-            return types;
-        }
-        var ArrList[str]* keys = ArrList::[str]New(0U);
-        var ArrList[Type*]* sorted = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < types.Len(); i++) {
-            var str key = Canonical::Text(this.model, types.Get(i));
-            var uint at = keys.Len();
-            for(; at > 0U && keys.Get(at - 1U) > key; at--) {}
-            keys.Add(at, key);
-            sorted.Add(at, types.Get(i));
-        }
-        return sorted;
+        return instances;
     }
 
     // sortedFiles answers the files of the program m models that declare something, by path

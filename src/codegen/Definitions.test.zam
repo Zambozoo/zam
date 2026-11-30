@@ -44,7 +44,7 @@ public namespace DefinitionsTest {
             "    struct Pair[A] { var A first; }\n" +
             "    enum Code : int { A(1), B(2); }\n" +
             "    static var Pair[str] pair;\n");
-        var TypeIds* ids = TypeIds::New(m, true);
+        var TypeIds* ids = TypeIds::New(m);
         var Layout* layout = Layout::New(m);
         var Definitions* defs = Definitions::New(m, ids, layout, Statics::Lay(m, ids, layout, Collect::Run(m, ids)));
 

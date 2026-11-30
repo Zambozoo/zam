@@ -90,7 +90,7 @@ public namespace Tests {
         if(dir.1 != null) {
             return (null, StrErr::New("cannot create test directory: " + dir.1.Err()));
         }
-        var (str, Err*) binary = Build::Link(compiled.0.object, cmd, io.Paths::Join(dir.0, "test"), m.Source(m.Program().main).project, cache, runtime, false);
+        var (str, Err*) binary = Build::Link(compiled.0, cmd, io.Paths::Join(dir.0, "test"), m.Source(m.Program().main).project, cache, runtime, false);
         if(binary.1 != null) {
             FS::RemoveAll(dir.0);
             return (null, binary.1);

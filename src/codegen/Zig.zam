@@ -44,8 +44,8 @@ public namespace Zig {
         return (Target::AArch64LinuxMusl, StrErr::New("native code is not supported on " + os + "/" + arch));
     }
 
-    // Compile compiles module for target into the bytes of an object file, optimized as optimization says
-    public fun (ArrList[byte]*, Err*)(Module*, Target, str, Optimization) Compile = (module, target, cache, optimization) {
+    // Compile compiles module for target into the bytes of an object file, optimized as optimization says together with the bitcode files of runtime, unless it is null
+    public fun (ArrList[byte]*, Err*)(Module*, Target, str, Optimization, ArrList[str]*) Compile = (module, target, cache, optimization, runtime) {
         if(optimization == Optimization::Size) {
             module.OptSize();
         }
@@ -69,7 +69,18 @@ public namespace Zig {
                 return (null, dumped);
             }
         }
-        var (Process.Result, Err*) run = Process::Run("", Arr::[str]New(10U, "zig", "cc", "-c", "-target", target.zig, "-fPIC", Zig::level(optimization), "-Wno-override-module", source, "-o" + object), Zig::Env(cache));
+        var ArrList[str]* argv = ArrList::[str]New(10U, "zig", "cc", "-c", "-target", target.zig, "-fPIC", Zig::level(optimization), "-Wno-override-module", source, "-o" + object);
+        if(runtime != null) {
+            argv.AddLast("-ffunction-sections");
+            argv.AddLast("-fdata-sections");
+            for(var uint i = 0U; i < runtime.Len(); i++) {
+                argv.AddLast("-Xclang");
+                argv.AddLast("-mlink-bitcode-file");
+                argv.AddLast("-Xclang");
+                argv.AddLast(runtime.Get(i));
+            }
+        }
+        var (Process.Result, Err*) run = Process::Run("", argv.Arr(), Zig::Env(cache));
         if(run.1 != null) {
             FS::RemoveAll(dir.0);
             return (null, run.1);

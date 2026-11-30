@@ -37,7 +37,7 @@ public class Proxy {
     // Compiled is a launched program compiled, its project, the arguments it runs with and the name of its main
     class Compiled {
         var Command* cmd;
-        var ArrList[byte]* object;
+        var Codegen.Compiled* object;
         var Project* project;
         var Arr[str]* args;
         var str main;
@@ -290,7 +290,7 @@ public class Proxy {
         }
         var Proxy.Compiled* c = new(Proxy.Compiled);
         c.cmd = cmd.0;
-        c.object = object.0.object;
+        c.object = object.0;
         c.project = model.0.Source(model.0.Program().main).project;
         c.main = Codegen::MainName(model.0);
         c.args = cmd.0.runArgs;
