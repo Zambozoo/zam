@@ -21,14 +21,15 @@ public namespace BuildTest {
     public fun void(uint, str...) Debuggable = (argC, argV) {
         var str dir = FS::MakeTempDir(FS::TempDir(), "build-").0;
         defer FS::RemoveAll(dir);
-        var (Target, Err*) host = Zig::Host(dir);
-        if(!Assert::True(host.1 == null, "zig reports no host")) {
+        var Target host, Err* err = Zig::Host(dir);
+        if(!Assert::True(err == null, "zig reports no host")) {
             return;
         }
         FS::WriteFile(Paths::Join(dir, "main.c"), "int main(void) {\n    return 0;\n}\n");
         var str objectPath = Paths::Join(dir, "main.o");
-        var (Process.Result, Err*) cc = Process::Run(dir, Arr::[str]New(9U, "zig", "cc", "-target", host.0.zig, "-gdwarf", "-c", "main.c", "-o", objectPath), Zig::Env(dir));
-        if(!Assert::True(cc.1 == null && cc.0.code == 0, cc.1 == null ? cc.0.output : cc.1.Err())) {
+        var Process.Result cc;
+        cc, err = Process::Run(dir, Arr::[str]New(9U, "zig", "cc", "-target", host.zig, "-gdwarf", "-c", "main.c", "-o", objectPath), Zig::Env(dir));
+        if(!Assert::True(err == null && cc.code == 0, err == null ? cc.output : err.Err())) {
             return;
         }
         var (byte*, uint) bytes = Strs::ToBytes(FS::ReadFile(objectPath).0);
@@ -39,22 +40,24 @@ public namespace BuildTest {
         }
         var str entry = Paths::Join(dir, "Main.zam");
         FS::WriteFile(entry, "");
-        var (Command*, Err*) cmd = Command::New(Arr::[str]New(3U, "zam", "build", entry), LocalFiles::New());
-        if(!Assert::True(cmd.1 == null, cmd.1 == null ? "" : cmd.1.Err())) {
+        var Command* cmd;
+        cmd, err = Command::New(Arr::[str]New(3U, "zam", "build", entry), LocalFiles::New());
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
 
         var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
-        var (str, Err*) debug = Build::Link(object, cmd.0, Paths::Join(dir, "debug"), null, dir, runtime, true);
-        var (str, Err*) plain = Build::Link(object, cmd.0, Paths::Join(dir, "plain"), null, dir, runtime, false);
-        if(!Assert::True(debug.1 == null && plain.1 == null, debug.1 != null ? debug.1.Err() : (plain.1 != null ? plain.1.Err() : ""))) {
+        var str debug;
+        debug, err = Build::Link(object, cmd, Paths::Join(dir, "debug"), null, dir, runtime, true);
+        var (str, Err*) plain = Build::Link(object, cmd, Paths::Join(dir, "plain"), null, dir, runtime, false);
+        if(!Assert::True(err == null && plain.1 == null, err != null ? err.Err() : (plain.1 != null ? plain.1.Err() : ""))) {
             return;
         }
-        if(host.0.os == "macos") {
-            Assert::True(FS::IsDir(debug.0 + ".dSYM"), "a debuggable link writes no .dSYM");
+        if(host.os == "macos") {
+            Assert::True(FS::IsDir(debug + ".dSYM"), "a debuggable link writes no .dSYM");
             Assert::False(FS::Exists(plain.0 + ".dSYM"), "a plain link writes a .dSYM");
         } else {
-            Assert::True(Strs::Contains(FS::ReadFile(debug.0).0, ".debug_info"), "a debuggable link drops its DWARF");
+            Assert::True(Strs::Contains(FS::ReadFile(debug).0, ".debug_info"), "a debuggable link drops its DWARF");
             Assert::False(Strs::Contains(FS::ReadFile(plain.0).0, ".debug_info"), "a plain link keeps its DWARF");
         }
         Assert::True(FS::Exists(Build::Formatters(runtime)), Build::Formatters(runtime));

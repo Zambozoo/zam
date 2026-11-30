@@ -42,9 +42,9 @@ public namespace Tokens {
         var Lexer.Iter* it = Lexer::New(source).Iter();
         for(var Lexer.Lexed* tok = it.Next(); tok != null; tok = it.Next()) {
             Tokens::comments(spans, t, previous, tok.token.offset);
-            var (Tokens.Kind, bool) kind = Tokens::classify(tok.token.kind);
-            if(kind.1) {
-                spans.AddLast(Tokens.Span::New(tok.token.offset, tok.end, kind.0));
+            var Tokens.Kind kind, bool ok = Tokens::classify(tok.token.kind);
+            if(ok) {
+                spans.AddLast(Tokens.Span::New(tok.token.offset, tok.end, kind));
             }
             previous = tok.end;
         }

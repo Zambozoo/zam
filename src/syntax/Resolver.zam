@@ -76,14 +76,14 @@ public namespace Resolver {
         var ArrList[Bound*]* bound = ArrList::[Bound*]New(0U);
         for(var uint i = 0U; i < imports.Len(); i++) {
             var Import* imported = imports.Get(i);
-            var (ArrList[str]*, Err*) paths = Resolver::paths(provider, project, from, imported);
-            if(paths.1 != null) {
-                diagnostics.AddLast(Resolver::diagnostic(paths.1, imported.start));
+            var ArrList[str]* paths, Err* err = Resolver::paths(provider, project, from, imported);
+            if(err != null) {
+                diagnostics.AddLast(Resolver::diagnostic(err, imported.start));
                 continue;
             }
             var ArrList[str]* kept = ArrList::[str]New(0U);
-            for(var uint j = 0U; j < paths.0.Len(); j++) {
-                var str path = paths.0.Get(j);
+            for(var uint j = 0U; j < paths.Len(); j++) {
+                var str path = paths.Get(j);
                 var Bound* b = new(Bound);
                 b.id = Resolver::id(imported, path);
                 b.path = path;
@@ -108,13 +108,13 @@ public namespace Resolver {
         var str written = imported.path.value{str};
         var ArrList[str]* paths = ArrList::[str]New(0U);
         if(!imported.IsGlob()) {
-            var (str, Err*) path = Resolver::path(project, from, imported.pkg, written);
-            if(path.1 != null) {
-                return (null, path.1);
-            } else if(Path::IsTestFile(path.0) && !Path::IsTestFile(from)) {
-                return (null, Errs::TestOnly(path.0));
+            var str path, Err* err = Resolver::path(project, from, imported.pkg, written);
+            if(err != null) {
+                return (null, err);
+            } else if(Path::IsTestFile(path) && !Path::IsTestFile(from)) {
+                return (null, Errs::TestOnly(path));
             }
-            paths.AddLast(path.0);
+            paths.AddLast(path);
             return (paths, null);
         }
 
@@ -125,16 +125,17 @@ public namespace Resolver {
         if(dir == "") {
             dir = ".";
         }
-        var (str, Err*) resolved = Resolver::path(project, from, imported.pkg, dir);
-        if(resolved.1 != null) {
-            return (null, resolved.1);
+        var str resolved, Err* err = Resolver::path(project, from, imported.pkg, dir);
+        if(err != null) {
+            return (null, err);
         }
-        var (Arr[str]*, Err*) children = provider.ListCodeFiles(resolved.0);
-        if(children.1 != null) {
-            return (null, children.1);
+        var Arr[str]* children;
+        children, err = provider.ListCodeFiles(resolved);
+        if(err != null) {
+            return (null, err);
         }
-        for(var uint i = 0U; i < children.0.Len(); i++) {
-            var str child = children.0.Get(i);
+        for(var uint i = 0U; i < children.Len(); i++) {
+            var str child = children.Get(i);
             if(!Path::IsTestFile(child) || Path::IsTestFile(from)) {
                 paths.AddLast(child);
             }
@@ -154,11 +155,11 @@ public namespace Resolver {
             }
             return (resolved, null);
         }
-        var (str, bool) dir = project.dependencies.Get(pkg.value{str});
-        if(!dir.1) {
+        var str dir, bool ok = project.dependencies.Get(pkg.value{str});
+        if(!ok) {
             return ("", Errs::NoDependency(pkg.value{str}, project.name));
         }
-        return Path::ResolveInto(dir.0, written);
+        return Path::ResolveInto(dir, written);
     }
 
     // colliding answers the name among bound that b would be reached by too, or null for none

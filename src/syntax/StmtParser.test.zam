@@ -13,11 +13,11 @@ public namespace StmtParserTest {
     // error recorded
     private fun void(str, str) parses = (source, want) {
         var Parser* p = Parser::New(source);
-        var (Stmt*, Err*) s = StmtParser::Parse(p);
-        if(!Assert::True(s.1 == null, source + " fails to parse")) {
-            Assert::Fatal(s.1.Err());
+        var Stmt* s, Err* err = StmtParser::Parse(p);
+        if(!Assert::True(err == null, source + " fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal(want, s.0.Str());
+        Assert::[str]Equal(want, s.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
         Assert::[uint]Equal(0U, p.diagnostics.Len());
     }
@@ -25,9 +25,9 @@ public namespace StmtParserTest {
     // fails checks that source fails to read as a statement with an error
     // containing want
     private fun void(str, str) fails = (source, want) {
-        var (Stmt*, Err*) s = StmtParser::Parse(Parser::New(source));
-        if(Assert::True(s.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(s.1.Err(), want), s.1.Err() + " does not contain " + want);
+        var Stmt* _, Err* err = StmtParser::Parse(Parser::New(source));
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -103,22 +103,22 @@ public namespace StmtParserTest {
 
     public fun void(uint, str...) BlockRecovery = (argC, argV) {
         var Parser* p = Parser::New("{ a; b c; var int x = ; d; }");
-        var (Stmt*, Err*) s = StmtParser::Parse(p);
-        if(!Assert::True(s.1 == null, "the block gives up")) {
-            Assert::Fatal(s.1.Err());
+        var Stmt* s, Err* err = StmtParser::Parse(p);
+        if(!Assert::True(err == null, "the block gives up")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal("{ a (var int x) d }", s.0.Str());
-        Assert::True(s.0{Stmt.Block*}.broken, "the block is not broken");
+        Assert::[str]Equal("{ a (var int x) d }", s.Str());
+        Assert::True(s{Stmt.Block*}.broken, "the block is not broken");
         Assert::[uint]Equal(2U, p.diagnostics.Len());
     }
 
     public fun void(uint, str...) ImportRecovery = (argC, argV) {
         var Parser* p = Parser::New("{ import std = \"x\"; import { \"a\" \"b\"; \"c\"; } }");
-        var (Stmt*, Err*) s = StmtParser::Parse(p);
-        if(!Assert::True(s.1 == null, "the block gives up")) {
-            Assert::Fatal(s.1.Err());
+        var Stmt* s, Err* err = StmtParser::Parse(p);
+        if(!Assert::True(err == null, "the block gives up")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal("{ (import \"c\") }", s.0.Str());
+        Assert::[str]Equal("{ (import \"c\") }", s.Str());
         Assert::[uint]Equal(2U, p.diagnostics.Len());
         Assert::[str]Equal("\"std\" is a reserved alias", p.diagnostics.Get(0U).err.Err());
     }

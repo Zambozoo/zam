@@ -33,77 +33,85 @@ public namespace Build {
     public fun (str, Err*)(Codegen.Compiled*, Command*, str, Project*, str, str, bool) Link = (compiled, cmd, output, project, cache, runtime, debuggable) {
         var Target t = cmd.target;
         if(!cmd.hasTarget) {
-            var (Target, Err*) host = Zig::Host(cache);
-            if(host.1 != null) {
-                return ("", host.1);
+            var Target host, Err* err = Zig::Host(cache);
+            if(err != null) {
+                return ("", err);
             }
-            t = host.0;
+            t = host;
         }
-        var (str, Err*) pack = Pack::Dir(t, cache);
-        if(pack.1 != null) {
-            return ("", pack.1);
+        var str pack, Err* err = Pack::Dir(t, cache);
+        if(err != null) {
+            return ("", err);
         }
         var str runtimeCache = Paths::Join(cache, "runtime");
         var str archive = "";
         if(!compiled.runtime) {
-            var (str, Err*) built = RuntimeArchive::Build(runtimeCache, t, pack.0, runtime);
-            if(built.1 != null) {
-                return ("", built.1);
+            var str built;
+            built, err = RuntimeArchive::Build(runtimeCache, t, pack, runtime);
+            if(err != null) {
+                return ("", err);
             }
-            archive = built.0;
+            archive = built;
         }
-        var (str, Err*) absolute = Build::abs(output);
-        if(absolute.1 != null) {
-            return ("", StrErr::New("cannot resolve output path " + Strs::Quote(output) + ": " + absolute.1.Err()));
+        var str absolute;
+        absolute, err = Build::abs(output);
+        if(err != null) {
+            return ("", StrErr::New("cannot resolve output path " + Strs::Quote(output) + ": " + err.Err()));
         }
-        var str executable = Build::Executable(t, absolute.0);
+        var str executable = Build::Executable(t, absolute);
 
-        var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-link-");
-        if(dir.1 != null) {
-            return ("", StrErr::New("cannot create link directory: " + dir.1.Err()));
+        var str dir;
+        dir, err = FS::MakeTempDir(FS::TempDir(), "zam-link-");
+        if(err != null) {
+            return ("", StrErr::New("cannot create link directory: " + err.Err()));
         }
-        defer FS::RemoveAll(dir.0);
-        var str objectPath = Paths::Join(dir.0, "program.o");
-        var (File*, Err*) file = File::Create(objectPath);
-        if(file.1 != null) {
-            return ("", file.1);
+        defer FS::RemoveAll(dir);
+        var str objectPath = Paths::Join(dir, "program.o");
+        var File* file;
+        file, err = File::Create(objectPath);
+        if(err != null) {
+            return ("", err);
         }
         var Arr[byte]* bytes = compiled.object.Arr();
-        var (uint, Err*) written = file.0.Write(bytes.Arr(), bytes.Len());
-        var Err* closed = file.0.Close();
-        if(written.1 != null) {
-            return ("", written.1);
+        _, err = file.Write(bytes.Arr(), bytes.Len());
+        var Err* closed = file.Close();
+        if(err != null) {
+            return ("", err);
         } else if(closed != null) {
             return ("", closed);
         }
-        var (ArrList[str]*, Err*) natives = Natives::Compile(project, dir.0, t, pack.0, runtime, runtimeCache);
-        if(natives.1 != null) {
-            return ("", natives.1);
+        var ArrList[str]* natives;
+        natives, err = Natives::Compile(project, dir, t, pack, runtime, runtimeCache);
+        if(err != null) {
+            return ("", err);
         }
 
         var ArrList[str]* inputs = ArrList::[str]New(1U, objectPath);
-        for(var uint i = 0U; i < natives.0.Len(); i++) {
-            inputs.AddLast(natives.0.Get(i));
+        for(var uint i = 0U; i < natives.Len(); i++) {
+            inputs.AddLast(natives.Get(i));
         }
         if(archive != "") {
             inputs.AddLast(archive);
         }
-        var (ArrList[str]*, Err*) argv = Build::linkArgs(t, pack.0, executable, inputs, Natives::Links(project), debuggable, compiled.runtime);
-        if(argv.1 != null) {
-            return ("", argv.1);
+        var ArrList[str]* argv;
+        argv, err = Build::linkArgs(t, pack, executable, inputs, Natives::Links(project), debuggable, compiled.runtime);
+        if(err != null) {
+            return ("", err);
         }
-        var (Process.Result, Err*) run = Process::Run("", argv.0.Arr(), Zig::Env(runtimeCache));
-        if(run.1 != null) {
-            return ("", run.1);
-        } else if(run.0.code != 0) {
-            return ("", StrErr::New("zig cc failed to link " + executable + ":\n" + run.0.output));
+        var Process.Result run;
+        run, err = Process::Run("", argv.Arr(), Zig::Env(runtimeCache));
+        if(err != null) {
+            return ("", err);
+        } else if(run.code != 0) {
+            return ("", StrErr::New("zig cc failed to link " + executable + ":\n" + run.output));
         }
         if(debuggable && t.os == "macos") {
-            var (Process.Result, Err*) dsym = Process::Run("", Arr::[str]New(2U, "dsymutil", executable), Arr::[str]New(0U));
-            if(dsym.1 != null) {
-                return ("", dsym.1);
-            } else if(dsym.0.code != 0) {
-                return ("", StrErr::New("dsymutil failed: " + dsym.0.output));
+            var Process.Result dsym;
+            dsym, err = Process::Run("", Arr::[str]New(2U, "dsymutil", executable), Arr::[str]New(0U));
+            if(err != null) {
+                return ("", err);
+            } else if(dsym.code != 0) {
+                return ("", StrErr::New("dsymutil failed: " + dsym.output));
             }
         }
         return (executable, null);
@@ -111,24 +119,26 @@ public namespace Build {
 
     // Run links compiled as Link does into a directory of its own
     public fun (int, Err*)(Codegen.Compiled*, Command*, Project*, str, str) Run = (compiled, cmd, project, cache, runtime) {
-        var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-run-");
-        if(dir.1 != null) {
-            return (0, StrErr::New("cannot create run directory: " + dir.1.Err()));
+        var str dir, Err* err = FS::MakeTempDir(FS::TempDir(), "zam-run-");
+        if(err != null) {
+            return (0, StrErr::New("cannot create run directory: " + err.Err()));
         }
-        defer FS::RemoveAll(dir.0);
-        var (str, Err*) linked = Build::Link(compiled, cmd, Paths::Join(dir.0, "main"), project, cache, runtime, false);
-        if(linked.1 != null) {
-            return (0, linked.1);
+        defer FS::RemoveAll(dir);
+        var str linked;
+        linked, err = Build::Link(compiled, cmd, Paths::Join(dir, "main"), project, cache, runtime, false);
+        if(err != null) {
+            return (0, err);
         }
-        var ArrList[str]* argv = ArrList::[str]New(1U, FS::FromSlash(linked.0));
+        var ArrList[str]* argv = ArrList::[str]New(1U, FS::FromSlash(linked));
         for(var uint i = 0U; i < cmd.runArgs.Len(); i++) {
             argv.AddLast(cmd.runArgs.Get(i));
         }
-        var (Process.Child*, Err*) child = Process::Start("", argv.Arr(), Arr::[str]New(0U), Process.Stdio::Inherit, Arr::[System.Signal]New(2U, System.Signal::SIGINT, System.Signal::SIGTERM));
-        if(child.1 != null) {
-            return (0, StrErr::New("cannot start program: " + child.1.Err()));
+        var Process.Child* child;
+        child, err = Process::Start("", argv.Arr(), Arr::[str]New(0U), Process.Stdio::Inherit, Arr::[System.Signal]New(2U, System.Signal::SIGINT, System.Signal::SIGTERM));
+        if(err != null) {
+            return (0, StrErr::New("cannot start program: " + err.Err()));
         }
-        return child.0.Wait();
+        return child.Wait();
     }
 
     // Executable answers path as the name of an executable for t
@@ -145,11 +155,11 @@ public namespace Build {
         if(Paths::IsAbs(slashed)) {
             return (slashed, null);
         }
-        var (str, Err*) cwd = FS::Cwd();
-        if(cwd.1 != null) {
-            return ("", cwd.1);
+        var str cwd, Err* err = FS::Cwd();
+        if(err != null) {
+            return ("", err);
         }
-        return (Paths::Join(FS::ToSlash(cwd.0), slashed), null);
+        return (Paths::Join(FS::ToSlash(cwd), slashed), null);
     }
 
     // linkArgs answers zig's arguments linking inputs into an executable for t, dropping what nothing reaches when an input holds the whole runtime
@@ -197,12 +207,12 @@ public namespace Build {
             argv.AddLast("-framework");
             argv.AddLast("CoreFoundation");
         } else {
-            var (Arr[str]*, Err*) names = FS::ReadDir(lib);
-            if(names.1 != null) {
-                return (null, names.1);
+            var Arr[str]* names, Err* err = FS::ReadDir(lib);
+            if(err != null) {
+                return (null, err);
             }
-            for(var uint i = 0U; i < names.0.Len(); i++) {
-                var str name = names.0.Get(i);
+            for(var uint i = 0U; i < names.Len(); i++) {
+                var str name = names.Get(i);
                 if(Strs::HasSuffix(name, ".lib") && !Strs::HasPrefix(name, "api-ms-win-crt") && name != "compiler_rt.lib" && !Strs::HasPrefix(name, "libmingw")) {
                     argv.AddLast("-l" + Strs::Slice(name, 0U, Strs::ByteLen(name) - 4U));
                 }

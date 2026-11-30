@@ -311,9 +311,9 @@ public class Monomorphize <: ast.Walker* {
         if(t == null || !this.recordingOpen()) {
             return;
         }
-        var (TypeSet*, bool) found = this.open.Get(this.target);
-        var TypeSet* set = found.0;
-        if(!found.1) {
+        var TypeSet* found, bool ok = this.open.Get(this.target);
+        var TypeSet* set = found;
+        if(!ok) {
             set = TypeSet::New(this.subtyping);
             this.open.Put(this.target, set);
         }

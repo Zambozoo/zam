@@ -60,9 +60,9 @@ public class Debug {
 
     // File answers the DWARF file of the source at path, named as the system writes it
     public fun uint(str) File = (path) {
-        var (uint, bool) found = this.files.Get(path);
-        if(found.1) {
-            return found.0;
+        var uint found, bool ok = this.files.Get(path);
+        if(ok) {
+            return found;
         }
         var uint f = this.m.Node("!DIFile(filename: " + Quote::Text(Path::Display(path)) + ", directory: \"\")");
         this.files.Put(path, f);
@@ -81,9 +81,9 @@ public class Debug {
     // Location answers the location at line and column of the subprogram scope
     public fun uint(uint, uint, uint) Location = (line, column, scope) {
         var str key = line{str} + ":" + column{str} + ":" + scope{str};
-        var (uint, bool) found = this.locations.Get(key);
-        if(found.1) {
-            return found.0;
+        var uint found, bool ok = this.locations.Get(key);
+        if(ok) {
+            return found;
         }
         var uint l = this.m.Node("!DILocation(line: " + line{str} + ", column: " + column{str} + ", scope: !" + scope{str} + ")");
         this.locations.Put(key, l);
@@ -98,9 +98,9 @@ public class Debug {
     // TypeOf answers the DWARF type of a value of t
     public fun uint(Type*) TypeOf = (t) {
         var str key = t.Text();
-        var (uint, bool) found = this.types.Get(key);
-        if(found.1) {
-            return found.0;
+        var uint found, bool ok = this.types.Get(key);
+        if(ok) {
+            return found;
         }
         if(this.p.ids.Names(t)) {
             var TypeName* named = new(TypeName);

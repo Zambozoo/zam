@@ -112,10 +112,10 @@ public class Definitions {
         Definitions::word(out, Definitions::methodsOf(this.layout.Of(this.members.SelfType(d))).Len());
         Definitions::word(out, instances.Len());
         var ArrList[Type*]* open = ArrList::[Type*]New(0U);
-        var (TypeSet*, bool) recorded = this.model.OpenTypes().Get(d);
-        if(recorded.1) {
-            for(var uint i = 0U; i < recorded.0.Len(); i++) {
-                open.AddLast(recorded.0.Get(i));
+        var TypeSet* recorded, bool ok = this.model.OpenTypes().Get(d);
+        if(ok) {
+            for(var uint i = 0U; i < recorded.Len(); i++) {
+                open.AddLast(recorded.Get(i));
             }
         }
         for(var uint i = 0U; i < instances.Len(); i++) {

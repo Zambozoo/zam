@@ -26,9 +26,9 @@ public namespace Adapter {
 
     // Find answers the lldb-dap to debug through
     public fun (str, Err*)() Find = () {
-        var (str, bool) named = System::Env(Adapter::Variable);
+        var str named, bool ok = System::Env(Adapter::Variable);
         var (str, bool) path = System::Env("PATH");
-        return Adapter::Among(named.1 ? named.0 : "", path.1 ? path.0 : "", Adapter::Installed);
+        return Adapter::Among(ok ? named : "", path.1 ? path.0 : "", Adapter::Installed);
     }
 
     // Among answers named unless it is empty, else lldb-dap in a directory of the search path path, else the first of candidates there is
@@ -63,10 +63,10 @@ public namespace Adapter {
 
     // runnable reports whether path is a file that can be run
     fun bool(str, bool) runnable = (path, windows) {
-        var (FS.Info, Err*) info = FS::Stat(path);
-        if(info.1 != null || info.0.isDir) {
+        var FS.Info info, Err* err = FS::Stat(path);
+        if(err != null || info.isDir) {
             return false;
         }
-        return windows || (info.0.mode & Adapter::executable) != 0;
+        return windows || (info.mode & Adapter::executable) != 0;
     }
 }

@@ -53,23 +53,23 @@ public class Flag {
             }
             return Errs::InvalidBoolean(v);
         } else if(this.kind == Flag::KeywordInt) {
-            var (int, Err*) i = Strs::ParseInt(v);
-            if(i.1 != null) {
-                return i.1;
+            var int i, Err* err = Strs::ParseInt(v);
+            if(err != null) {
+                return err;
             }
-            this.intValue = i.0;
+            this.intValue = i;
         } else if(this.kind == Flag::KeywordFloat) {
-            var (flt, Err*) f = Strs::ParseFlt(v);
-            if(f.1 != null) {
-                return f.1;
+            var flt f, Err* err = Strs::ParseFlt(v);
+            if(err != null) {
+                return err;
             }
-            this.fltValue = f.0;
+            this.fltValue = f;
         } else if(this.kind == Flag::KeywordSize) {
-            var (int, Err*) b = ByteSize::Parse(v);
-            if(b.1 != null) {
-                return b.1;
+            var int b, Err* err = ByteSize::Parse(v);
+            if(err != null) {
+                return err;
             }
-            this.intValue = b.0;
+            this.intValue = b;
         } else {
             this.strValue = v;
         }

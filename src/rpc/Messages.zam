@@ -41,22 +41,23 @@ public namespace Messages {
         public fun (str, Err*)() Read = () {
             var int length = -1;
             for {
-                var (str, Err*) line = this.line();
-                if(line.1 != null) {
-                    return ("", line.1);
+                var str line, Err* err = this.line();
+                if(err != null) {
+                    return ("", err);
                 }
-                var str header = Strs::TrimSpace(line.0);
+                var str header = Strs::TrimSpace(line);
                 if(header == "") {
                     break;
                 }
-                var (uint, bool) colon = Strs::Index(header, ":");
-                if(colon.1 && Strs::ToUpper(Strs::TrimSpace(Strs::Slice(header, 0U, colon.0))) == "CONTENT-LENGTH") {
-                    var str value = Strs::TrimSpace(Strs::Slice(header, colon.0 + 1U, Strs::ByteLen(header)));
-                    var (int, Err*) parsed = Strs::ParseInt(value);
-                    if(parsed.1 != null) {
+                var uint colon, bool ok = Strs::Index(header, ":");
+                if(ok && Strs::ToUpper(Strs::TrimSpace(Strs::Slice(header, 0U, colon))) == "CONTENT-LENGTH") {
+                    var str value = Strs::TrimSpace(Strs::Slice(header, colon + 1U, Strs::ByteLen(header)));
+                    var int parsed;
+                    parsed, err = Strs::ParseInt(value);
+                    if(err != null) {
                         return ("", Errs::BadLength(value));
                     }
-                    length = parsed.0;
+                    length = parsed;
                 }
             }
             if(length < 0) {
@@ -75,20 +76,20 @@ public namespace Messages {
 
         // ReadJSON answers the next message parsed as JSON
         public fun (JSON*, Err*)() ReadJSON = () {
-            var (str, Err*) body = this.Read();
-            if(body.1 != null) {
-                return (null, body.1);
+            var str body, Err* err = this.Read();
+            if(err != null) {
+                return (null, err);
             }
-            return JSON::Parse(body.0);
+            return JSON::Parse(body);
         }
 
         // line answers the next line of the headers, through its newline
         fun (str, Err*)() line = () {
             for {
-                var (uint, bool) newline = Strs::Index(this.pending, "\n");
-                if(newline.1) {
-                    var str line = Strs::Slice(this.pending, 0U, newline.0 + 1U);
-                    this.pending = Strs::Slice(this.pending, newline.0 + 1U, Strs::ByteLen(this.pending));
+                var uint newline, bool ok = Strs::Index(this.pending, "\n");
+                if(ok) {
+                    var str line = Strs::Slice(this.pending, 0U, newline + 1U);
+                    this.pending = Strs::Slice(this.pending, newline + 1U, Strs::ByteLen(this.pending));
                     return (line, null);
                 }
                 var Err* err = this.fill();
@@ -101,12 +102,12 @@ public namespace Messages {
 
         // fill reads more of the stream into pending
         fun Err*() fill = () {
-            var (uint, Err*) n = this.in.Read(this.buffer, Messages::chunk);
-            if(n.0 > 0U) {
-                this.pending = this.pending + Strs::FromBytes(this.buffer, n.0);
+            var uint n, Err* err = this.in.Read(this.buffer, Messages::chunk);
+            if(n > 0U) {
+                this.pending = this.pending + Strs::FromBytes(this.buffer, n);
                 return null;
-            } else if(n.1 != null) {
-                return n.1;
+            } else if(err != null) {
+                return err;
             }
             return Errs::Closed;
         }

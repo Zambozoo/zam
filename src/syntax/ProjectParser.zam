@@ -237,47 +237,49 @@ public class ProjectParser {
     // parse reads, parses and resolves the file at path
     fun (Source*, ArrList[Err*]*, bool)(str) parse = (path) {
         var ArrList[Err*]* errs = ArrList::[Err*]New(0U);
-        var (Project*, Err*) project = this.projectOf(path);
-        if(project.0 == null) {
-            if(project.1 != null) {
-                errs.AddLast(project.1);
+        var Project* project, Err* err = this.projectOf(path);
+        if(project == null) {
+            if(err != null) {
+                errs.AddLast(err);
             }
             return (null, errs, false);
         }
-        var (str, Err*) text = this.provider.Read(path);
-        if(text.1 != null) {
-            errs.AddLast(SourceErr::In(text.1, path));
+        var str text;
+        text, err = this.provider.Read(path);
+        if(err != null) {
+            errs.AddLast(SourceErr::In(err, path));
             return (null, errs, false);
         }
 
-        var Parser* p = Parser::New(text.0);
-        var (File*, Err*) file = FileParser::Parse(p);
+        var Parser* p = Parser::New(text);
+        var File* file;
+        file, err = FileParser::Parse(p);
         for(var uint i = 0U; i < p.diagnostics.Len(); i++) {
             var Parser.Diagnostic* d = p.diagnostics.Get(i);
             errs.AddLast(SourceErr::At(d.err, path, p.LineStarts(), d.token));
         }
-        if(file.1 != null && file.1 != Parser.Errs::Recorded) {
-            errs.AddLast(SourceErr::At(file.1, path, p.LineStarts(), p.Peek().0));
+        if(err != null && err != Parser.Errs::Recorded) {
+            errs.AddLast(SourceErr::At(err, path, p.LineStarts(), p.Peek().0));
         }
-        if(file.0 == null) {
+        if(file == null) {
             return (null, errs, false);
         }
 
         var Source* s = new(Source);
         s.path = path;
-        s.project = project.0;
-        s.file = file.0;
+        s.project = project;
+        s.file = file;
         s.lineStarts = p.LineStarts();
-        var (ArrList[Source.Resolved*]*, ArrList[Parser.Diagnostic*]*) resolved = Resolver::Resolve(this.provider, project.0, path, file.0, p.importBlocks);
+        var (ArrList[Source.Resolved*]*, ArrList[Parser.Diagnostic*]*) resolved = Resolver::Resolve(this.provider, project, path, file, p.importBlocks);
         s.imports = resolved.0;
         if(resolved.1.Len() > 0U) {
-            file.0.brokenImports = true;
+            file.brokenImports = true;
         }
         for(var uint i = 0U; i < resolved.1.Len(); i++) {
             var Parser.Diagnostic* d = resolved.1.Get(i);
             errs.AddLast(SourceErr::At(d.err, path, s.lineStarts, d.token));
         }
-        return (s, errs, file.1 == null);
+        return (s, errs, err == null);
     }
 
     // descendsFromObj reports whether d descends from Obj directly
@@ -304,13 +306,13 @@ public class ProjectParser {
         if(implicit) {
             file = Project::Implicit(this.entry).path;
         } else {
-            var (str, Err*) found = this.provider.ProjectFile(path);
-            if(found.1 != null) {
-                return (null, SourceErr::In(found.1, path));
-            } else if(at.2 && !Paths::Contains(at.1, found.0)) {
+            var str found, Err* err = this.provider.ProjectFile(path);
+            if(err != null) {
+                return (null, SourceErr::In(err, path));
+            } else if(at.2 && !Paths::Contains(at.1, found)) {
                 return (null, SourceErr::In(Errs::NoProjectFile(path), path));
             }
-            file = found.0;
+            file = found;
         }
 
         var (Project*, Err*, bool) known = this.known(file);
@@ -331,9 +333,9 @@ public class ProjectParser {
     fun (Project*, Err*, bool)(str) known = (path) {
         this.projectLock.Lock();
         defer this.projectLock.Unlock();
-        var (Project*, bool) known = this.projects.Get(path);
-        if(known.1) {
-            return (known.0, null, true);
+        var Project* known, bool ok = this.projects.Get(path);
+        if(ok) {
+            return (known, null, true);
         }
         return (null, null, this.unreadable.Contains(path));
     }
@@ -362,11 +364,11 @@ public class ProjectParser {
 
     // read reads the project file at path and fetches the dependencies it declares
     fun (Project*, Err*)(str) read = (path) {
-        var (str, Err*) text = this.provider.Read(path);
-        if(text.1 != null) {
-            return (null, text.1);
+        var str text, Err* err = this.provider.Read(path);
+        if(err != null) {
+            return (null, err);
         }
-        var (Project*, Err*) parsed = Project::Parse(path, text.0);
+        var (Project*, Err*) parsed = Project::Parse(path, text);
         if(parsed.1 != null) {
             return (null, parsed.1);
         }
@@ -448,10 +450,10 @@ public class ProjectParser {
                 var str ref = refs.Get(i);
                 var str name = named;
                 if(name == "") {
-                    var (uint, bool) at = Strs::Index(ref, "@");
+                    var uint at, bool ok = Strs::Index(ref, "@");
                     var str repo = ref;
-                    if(at.1) {
-                        repo = Strs::Slice(ref, 0U, at.0);
+                    if(ok) {
+                        repo = Strs::Slice(ref, 0U, at);
                     }
                     name = Paths::Base(repo);
                 }
@@ -487,11 +489,11 @@ public class ProjectParser {
         if(!visited.Add(path)) {
             return null;
         }
-        var (Project*, Err*) project = this.read(path);
-        if(project.1 != null) {
-            return Errs::In(path, project.1);
+        var Project* project, Err* err = this.read(path);
+        if(err != null) {
+            return Errs::In(path, err);
         }
-        var Iter[(str, str)]* dependencies = project.0.dependencies.Iter();
+        var Iter[(str, str)]* dependencies = project.dependencies.Iter();
         for(var ((str, str), bool) next = dependencies.Next(); next.1; next = dependencies.Next()) {
             var str dir = next.0.1;
             if(Path::IsStd(dir)) {
@@ -511,15 +513,16 @@ public class ProjectParser {
 
     // setDependencies sets deps on the dependencies of the project file at path
     fun Err*(str, ArrList[Project.Dependency*]*) setDependencies = (path, deps) {
-        var (str, Err*) text = this.provider.Read(path);
-        if(text.1 != null) {
-            return text.1;
+        var str text, Err* err = this.provider.Read(path);
+        if(err != null) {
+            return err;
         }
-        var (str, Err*) edited = ProjectFileEdit::SetDependencies(text.0, deps);
-        if(edited.1 != null) {
-            return edited.1;
+        var str edited;
+        edited, err = ProjectFileEdit::SetDependencies(text, deps);
+        if(err != null) {
+            return err;
         }
-        return this.provider.Write(path, edited.0);
+        return this.provider.Write(path, edited);
     }
 
     // checkPackageName refuses a package name an import could not be written with
@@ -528,12 +531,13 @@ public class ProjectParser {
             return Errs::Reserved(name);
         }
         var Lexer* lexer = Lexer::New(name);
-        var (Token*, Err*) first = lexer.Next();
-        if(first.1 != null || first.0.kind != TokenKind::Identifier || first.0.value{str} != name) {
+        var Token* first, Err* err = lexer.Next();
+        if(err != null || first.kind != TokenKind::Identifier || first.value{str} != name) {
             return Errs::InvalidName(name);
         }
-        var (Token*, Err*) second = lexer.Next();
-        if(second.1 != null || second.0.kind != TokenKind::EOF) {
+        var Token* second;
+        second, err = lexer.Next();
+        if(err != null || second.kind != TokenKind::EOF) {
             return Errs::InvalidName(name);
         }
         return null;

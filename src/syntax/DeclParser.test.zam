@@ -13,11 +13,11 @@ public namespace DeclParserTest {
     // error recorded
     private fun void(str, str) parses = (source, want) {
         var Parser* p = Parser::New(source);
-        var (Decl*, Err*) d = DeclParser::Parse(p);
-        if(!Assert::True(d.1 == null, source + " fails to parse")) {
-            Assert::Fatal(d.1.Err());
+        var Decl* d, Err* err = DeclParser::Parse(p);
+        if(!Assert::True(err == null, source + " fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal(want, d.0.Str());
+        Assert::[str]Equal(want, d.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
         for(var uint i = 0U; i < p.diagnostics.Len(); i++) {
             Assert::True(false, p.diagnostics.Get(i).err.Err());
@@ -27,9 +27,9 @@ public namespace DeclParserTest {
     // fails checks that source fails to read as a declaration with an error
     // containing want
     private fun void(str, str) fails = (source, want) {
-        var (Decl*, Err*) d = DeclParser::Parse(Parser::New(source));
-        if(Assert::True(d.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(d.1.Err(), want), d.1.Err() + " does not contain " + want);
+        var Decl* _, Err* err = DeclParser::Parse(Parser::New(source));
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -37,11 +37,11 @@ public namespace DeclParserTest {
     // one error recorded, containing message
     private fun void(str, str, str) reports = (source, want, message) {
         var Parser* p = Parser::New(source);
-        var (Decl*, Err*) d = DeclParser::Parse(p);
-        if(!Assert::True(d.1 == null, source + " fails to parse")) {
-            Assert::Fatal(d.1.Err());
+        var Decl* d, Err* err = DeclParser::Parse(p);
+        if(!Assert::True(err == null, source + " fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal(want, d.0.Str());
+        Assert::[str]Equal(want, d.Str());
         if(Assert::[uint]Equal(1U, p.diagnostics.Len())) {
             var str got = p.diagnostics.Get(0U).err.Err();
             Assert::True(Strs::Contains(got, message), got + " does not contain " + message);

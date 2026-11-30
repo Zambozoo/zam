@@ -303,12 +303,12 @@ class Expressions {
             this.e.Unsupported("name " + tok.value{str});
             return null;
         }
-        var (Function.Local*, bool) local = this.e.locals.Get(binding.at);
-        if(!local.1) {
+        var Function.Local* local, bool ok = this.e.locals.Get(binding.at);
+        if(!ok) {
             this.e.Unsupported("captured name " + tok.value{str});
             return null;
         }
-        return this.SlotPlace(local.0.slot, local.0.ty);
+        return this.SlotPlace(local.slot, local.ty);
     }
 
     // StaticPlace answers where the static member or enum value f lies, or null where this cannot lower it yet
@@ -460,7 +460,7 @@ class Expressions {
             return null;
         }
         var Layout.Shape* shape = this.p.layout.Of(pointee);
-        var (uint, bool) offset = shape.offsets.Get(name);
+        var uint offset, bool ok = shape.offsets.Get(name);
         var Type* member = null;
         for(var uint i = 0U; i < shape.fields.Len() && member == null; i++) {
             var Members.Field* f = shape.fields.Get(i);
@@ -468,7 +468,7 @@ class Expressions {
                 member = f.signature;
             }
         }
-        if(!offset.1 || member == null) {
+        if(!ok || member == null) {
             this.e.Unsupported("selecting " + name + " from " + pointee.Text() + " as a value");
             return null;
         }
@@ -486,7 +486,7 @@ class Expressions {
             this.nullCheck(obj, Expressions::nullMember);
             base = this.b.Cast("inttoptr", obj, IrType::Ptr());
         }
-        pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(Layout::Header(d) + offset.0)), false);
+        pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(Layout::Header(d) + offset)), false);
         return pl;
     }
 
@@ -1116,8 +1116,8 @@ class Expressions {
         } else if(Intrinsics::Is(id)) {
             return this.nativeIntrinsic(x, ft, id);
         }
-        var (uint, bool) index = this.p.natives.Get(id);
-        if(!index.1) {
+        var uint index, bool ok = this.p.natives.Get(id);
+        if(!ok) {
             return this.unsupported("native " + id + ", which is not in the native table");
         } else if(ft.parameters.Len() != x.arguments.Len()) {
             return this.unsupported("a native call with variadic arguments");
@@ -1159,13 +1159,13 @@ class Expressions {
             if(resultWords > 0U) {
                 resultType = this.p.TypeID(ft.returns);
             }
-            var Module.Function* entry = this.p.NativeEntry(index.0, argWords, resultWords);
+            var Module.Function* entry = this.p.NativeEntry(index, argWords, resultWords);
             var Value* info = this.spawnInfo(ft, null, params, null, 0U);
             var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, resultType));
             spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
             return Program::Word(0U);
         }
-        this.p.Call(this.b, "zamrt_call_native", ArrList::[Value*]New(6U, this.e.threadValue(), Program::Word(index.0), args, Program::Word(argWords), result, Program::Word(resultWords)));
+        this.p.Call(this.b, "zamrt_call_native", ArrList::[Value*]New(6U, this.e.threadValue(), Program::Word(index), args, Program::Word(argWords), result, Program::Word(resultWords)));
         if(resultWords == 0U) {
             return Program::Word(0U);
         } else if(this.kindOf(ft.returns) == Kind::Aggregate) {

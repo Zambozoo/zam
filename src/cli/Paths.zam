@@ -19,12 +19,12 @@ public namespace Paths {
         if(io.Paths::IsAbs(slashed) && (!windows || io.Paths::Volume(slashed) != "")) {
             return (io.Paths::Clean(slashed), null);
         }
-        var (str, Err*) cwd = FS::Cwd();
-        if(cwd.1 != null) {
-            return (null, cwd.1);
+        var str cwd, Err* err = FS::Cwd();
+        if(err != null) {
+            return (null, err);
         } else if(io.Paths::IsAbs(slashed)) {
-            return (io.Paths::Clean(io.Paths::Volume(FS::ToSlash(cwd.0)) + slashed), null);
+            return (io.Paths::Clean(io.Paths::Volume(FS::ToSlash(cwd)) + slashed), null);
         }
-        return (io.Paths::Join(FS::ToSlash(cwd.0), slashed), null);
+        return (io.Paths::Join(FS::ToSlash(cwd), slashed), null);
     }
 }

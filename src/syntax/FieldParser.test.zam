@@ -18,11 +18,11 @@ public namespace FieldParserTest {
     // modifiers implied, with no error recorded
     private fun void(str, Modifier.Set, str) parses = (source, implied, want) {
         var Parser* p = Parser::New(source);
-        var (Field*, Err*) f = FieldParser::Parse(p, true, implied);
-        if(!Assert::True(f.1 == null, source + " fails to parse")) {
-            Assert::Fatal(f.1.Err());
+        var Field* f, Err* err = FieldParser::Parse(p, true, implied);
+        if(!Assert::True(err == null, source + " fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal(want, f.0.Str());
+        Assert::[str]Equal(want, f.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
         Assert::[uint]Equal(0U, p.diagnostics.Len());
     }
@@ -30,9 +30,9 @@ public namespace FieldParserTest {
     // fails checks that source fails to read as a field, given the modifiers
     // implied, with an error containing want
     private fun void(str, Modifier.Set, str) fails = (source, implied, want) {
-        var (Field*, Err*) f = FieldParser::Parse(Parser::New(source), true, implied);
-        if(Assert::True(f.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(f.1.Err(), want), f.1.Err() + " does not contain " + want);
+        var Field* _, Err* err = FieldParser::Parse(Parser::New(source), true, implied);
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -93,9 +93,9 @@ public namespace FieldParserTest {
     }
 
     public fun void(uint, str...) Partial = (argC, argV) {
-        var (Field*, Err*) member = FieldParser::Parse(Parser::New("var int x = ;"), false, 0U);
-        Assert::True(member.1 != null, "the member parses");
-        Assert::[str]Equal("(var int x)", member.0.Str());
+        var Field* member, Err* err = FieldParser::Parse(Parser::New("var int x = ;"), false, 0U);
+        Assert::True(err != null, "the member parses");
+        Assert::[str]Equal("(var int x)", member.Str());
 
         var (Field*, Err*) method = FieldParser::Parse(Parser::New("fun void(int) f = () {}"), false, 0U);
         Assert::True(method.1 != null, "the method parses");
@@ -109,12 +109,13 @@ public namespace FieldParserTest {
         Assert::[str]Equal("(value A.Init)", FieldParserTest::value("A.Init()", "").0.Str());
         Assert::[str]Equal("(value A.Init 1 2)", FieldParserTest::value("A.Init(1, 2)", "").0.Str());
 
-        var (Field.Value*, Err*) unwritten = FieldParserTest::value("A", "int");
-        Assert::[str]Equal("(value A)", unwritten.0.Str());
-        Assert::[str]Equal("enum value E::A must be written with a int value: unexpected token: \"EOF\", expected \"(\"", unwritten.1.Err());
+        var Field.Value* unwritten, Err* err = FieldParserTest::value("A", "int");
+        Assert::[str]Equal("(value A)", unwritten.Str());
+        Assert::[str]Equal("enum value E::A must be written with a int value: unexpected token: \"EOF\", expected \"(\"", err.Err());
 
-        var (Field.Value*, Err*) unbacked = FieldParserTest::value("A(1)", "");
-        Assert::[str]Equal("(value A)", unbacked.0.Str());
-        Assert::[str]Equal("enum value E::A cannot be written with a value: E is not backed by a primitive", unbacked.1.Err());
+        var Field.Value* unbacked;
+        unbacked, err = FieldParserTest::value("A(1)", "");
+        Assert::[str]Equal("(value A)", unbacked.Str());
+        Assert::[str]Equal("enum value E::A cannot be written with a value: E is not backed by a primitive", err.Err());
     }
 }

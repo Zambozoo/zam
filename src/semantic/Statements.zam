@@ -101,11 +101,11 @@ public class Statements {
     // Lookup answers what name stands for, searching the innermost scope outward
     fun Model.Binding*(str) Lookup = (name) {
         for(var uint depth = this.scopes.Len(); depth > 0U; depth--) {
-            var (Model.Binding*, bool) b = this.scopes.Get(depth - 1U).Get(name);
-            if(!b.1) {
+            var Model.Binding* b, bool ok = this.scopes.Get(depth - 1U).Get(name);
+            if(!ok) {
                 continue;
             }
-            if(b.0.kind == Model.Binding.Kind::Local) {
+            if(b.kind == Model.Binding.Kind::Local) {
                 for(var uint i = this.lambdas.Len(); i > 0U; i--) {
                     var Closure* l = this.lambdas.Get(i - 1U);
                     if(depth > l.depth) {
@@ -114,7 +114,7 @@ public class Statements {
                     this.model.capture(l.expr, name);
                 }
             }
-            return b.0;
+            return b;
         }
         return null;
     }
@@ -204,14 +204,14 @@ public class Statements {
 
     // visitReturn requires a return leave no deferred statement and give back what the body owes
     fun void(ast.Stmt.Value*) visitReturn = (s) {
-        var (Type*, bool) value = this.expression(s.value);
-        if(!value.1) {
+        var Type* value, bool ok = this.expression(s.value);
+        if(!ok) {
             return;
         } else if(this.deferring) {
             this.checker.fail(s.start, "return cannot leave a deferred statement");
         } else if(s.value == null && !Static::isVoid(this.returns)) {
             this.checker.fail(s.start, "return without a value in a method returning " + this.returns.Text());
-        } else if(s.value != null && this.returns != null && !this.expressions.Packs(s.value, value.0, Expressions::InitTarget(this.returns))) {
+        } else if(s.value != null && this.returns != null && !this.expressions.Packs(s.value, value, Expressions::InitTarget(this.returns))) {
             this.checker.fail(s.value.start, "return expression is not a subtype of " + this.returns.Text());
         }
     }
@@ -244,8 +244,8 @@ public class Statements {
 
     // condition checks e, reporting whether it is a boolean or could not be typed
     fun bool(ast.Expr*) condition = (e) {
-        var (Type*, bool) t = this.expression(e);
-        return !t.1 || t.0 == null || this.expressions.subtyping.Equal(t.0, Type.Primitive::New(null, TokenKind::Bool));
+        var Type* t, bool ok = this.expression(e);
+        return !ok || t == null || this.expressions.subtyping.Equal(t, Type.Primitive::New(null, TokenKind::Bool));
     }
 
     // visitJump validates a break or continue
@@ -255,11 +255,11 @@ public class Statements {
             name = s.target.value{str};
         }
         for(var uint i = this.labels.Len(); i > 0U; i--) {
-            var (ast.Stmt*, bool) target = this.labels.Get(i - 1U).Get(name);
-            if(!target.1) {
+            var ast.Stmt* target, bool ok = this.labels.Get(i - 1U).Get(name);
+            if(!ok) {
                 continue;
             }
-            var ast.Stmt.Switch* switched = target.0{ast.Stmt.Switch*};
+            var ast.Stmt.Switch* switched = target{ast.Stmt.Switch*};
             if(switched != null && s.kind == ast.Stmt.Kind::Continue && !this.fallsThrough.Get(switched).0) {
                 this.checker.fail(s.start, "continue falls through the last body of a switch, which has no body after it");
             }
@@ -301,14 +301,14 @@ public class Statements {
 
     // visitSwitch checks a switch
     fun void(ast.Stmt.Switch*) visitSwitch = (s) {
-        var (Type*, bool) subject = this.expression(s.subject);
+        var Type* subject, bool ok = this.expression(s.subject);
         for(var uint i = 0U; i < s.cases.Len(); i++) {
             var ast.Stmt.Case* c = s.cases.Get(i);
             for(var uint j = 0U; j < c.values.Len(); j++) {
                 var ast.Expr* value = c.values.Get(j);
                 var (Type*, bool) t = this.expression(value);
-                if(t.1 && t.0 != null && subject.1 && subject.0 != null && !this.expressions.Comparable(subject.0, t.0)) {
-                    this.checker.fail(value.start, "case value " + t.0.Text() + " is not comparable with the switch value " + subject.0.Text());
+                if(t.1 && t.0 != null && ok && subject != null && !this.expressions.Comparable(subject, t.0)) {
+                    this.checker.fail(value.start, "case value " + t.0.Text() + " is not comparable with the switch value " + subject.Text());
                 }
             }
         }
@@ -342,8 +342,8 @@ public class Statements {
         var Type* t = this.model.TypeOf(s.declared);
         this.checker.requireDeclarable(t, s.start, "variable", Statements::nameOf(s));
         this.checker.walk(t, false);
-        var (Type*, bool) init = this.expression(s.init);
-        if(init.1 && init.0 != null && t != null && !this.expressions.Packs(s.init, init.0, Expressions::InitTarget(t))) {
+        var Type* init, bool ok = this.expression(s.init);
+        if(ok && init != null && t != null && !this.expressions.Packs(s.init, init, Expressions::InitTarget(t))) {
             this.checker.fail(s.init.start, "variable expression is not a subtype of " + t.Text());
         }
     }
@@ -356,9 +356,9 @@ public class Statements {
             this.checker.requireDeclarable(t, s.start, "variable", Statements::nameOf(v));
             this.checker.walk(t, false);
         }
-        var (Type*, bool) init = this.expression(s.init);
-        if(init.1 && init.0 != null) {
-            this.unpack(s, init.0);
+        var Type* init, bool ok = this.expression(s.init);
+        if(ok && init != null) {
+            this.unpack(s, init);
         }
         for(var uint i = 0U; i < s.variables.Len(); i++) {
             this.declare(s.variables.Get(i), s.start);

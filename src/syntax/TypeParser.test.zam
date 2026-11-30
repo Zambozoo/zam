@@ -29,9 +29,9 @@ public namespace TypeParserTest {
     // fails checks that source fails to read as a type with an error
     // containing want.
     private fun void(str, str) fails = (source, want) {
-        var (Type*, Err*) t = TypeParser::Parse(Parser::New(source));
-        if(Assert::True(t.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(t.1.Err(), want), t.1.Err() + " does not contain " + want);
+        var Type* _, Err* err = TypeParser::Parse(Parser::New(source));
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

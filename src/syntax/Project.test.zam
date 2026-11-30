@@ -25,10 +25,10 @@ public namespace ProjectTest {
     }
 
     public fun void(uint, str...) Empty = (argC, argV) {
-        var (Project*, Err*) p = Project::Parse("/p/zam.yml", "");
-        Assert::True(p.1 == null, "an empty project file does not parse");
-        Assert::[str]Equal("", p.0.name);
-        Assert::[uint]Equal(0U, p.0.declared.Len());
+        var Project* p, Err* err = Project::Parse("/p/zam.yml", "");
+        Assert::True(err == null, "an empty project file does not parse");
+        Assert::[str]Equal("", p.name);
+        Assert::[uint]Equal(0U, p.declared.Len());
     }
 
     public fun void(uint, str...) Errors = (argC, argV) {

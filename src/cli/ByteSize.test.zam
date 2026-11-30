@@ -7,15 +7,15 @@ import {
 
 public namespace ByteSizeTest {
     private fun void(str, int) parses = (s, want) {
-        var (int, Err*) r = ByteSize::Parse(s);
-        Assert::True(r.1 == null, "parsing " + s + " failed");
-        Assert::[int]Equal(want, r.0);
+        var int r, Err* err = ByteSize::Parse(s);
+        Assert::True(err == null, "parsing " + s + " failed");
+        Assert::[int]Equal(want, r);
     }
 
     private fun void(str, str) rejects = (s, want) {
-        var (int, Err*) r = ByteSize::Parse(s);
-        if(Assert::True(r.1 != null, "parsing " + s + " succeeded")) {
-            Assert::True(Strs::Contains(r.1.Err(), want), r.1.Err() + " does not contain " + want);
+        var int _, Err* err = ByteSize::Parse(s);
+        if(Assert::True(err != null, "parsing " + s + " succeeded")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

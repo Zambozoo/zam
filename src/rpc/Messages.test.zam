@@ -39,7 +39,7 @@ public namespace MessagesTest {
         var str raw = p.Reader().ReadAll().0;
         Assert::[str]Equal("Content-Length: 9\r\n\r\n{\"seq\":1}Content-Length: 1\r\n\r\nx", raw);
 
-        var (JSON*, Err*) read = MessagesTest::reader(raw).ReadJSON();
-        Assert::True(read.1 == null && read.0.Get("seq").0.AsInt() == 1, "the message reads back as other JSON");
+        var JSON* read, Err* err = MessagesTest::reader(raw).ReadJSON();
+        Assert::True(err == null && read.Get("seq").0.AsInt() == 1, "the message reads back as other JSON");
     }
 }

@@ -21,11 +21,11 @@ public namespace LocalPackagesTest {
         for(var uint i = 0U; i < args.Len(); i++) {
             argv.Set(i + 9U, args.Get(i));
         }
-        var (Process.Result, Err*) run = Process::Run(dir, argv, Arr::[str]New(0U));
-        if(run.1 != null) {
-            Assert::Fatal(run.1.Err());
-        } else if(run.0.code != 0) {
-            Assert::Fatal(run.0.output);
+        var Process.Result run, Err* err = Process::Run(dir, argv, Arr::[str]New(0U));
+        if(err != null) {
+            Assert::Fatal(err.Err());
+        } else if(run.code != 0) {
+            Assert::Fatal(run.output);
         }
     }
 

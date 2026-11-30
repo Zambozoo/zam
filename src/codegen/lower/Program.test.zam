@@ -62,11 +62,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "define internal void @zam_entry("), text);
         Assert::True(Strs::Contains(text, "@zamrt_start(i32 %p0, ptr %p1, ptr @zam_image, i64 3, ptr @zam_entry,"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -91,11 +91,11 @@ public namespace ProgramTest {
         Assert::True(!Strs::Contains(text, "zam_static.Main.Color.Green: "), text);
         Assert::True(Strs::Contains(text, "call ptr (ptr, i64) @zamrt_static(ptr %p0, i64 "), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -114,11 +114,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "icmp slt i64 "), text);
         Assert::True(Strs::Contains(text, "fmul double "), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -141,11 +141,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "call void (ptr, ptr, ptr, ptr) @Main.add(ptr %p0, ptr null, ptr %v"), text);
         Assert::True(Strs::Contains(text, "call void (ptr, ptr, ptr, ptr) @Main.twice(ptr %p0, ptr null, ptr %v"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -169,11 +169,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "store volatile i64 "), text);
         Assert::True(Strs::Contains(text, "call void (ptr) @zamrt_safepoint(ptr %p0), !dbg !"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -202,11 +202,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "@zamrt_panic(ptr %p0, i32 1)"), text);
         Assert::True(Strs::Contains(text, "@zamrt_panic(ptr %p0, i32 2)"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -226,11 +226,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "@zamrt_stamp(ptr %p0, ptr @zam.type."), text);
         Assert::True(Strs::Contains(text, "define internal void @Main.Pair.init("), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -258,11 +258,11 @@ public namespace ProgramTest {
         Assert::True(!Strs::Contains(text, "Main.both: "), text);
         Assert::True(Strs::Contains(text, "@zamrt_record_write("), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, err == null ? "" : err.Err());
         }
     }
 
@@ -291,11 +291,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "define internal void @\"zam.intrinsic.STD_ENUM_ORDINAL."), text);
         Assert::True(Strs::Contains(text, "@zamrt_new_run("), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, err == null ? "" : err.Err());
         }
     }
 
@@ -311,11 +311,11 @@ public namespace ProgramTest {
         Assert::True(!Strs::Contains(text, "Main.main: "), text);
         Assert::True(Strs::Contains(text, "phi i64 ["), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, err == null ? "" : err.Err());
         }
     }
 
@@ -330,11 +330,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "@zamrt_concat(ptr %p0, ptr %v"), text);
         Assert::True(Strs::Contains(text, ", 16, !dbg !"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 
@@ -382,11 +382,11 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "@zam_debug_type_names = internal constant"), text);
         Assert::True(Strs::Contains(text, "!\"Debug Info Version\", i32 3}"), text);
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, object.1 == null ? "" : object.1.Err());
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, err == null ? "" : err.Err());
         }
     }
 
@@ -406,11 +406,11 @@ public namespace ProgramTest {
         var Module* plain = ProgramTest::lowered("    static fun void(uint, str...) main = (argC, argV) {}\n");
         Assert::True(!Strs::Contains(plain.Text(), "zam_coverage"), plain.Text());
 
-        var (Target, Err*) host = Zig::Host(FS::TempDir());
-        if(Assert::True(host.1 == null, "zig reports no host")) {
-            m.triple = host.0.triple;
-            var (ArrList[byte]*, Err*) object = Zig::Compile(m, host.0, FS::TempDir(), Optimization::None, null);
-            Assert::True(object.1 == null, "the module does not compile");
+        var Target host, Err* err = Zig::Host(FS::TempDir());
+        if(Assert::True(err == null, "zig reports no host")) {
+            m.triple = host.triple;
+            _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
+            Assert::True(err == null, "the module does not compile");
         }
     }
 }

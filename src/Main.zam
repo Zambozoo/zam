@@ -82,15 +82,15 @@ namespace Main {
 
     // stdRoot answers the directory the standard library is read from
     fun (str, Err*)() stdRoot = () {
-        var (str, bool) env = System::Env("ZAM_STD");
-        if(env.1 && env.0 != "") {
-            return (FS::ToSlash(env.0), null);
+        var str env, bool ok = System::Env("ZAM_STD");
+        if(ok && env != "") {
+            return (FS::ToSlash(env), null);
         }
-        var (str, Err*) exe = System::Executable();
-        if(exe.1 != null) {
-            return ("", exe.1);
+        var str exe, Err* err = System::Executable();
+        if(err != null) {
+            return ("", err);
         }
-        var str dir = Paths::Dir(FS::ToSlash(exe.0));
+        var str dir = Paths::Dir(FS::ToSlash(exe));
         var Arr[str]* candidates = Arr::[str]New(2U, Paths::Join(dir, "std"), Paths::Join(dir, "../share/zam/std"));
         for(var uint i = 0U; i < candidates.Len(); i++) {
             if(FS::IsDir(candidates.Get(i))) {
@@ -102,11 +102,11 @@ namespace Main {
 
     // env answers the variable name, or "" when it is unset
     fun str(str) env = (name) {
-        var (str, bool) value = System::Env(name);
-        if(!value.1) {
+        var str value, bool ok = System::Env(name);
+        if(!ok) {
             return "";
         }
-        return FS::ToSlash(value.0);
+        return FS::ToSlash(value);
     }
 
     // home answers the user's home directory
@@ -125,17 +125,17 @@ namespace Main {
     fun (str, Err*)() packages = () {
         var str zamPath = env("ZAMPATH");
         if(zamPath != "") {
-            var (str, Err*) absolute = cli.Paths::Parse(zamPath);
-            if(absolute.1 != null) {
-                return ("", absolute.1);
+            var str absolute, Err* err = cli.Paths::Parse(zamPath);
+            if(err != null) {
+                return ("", err);
             }
-            return (Paths::Join(absolute.0, "pkg"), null);
+            return (Paths::Join(absolute, "pkg"), null);
         }
-        var (str, Err*) dir = home();
-        if(dir.1 != null) {
-            return ("", dir.1);
+        var str dir, Err* err = home();
+        if(err != null) {
+            return ("", err);
         }
-        return (Paths::Join(dir.0, "zam/pkg"), null);
+        return (Paths::Join(dir, "zam/pkg"), null);
     }
 
     // cache answers the directory zam caches target packs and runtimes in
@@ -151,13 +151,13 @@ namespace Main {
             dir = env("XDG_CACHE_HOME");
         }
         if(dir == "") {
-            var (str, Err*) user = home();
-            if(user.1 != null) {
-                return ("", user.1);
+            var str user, Err* err = home();
+            if(err != null) {
+                return ("", err);
             } else if(os == "darwin") {
-                dir = Paths::Join(user.0, "Library/Caches");
+                dir = Paths::Join(user, "Library/Caches");
             } else {
-                dir = Paths::Join(user.0, ".cache");
+                dir = Paths::Join(user, ".cache");
             }
         }
         return (Paths::Join(dir, "zam"), null);
@@ -179,78 +179,92 @@ namespace Main {
     fun void(uint, str...) main = (argC, argV) {
         var Arr[str]* args = asArgs(argC, argV...);
 
-        var (Command*, Err*) r = Command::New(args, LocalFiles::New());
-        onError(Step::Command, 1U, r.1);
+        var Command* r, Err* err = Command::New(args, LocalFiles::New());
+        onError(Step::Command, 1U, err);
 
-        if(r.0.verb == Verb::Version) {
+        if(r.verb == Verb::Version) {
             File::StdOut.WriteStr(name + " " + Pack::Version + "\n");
             System::Exit(0);
         }
 
-        if(r.0.verb == Verb::Clean) {
-            var (str, Err*) pkg = packages();
-            onError(Step::Clean, 1U, pkg.1);
-            removed(Step::Clean, pkg.0);
-            var (str, Err*) cached = cache();
-            onError(Step::Clean, 1U, cached.1);
-            removed(Step::Clean, Paths::Join(cached.0, "packs"));
-            removed(Step::Clean, Paths::Join(cached.0, "runtime"));
+        if(r.verb == Verb::Clean) {
+            var str pkg;
+            pkg, err = packages();
+            onError(Step::Clean, 1U, err);
+            removed(Step::Clean, pkg);
+            var str cached;
+            cached, err = cache();
+            onError(Step::Clean, 1U, err);
+            removed(Step::Clean, Paths::Join(cached, "packs"));
+            removed(Step::Clean, Paths::Join(cached, "runtime"));
             System::Exit(0);
         }
 
-        if(r.0.verb == Verb::LSP) {
-            var (str, Err*) root = stdRoot();
-            onError(Step::Std, 1U, root.1);
-            var (str, Err*) pkg = packages();
-            onError(Step::LSP, 1U, pkg.1);
-            var Server* server = Server::New(LocalSources::New(root.0), LocalPackages::New(pkg.0), Duration::Milliseconds(200));
+        if(r.verb == Verb::LSP) {
+            var str root;
+            root, err = stdRoot();
+            onError(Step::Std, 1U, err);
+            var str pkg;
+            pkg, err = packages();
+            onError(Step::LSP, 1U, err);
+            var Server* server = Server::New(LocalSources::New(root), LocalPackages::New(pkg), Duration::Milliseconds(200));
             onError(Step::LSP, 1U, server.Serve(File::StdIn, File::StdOut));
             System::Exit(0);
         }
 
-        if(r.0.verb == Verb::Debug) {
-            var (str, Err*) adapter = Adapter::Find();
-            onError(Step::Debug, 1U, adapter.1);
-            var (str, Err*) root = stdRoot();
-            onError(Step::Std, 1U, root.1);
-            var (str, Err*) pkg = packages();
-            onError(Step::Debug, 1U, pkg.1);
-            var (str, Err*) cached = cache();
-            onError(Step::Debug, 1U, cached.1);
-            var (Proxy*, Err*) proxy = Proxy::New(LocalSources::New(root.0), LocalPackages::New(pkg.0), cached.0, Runtime::Dir(root.0), adapter.0);
-            onError(Step::Debug, 1U, proxy.1);
-            onError(Step::Debug, 1U, proxy.0.Serve(File::StdIn, File::StdOut));
+        if(r.verb == Verb::Debug) {
+            var str adapter;
+            adapter, err = Adapter::Find();
+            onError(Step::Debug, 1U, err);
+            var str root;
+            root, err = stdRoot();
+            onError(Step::Std, 1U, err);
+            var str pkg;
+            pkg, err = packages();
+            onError(Step::Debug, 1U, err);
+            var str cached;
+            cached, err = cache();
+            onError(Step::Debug, 1U, err);
+            var Proxy* proxy;
+            proxy, err = Proxy::New(LocalSources::New(root), LocalPackages::New(pkg), cached, Runtime::Dir(root), adapter);
+            onError(Step::Debug, 1U, err);
+            onError(Step::Debug, 1U, proxy.Serve(File::StdIn, File::StdOut));
             System::Exit(0);
         }
 
-        if(r.0.verb == Verb::Get || r.0.verb == Verb::Build || r.0.verb == Verb::Run || r.0.verb == Verb::Test) {
-            var (str, Err*) root = stdRoot();
-            onError(Step::Std, 1U, root.1);
-            var (str, Err*) pkg = packages();
-            onError(Step::Command, 1U, pkg.1);
-            var LocalSources* sources = LocalSources::New(root.0);
-            var LocalPackages* fetcher = LocalPackages::New(pkg.0);
+        if(r.verb == Verb::Get || r.verb == Verb::Build || r.verb == Verb::Run || r.verb == Verb::Test) {
+            var str root;
+            root, err = stdRoot();
+            onError(Step::Std, 1U, err);
+            var str pkg;
+            pkg, err = packages();
+            onError(Step::Command, 1U, err);
+            var LocalSources* sources = LocalSources::New(root);
+            var LocalPackages* fetcher = LocalPackages::New(pkg);
 
-            if(r.0.verb == Verb::Get) {
-                var (str, Err*) cwd = FS::Cwd();
-                onError(Step::Get, 1U, cwd.1);
-                var (str, Err*) projectFile = sources.ProjectFile(Paths::Join(FS::ToSlash(cwd.0), "zam.yml"));
-                onError(Step::Get, 1U, projectFile.1);
-                onError(Step::Get, 1U, ProjectParser::New(sources, fetcher, 1U, false, true).Get(projectFile.0, r.0.refs, r.0.asName));
+            if(r.verb == Verb::Get) {
+                var str cwd;
+                cwd, err = FS::Cwd();
+                onError(Step::Get, 1U, err);
+                var str projectFile;
+                projectFile, err = sources.ProjectFile(Paths::Join(FS::ToSlash(cwd), "zam.yml"));
+                onError(Step::Get, 1U, err);
+                onError(Step::Get, 1U, ProjectParser::New(sources, fetcher, 1U, false, true).Get(projectFile, r.refs, r.asName));
                 System::Exit(0);
             }
 
-            var str entry = r.0.inputPath;
+            var str entry = r.inputPath;
             var Arr[str]* extra = Arr::[str]New(0U);
             var ArrList[str]* tests = null;
-            if(r.0.verb == Verb::Test) {
-                var (ArrList[str]*, Err*) resolved = TestFiles::Resolve(r.0.testTargets);
-                onError(Step::Test, 1U, resolved.1);
-                if(resolved.0.Len() == 0U) {
+            if(r.verb == Verb::Test) {
+                var ArrList[str]* resolved;
+                resolved, err = TestFiles::Resolve(r.testTargets);
+                onError(Step::Test, 1U, err);
+                if(resolved.Len() == 0U) {
                     File::StdOut.WriteStr("no test files\n");
                     System::Exit(0);
                 }
-                tests = resolved.0;
+                tests = resolved;
                 entry = tests.Get(0U);
                 var ArrList[str]* rest = ArrList::[str]New(0U);
                 for(var uint i = 1U; i < tests.Len(); i++) {
@@ -259,14 +273,14 @@ namespace Main {
                 extra = rest.Arr();
             }
 
-            var ProjectParser* parser = ProjectParser::New(sources, fetcher, r.0.maxThreads{uint}, r.0.noProject, r.0.writeProject);
+            var ProjectParser* parser = ProjectParser::New(sources, fetcher, r.maxThreads{uint}, r.noProject, r.writeProject);
             var (ProjectParser.Program*, ArrList[Err*]*) program = parser.Parse(entry, extra);
             onError(Step::Syntax, program.1.Len(), program.1.Arr().Arr()...);
-            if(r.0.version != "") {
-                Stamp::Version(program.0, r.0.version);
+            if(r.version != "") {
+                Stamp::Version(program.0, r.version);
             }
-            if(r.0.verb == Verb::Test) {
-                var (Tests.Prepared*, ArrList[Err*]*) prepared = Tests::Prepare(r.0, program.0, tests, sources, fetcher);
+            if(r.verb == Verb::Test) {
+                var (Tests.Prepared*, ArrList[Err*]*) prepared = Tests::Prepare(r, program.0, tests, sources, fetcher);
                 if(prepared.1 != null && prepared.1.Len() == 1U && prepared.1.Get(0U) == Tests.Errs::NoTests) {
                     File::StdOut.WriteStr("no tests to run\n");
                     System::Exit(0);
@@ -275,38 +289,46 @@ namespace Main {
                 }
                 var (Model*, ArrList[Err*]*) runner = Semantic::Validate(prepared.0.program);
                 onError(Step::Semantic, runner.1.Len(), runner.1.Arr().Arr()...);
-                var (str, Err*) cached = cache();
-                onError(Step::Test, 1U, cached.1);
-                var (str, Err*) std = stdRoot();
-                onError(Step::Test, 1U, std.1);
-                var (Tests.Linked*, Err*) linked = Tests::Link(runner.0, r.0, cached.0, Runtime::Dir(std.0));
-                onError(Step::Test, 1U, linked.1);
-                var (bool, Err*) passed = Tests::Run(r.0, prepared.0.files, linked.0);
-                FS::RemoveAll(linked.0.dir);
-                onError(Step::Test, 1U, passed.1);
-                System::Exit(passed.0 ? 0 : 1);
+                var str cached;
+                cached, err = cache();
+                onError(Step::Test, 1U, err);
+                var str std;
+                std, err = stdRoot();
+                onError(Step::Test, 1U, err);
+                var Tests.Linked* linked;
+                linked, err = Tests::Link(runner.0, r, cached, Runtime::Dir(std));
+                onError(Step::Test, 1U, err);
+                var bool passed;
+                passed, err = Tests::Run(r, prepared.0.files, linked);
+                FS::RemoveAll(linked.dir);
+                onError(Step::Test, 1U, err);
+                System::Exit(passed ? 0 : 1);
             }
             var (Model*, ArrList[Err*]*) model = Semantic::Validate(program.0);
             onError(Step::Semantic, model.1.Len(), model.1.Arr().Arr()...);
-            if(r.0.verb == Verb::Build || r.0.verb == Verb::Run) {
+            if(r.verb == Verb::Build || r.verb == Verb::Run) {
                 onError(Step::Codegen, 1U, Codegen::Main(model.0));
-                var (str, Err*) cached = cache();
-                onError(Step::Codegen, 1U, cached.1);
-                var (str, Err*) std = stdRoot();
-                onError(Step::Codegen, 1U, std.1);
-                var (Codegen.Compiled*, Err*) object = Codegen::Object(model.0, r.0, cached.0, Runtime::Dir(std.0));
-                onError(Step::Codegen, 1U, object.1);
-                trapped(object.0.traps);
+                var str cached;
+                cached, err = cache();
+                onError(Step::Codegen, 1U, err);
+                var str std;
+                std, err = stdRoot();
+                onError(Step::Codegen, 1U, err);
+                var Codegen.Compiled* object;
+                object, err = Codegen::Object(model.0, r, cached, Runtime::Dir(std));
+                onError(Step::Codegen, 1U, err);
+                trapped(object.traps);
                 var Project* project = model.0.Source(model.0.Program().main).project;
-                if(r.0.verb == Verb::Run) {
-                    var (int, Err*) status = Build::Run(object.0, r.0, project, cached.0, Runtime::Dir(std.0));
-                    onError(Step::Run, 1U, status.1);
-                    System::Exit(status.0);
+                if(r.verb == Verb::Run) {
+                    var int status;
+                    status, err = Build::Run(object, r, project, cached, Runtime::Dir(std));
+                    onError(Step::Run, 1U, err);
+                    System::Exit(status);
                 }
-                onError(Step::Build, 1U, Build::Link(object.0, r.0, r.0.outputPath, project, cached.0, Runtime::Dir(std.0), false).1);
+                onError(Step::Build, 1U, Build::Link(object, r, r.outputPath, project, cached, Runtime::Dir(std), false).1);
                 System::Exit(0);
             }
         }
-        File::StdOut.WriteStr(r.0.Str() + "\n");
+        File::StdOut.WriteStr(r.Str() + "\n");
     }
 }

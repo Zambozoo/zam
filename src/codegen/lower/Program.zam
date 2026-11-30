@@ -250,9 +250,9 @@ public class Program {
 
     // Text answers a private constant holding s and a NUL, one for each distinct s
     public fun Module.Global*(str) Text = (s) {
-        var (Module.Global*, bool) found = this.texts.Get(s);
-        if(found.1) {
-            return found.0;
+        var Module.Global* found, bool ok = this.texts.Get(s);
+        if(ok) {
+            return found;
         }
         var (byte*, uint) text = Strs::ToBytes(s);
         var byte* bytes = new(byte, text.1 + 1U);
@@ -327,9 +327,9 @@ public class Program {
         var TypeIds.Instance* i = this.ids.Instance(t);
         var uint id = i.typeID << 16U | i.genericID;
         var str key = id{str} + "," + i.arrayLength{str} + "," + i.tailedLength{str};
-        var (Module.Global*, bool) found = this.typeIDs.Get(key);
-        if(found.1) {
-            return found.0.Ref();
+        var Module.Global* found, bool ok = this.typeIDs.Get(key);
+        if(ok) {
+            return found.Ref();
         }
         var IrType* i64 = IrType::Int(64U);
         var Module.Global* g = this.module.AddGlobal("zam.type." + this.unnamed{str}, IrType::Array(3U, i64),
@@ -345,9 +345,9 @@ public class Program {
     public fun Module.Function*(Type*) InitializerFor = (t) {
         this.Live(t);
         var str key = Canonical::Text(this.model, t);
-        var (Module.Function*, bool) found = this.initializers.Get(key);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.initializers.Get(key);
+        if(ok) {
+            return found;
         }
         var ArrList[Members.Field*]* members = ArrList::[Members.Field*]New(0U);
         var ArrList[Members.Field*]* fields = this.layout.Of(t).fields;
@@ -405,9 +405,9 @@ public class Program {
     // NativeEntry answers the entry a thread spawned on the native numbered index runs, which calls it over argWords words of arguments for resultWords words of result
     public fun Module.Function*(uint, uint, uint) NativeEntry = (index, argWords, resultWords) {
         var str name = "zam.native." + index{str} + "." + argWords{str} + "." + resultWords{str};
-        var (Module.Function*, bool) found = this.owned.Get(name);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.owned.Get(name);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(name);
         this.owned.Put(name, fn);
@@ -424,9 +424,9 @@ public class Program {
         if(enumType != null) {
             name = name + "." + Canonical::Text(this.model, enumType);
         }
-        var (Module.Function*, bool) found = this.owned.Get(name);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.owned.Get(name);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(name);
         this.owned.Put(name, fn);
@@ -485,9 +485,9 @@ public class Program {
 
     // functionFor answers the function method compiles to, declared the first time it is asked for
     fun Module.Function*(ast.Field.Method*) functionFor = (method) {
-        var (Module.Function*, bool) found = this.functions.Get(method);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.functions.Get(method);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(this.qualified(this.model.Outer(method)) + "." + method.name.value{str});
         this.functions.Put(method, fn);
@@ -506,9 +506,9 @@ public class Program {
             return this.functionFor(method);
         }
         var str name = this.qualified(outer) + "[" + instance.Text() + "]." + method.name.value{str};
-        var (Module.Function*, bool) found = this.owned.Get(name);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.owned.Get(name);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(name);
         this.owned.Put(name, fn);
@@ -530,9 +530,9 @@ public class Program {
             names = names + Canonical::Text(this.model, arguments.Get(i));
         }
         var str name = this.qualified(this.model.Outer(method)) + "." + method.name.value{str} + "[" + names + "]";
-        var (Module.Function*, bool) found = this.owned.Get(name);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.owned.Get(name);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(name);
         this.owned.Put(name, fn);
@@ -552,9 +552,9 @@ public class Program {
             name = name + "[" + t.Text() + "]";
         }
         name = name + ".Str";
-        var (Module.Function*, bool) found = this.owned.Get(name);
-        if(found.1) {
-            return found.0;
+        var Module.Function* found, bool ok = this.owned.Get(name);
+        if(ok) {
+            return found;
         }
         var Module.Function* fn = this.newFunction(name);
         this.owned.Put(name, fn);
@@ -882,18 +882,18 @@ public class Program {
     fun void(Arr[str]*, HashMap[str, str]*) stdNatives = (names, tables) {
         var ArrList[str]* used = ArrList::[str]New(0U);
         for(var uint i = 0U; i < names.Len(); i++) {
-            var (str, bool) table = tables.Get(names.Get(i));
-            if(!table.1 || table.0 == Runtime::Core) {
+            var str table, bool ok = tables.Get(names.Get(i));
+            if(!ok || table == Runtime::Core) {
                 continue;
             }
             var bool seen = false;
             for(var uint j = 0U; j < used.Len() && !seen; j++) {
-                seen = used.Get(j) == table.0;
+                seen = used.Get(j) == table;
             }
             if(!seen) {
                 var uint at = used.Len();
-                for(; at > 0U && used.Get(at - 1U) > table.0; at--) {}
-                used.Add(at, table.0);
+                for(; at > 0U && used.Get(at - 1U) > table; at--) {}
+                used.Add(at, table);
             }
         }
         var IrType* ptr = IrType::Ptr();

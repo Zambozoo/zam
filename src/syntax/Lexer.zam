@@ -50,14 +50,14 @@ public class Lexer {
             if(this.done) {
                 return null;
             }
-            var (Token*, Err*) next = this.lexer.Next();
-            if(next.1 != null || next.0.kind == TokenKind::EOF) {
-                this.err = next.1;
+            var Token* next, Err* err = this.lexer.Next();
+            if(err != null || next.kind == TokenKind::EOF) {
+                this.err = err;
                 this.done = true;
                 return null;
             }
             var Lexed* lexed = new(Lexed);
-            lexed.token = next.0;
+            lexed.token = next;
             lexed.end = this.lexer.rr.Offset();
             return lexed;
         }
@@ -129,16 +129,16 @@ public class Lexer {
     // whitespace advances past white space and comments
     fun Err*() whitespace = () {
         for {
-            var (char, Err*) r = this.rr.Peek(0U);
-            if(r.1 != null) {
-                return r.1;
+            var char r, Err* err = this.rr.Peek(0U);
+            if(err != null) {
+                return err;
             }
-            if(r.0 == '\n') {
+            if(r == '\n') {
                 this.newLine();
                 this.rr.Advance(1U);
                 continue;
             }
-            if(r.0 == '/') {
+            if(r == '/') {
                 var (char, Err*) r1 = this.rr.Peek(1U);
                 if(r1.1 == RuneReader.Errs::EOF) {
                     return null;
@@ -159,7 +159,7 @@ public class Lexer {
                 }
                 return null;
             }
-            if(Chars::IsSpace(r.0)) {
+            if(Chars::IsSpace(r)) {
                 this.rr.Advance(1U);
                 continue;
             }
@@ -171,11 +171,11 @@ public class Lexer {
     // lineComment advances past a comment running to the end of its line
     fun Err*() lineComment = () {
         for {
-            var (char, Err*) c = this.rr.Peek(0U);
-            if(c.1 != null) {
-                return c.1;
+            var char c, Err* err = this.rr.Peek(0U);
+            if(err != null) {
+                return err;
             }
-            if(c.0 == '\n') {
+            if(c == '\n') {
                 this.newLine();
                 this.rr.Advance(1U);
                 return null;
@@ -189,23 +189,24 @@ public class Lexer {
     fun Err*() blockComment = () {
         this.rr.Advance(2U);
         for {
-            var (char, Err*) c0 = this.rr.Peek(0U);
-            if(c0.1 == RuneReader.Errs::EOF) {
+            var char c0, Err* err = this.rr.Peek(0U);
+            if(err == RuneReader.Errs::EOF) {
                 return Errs::UnterminatedComment;
-            } else if(c0.1 != null) {
-                return c0.1;
+            } else if(err != null) {
+                return err;
             }
-            var (char, Err*) c1 = this.rr.Peek(1U);
-            if(c1.1 == RuneReader.Errs::EOF) {
+            var char c1;
+            c1, err = this.rr.Peek(1U);
+            if(err == RuneReader.Errs::EOF) {
                 return Errs::UnterminatedComment;
-            } else if(c1.1 != null) {
-                return c1.1;
+            } else if(err != null) {
+                return err;
             }
-            if(c0.0 == '*' && c1.0 == '/') {
+            if(c0 == '*' && c1 == '/') {
                 this.rr.Advance(2U);
                 return null;
             }
-            if(c0.0 == '\n') {
+            if(c0 == '\n') {
                 this.newLine();
             }
             this.rr.Advance(1U);
@@ -215,22 +216,22 @@ public class Lexer {
 
     // peekIs reports whether the next char is either of a and b
     fun bool(char, char) peekIs = (a, b) {
-        var (char, Err*) c = this.rr.Peek(0U);
-        return c.1 == null && (c.0 == a || c.0 == b);
+        var char c, Err* err = this.rr.Peek(0U);
+        return err == null && (c == a || c == b);
     }
 
     // digits advances over the digits at the reader
     fun (str, Err*)(str) digits = (text) {
         for {
-            var (char, Err*) c = this.rr.Peek(0U);
-            if(c.1 == RuneReader.Errs::EOF) {
+            var char c, Err* err = this.rr.Peek(0U);
+            if(err == RuneReader.Errs::EOF) {
                 return (text, null);
-            } else if(c.1 != null) {
-                return (text, c.1);
-            } else if(!Chars::IsDigit(c.0)) {
+            } else if(err != null) {
+                return (text, err);
+            } else if(!Chars::IsDigit(c)) {
                 return (text, null);
             }
-            var char d = c.0;
+            var char d = c;
             text = text + Strs::ToChars(&d, 1U);
             this.rr.Advance(1U);
         }
@@ -254,12 +255,12 @@ public class Lexer {
         if(this.peekIs('.', '.')) {
             kind = TokenKind::FloatLiteral;
             this.rr.Advance(1U);
-            var (char, Err*) c = this.rr.Peek(0U);
-            if(c.1 == RuneReader.Errs::EOF || (c.1 == null && !Chars::IsDigit(c.0))) {
+            var char c, Err* err = this.rr.Peek(0U);
+            if(err == RuneReader.Errs::EOF || (err == null && !Chars::IsDigit(c))) {
                 out.1 = Errs::InvalidFloat;
                 return out;
-            } else if(c.1 != null) {
-                out.1 = c.1;
+            } else if(err != null) {
+                out.1 = err;
                 return out;
             }
             lit = this.digits(lit.0 + ".");
@@ -290,21 +291,21 @@ public class Lexer {
         }
         if(kind != TokenKind::UintLiteral && this.peekIs('p', 'P')) {
             this.rr.Advance(1U);
-            var (pst, Err*) p = m.Psts::Parse(lit.0);
-            if(p.1 != null) {
+            var pst p, Err* err = m.Psts::Parse(lit.0);
+            if(err != null) {
                 out.1 = Errs::InvalidPosit;
             } else {
-                out.0 = Token::New(TokenKind::PositLiteral, offset, p.0);
+                out.0 = Token::New(TokenKind::PositLiteral, offset, p);
             }
             return out;
         }
 
         if(kind == TokenKind::FloatLiteral) {
-            var (flt, Err*) f = Strs::ParseFlt(lit.0);
-            if(f.1 != null) {
+            var flt f, Err* err = Strs::ParseFlt(lit.0);
+            if(err != null) {
                 out.1 = Errs::InvalidFloat;
             } else {
-                out.0 = Token::New(kind, offset, f.0);
+                out.0 = Token::New(kind, offset, f);
             }
             return out;
         }
@@ -342,13 +343,13 @@ public class Lexer {
     // escape answers the char the escape at the reader stands for
     fun (char, Err*)(bool) escape = (isString) {
         this.rr.Advance(1U);
-        var (char, Err*) r = this.rr.Peek(0U);
-        if(r.1 == RuneReader.Errs::EOF) {
+        var char r, Err* err = this.rr.Peek(0U);
+        if(err == RuneReader.Errs::EOF) {
             return ('\0', Errs::InvalidEscapeSequence);
-        } else if(r.1 != null) {
-            return ('\0', r.1);
+        } else if(err != null) {
+            return ('\0', err);
         }
-        switch(r.0) {
+        switch(r) {
             case('n')
                 return ('\n', null);
             case('t')
@@ -385,17 +386,17 @@ public class Lexer {
     fun (char, Err*)(uint) codePoint = (n) {
         var uint value = 0U;
         for(var uint i = 0U; i < n; i++) {
-            var (char, Err*) d = this.rr.Peek(1U);
-            if(d.1 == RuneReader.Errs::EOF) {
+            var char d, Err* err = this.rr.Peek(1U);
+            if(err == RuneReader.Errs::EOF) {
                 return ('\0', Errs::InvalidEscapeSequence);
-            } else if(d.1 != null) {
-                return ('\0', d.1);
+            } else if(err != null) {
+                return ('\0', err);
             }
-            var (uint, bool) digit = Lexer::hexDigit(d.0);
-            if(!digit.1) {
+            var uint digit, bool ok = Lexer::hexDigit(d);
+            if(!ok) {
                 return ('\0', Errs::InvalidEscapeSequence);
             }
-            value = value * 16U + digit.0;
+            value = value * 16U + digit;
             this.rr.Advance(1U);
         }
         var char c = value{int}{char};
@@ -424,22 +425,23 @@ public class Lexer {
         this.rr.Advance(1U);
         var ArrList[char]* value = ArrList::[char]New(0U);
         for {
-            var (char, Err*) r = this.rr.Peek(0U);
-            if(r.1 == RuneReader.Errs::EOF) {
+            var char r, Err* err = this.rr.Peek(0U);
+            if(err == RuneReader.Errs::EOF) {
                 out.1 = Errs::UnterminatedStringLiteral;
                 return out;
-            } else if(r.1 != null) {
-                out.1 = r.1;
+            } else if(err != null) {
+                out.1 = err;
                 return out;
-            } else if(r.0 == '"') {
+            } else if(r == '"') {
                 break;
             }
-            var (char, Err*) c = this.literalChar(true);
-            if(c.1 != null) {
-                out.1 = c.1;
+            var char c;
+            c, err = this.literalChar(true);
+            if(err != null) {
+                out.1 = err;
                 return out;
             }
-            value.AddLast(c.0);
+            value.AddLast(c);
             this.rr.Advance(1U);
         }
         this.rr.Advance(1U);
@@ -452,31 +454,33 @@ public class Lexer {
         var (Token*, Err*) out;
         var uint offset = this.rr.Offset();
         this.rr.Advance(1U);
-        var (char, Err*) r = this.rr.Peek(0U);
-        if(r.1 == RuneReader.Errs::EOF || (r.1 == null && r.0 == '\'')) {
+        var char r, Err* err = this.rr.Peek(0U);
+        if(err == RuneReader.Errs::EOF || (err == null && r == '\'')) {
             out.1 = Errs::UnterminatedCharLiteral;
             return out;
-        } else if(r.1 != null) {
-            out.1 = r.1;
+        } else if(err != null) {
+            out.1 = err;
             return out;
         }
-        var (char, Err*) c = this.literalChar(false);
-        if(c.1 != null) {
-            out.1 = c.1;
+        var char c;
+        c, err = this.literalChar(false);
+        if(err != null) {
+            out.1 = err;
             return out;
         }
         this.rr.Advance(1U);
 
-        var (char, Err*) q = this.rr.Peek(0U);
-        if(q.1 == RuneReader.Errs::EOF || (q.1 == null && q.0 != '\'')) {
+        var char q;
+        q, err = this.rr.Peek(0U);
+        if(err == RuneReader.Errs::EOF || (err == null && q != '\'')) {
             out.1 = Errs::UnterminatedCharLiteral;
             return out;
-        } else if(q.1 != null) {
-            out.1 = q.1;
+        } else if(err != null) {
+            out.1 = err;
             return out;
         }
         this.rr.Advance(1U);
-        out.0 = Token::New(TokenKind::CharLiteral, offset, c.0);
+        out.0 = Token::New(TokenKind::CharLiteral, offset, c);
         return out;
     }
 
@@ -492,16 +496,16 @@ public class Lexer {
         var bool keyword = match.0 != null;
         var str text = match.1;
         for {
-            var (char, Err*) r = this.rr.Peek(0U);
-            if(r.1 != null && r.1 != RuneReader.Errs::EOF) {
-                out.1 = r.1;
+            var char r, Err* err = this.rr.Peek(0U);
+            if(err != null && err != RuneReader.Errs::EOF) {
+                out.1 = err;
                 return out;
             }
-            if(r.1 != null || !(Chars::IsLetter(r.0) || Chars::IsDigit(r.0) || r.0 == '_')) {
+            if(err != null || !(Chars::IsLetter(r) || Chars::IsDigit(r) || r == '_')) {
                 break;
             }
             keyword = false;
-            var char c = r.0;
+            var char c = r;
             text = text + Strs::ToChars(&c, 1U);
             this.rr.Advance(1U);
         }

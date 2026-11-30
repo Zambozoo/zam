@@ -54,44 +54,48 @@ public namespace PackageArchive {
 
         var Arr[Archive.Entry*]* entries = Arr::[Archive.Entry*]New(sorted.Len(), new(Archive.Entry*, sorted.Len())...);
         for(var uint i = 0U; i < sorted.Len(); i++) {
-            var (str, Err*) body = FS::ReadFile(Paths::Join(tree, sorted.Get(i)));
-            if(body.1 != null) {
-                return body.1;
+            var str body;
+            body, err = FS::ReadFile(Paths::Join(tree, sorted.Get(i)));
+            if(err != null) {
+                return err;
             }
-            entries.Set(i, Archive.Entry::File(sorted.Get(i), PackageArchive::bytes(body.0)));
+            entries.Set(i, Archive.Entry::File(sorted.Get(i), PackageArchive::bytes(body)));
         }
-        var (Arr[byte]*, Err*) tar = TAR::Write(entries);
-        if(tar.1 != null) {
-            return tar.1;
+        var Arr[byte]* tar;
+        tar, err = TAR::Write(entries);
+        if(err != null) {
+            return err;
         }
-        var Arr[byte]* compressed = ZSTD::Compress(tar.0.Arr(), tar.0.Len(), 3);
-        var (File*, Err*) f = File::Create(archive);
-        if(f.1 != null) {
-            return f.1;
+        var Arr[byte]* compressed = ZSTD::Compress(tar.Arr(), tar.Len(), 3);
+        var File* f;
+        f, err = File::Create(archive);
+        if(err != null) {
+            return err;
         }
-        var (uint, Err*) written = f.0.Write(compressed.Arr(), compressed.Len());
-        var Err* closed = f.0.Close();
-        if(written.1 != null) {
-            return written.1;
+        _, err = f.Write(compressed.Arr(), compressed.Len());
+        var Err* closed = f.Close();
+        if(err != null) {
+            return err;
         }
         return closed;
     }
 
     // Entries answers the files of archive
     public fun (Arr[Archive.Entry*]*, Err*)(str) Entries = (archive) {
-        var (str, Err*) text = FS::ReadFile(archive);
-        if(text.1 != null) {
-            return (null, text.1);
+        var str text, Err* err = FS::ReadFile(archive);
+        if(err != null) {
+            return (null, err);
         }
-        var (byte*, uint) b = Strs::ToBytes(text.0);
-        var (Arr[Archive.Entry*]*, Err*) entries = TAR::Read(b.0, b.1);
-        if(entries.1 != null) {
-            return (null, entries.1);
+        var (byte*, uint) b = Strs::ToBytes(text);
+        var Arr[Archive.Entry*]* entries;
+        entries, err = TAR::Read(b.0, b.1);
+        if(err != null) {
+            return (null, err);
         }
         var HashSet[str]* seen = HashSet::[str]New(0U);
-        for(var uint i = 0U; i < entries.0.Len(); i++) {
-            var str name = entries.0.Get(i).name;
-            if(!entries.0.Get(i).isFile) {
+        for(var uint i = 0U; i < entries.Len(); i++) {
+            var str name = entries.Get(i).name;
+            if(!entries.Get(i).isFile) {
                 return (null, Errs::EntryNotRegular(name));
             } else if(Paths::Clean(name) != name || Paths::IsAbs(name) || name == ".." || Strs::HasPrefix(name, "../")) {
                 return (null, Errs::EntryLeaves(name));
@@ -99,18 +103,18 @@ public namespace PackageArchive {
                 return (null, Errs::EntryTwice(name));
             }
         }
-        return (entries.0, null);
+        return (entries, null);
     }
 
     // Hash answers the hash of the files in archive
     public fun (str, Err*)(str) Hash = (archive) {
-        var (Arr[Archive.Entry*]*, Err*) entries = PackageArchive::Entries(archive);
-        if(entries.1 != null) {
-            return ("", entries.1);
+        var Arr[Archive.Entry*]* entries, Err* err = PackageArchive::Entries(archive);
+        if(err != null) {
+            return ("", err);
         }
         var TreeMap[str, str]* sums = TreeMap::[str, str]New(0U);
-        for(var uint i = 0U; i < entries.0.Len(); i++) {
-            var Archive.Entry* e = entries.0.Get(i);
+        for(var uint i = 0U; i < entries.Len(); i++) {
+            var Archive.Entry* e = entries.Get(i);
             var Arr[byte]* sum = SHA256::Sum(e.data.Arr(), e.data.Len());
             sums.Put(e.name, Hex::Encode(sum.Arr(), sum.Len()));
         }
@@ -126,9 +130,9 @@ public namespace PackageArchive {
 
     // Extract writes the files of archive to dir, read-only
     public fun Err*(str, str) Extract = (archive, dir) {
-        var (Arr[Archive.Entry*]*, Err*) entries = PackageArchive::Entries(archive);
-        if(entries.1 != null) {
-            return entries.1;
+        var Arr[Archive.Entry*]* entries, Err* err = PackageArchive::Entries(archive);
+        if(err != null) {
+            return err;
         }
         var (str, Err*) pending = FS::MakeTempDir(Paths::Dir(dir), ".extract-");
         if(pending.1 != null) {
@@ -136,21 +140,22 @@ public namespace PackageArchive {
         }
         defer PackageArchive::RemoveReadOnly(pending.0);
 
-        for(var uint i = 0U; i < entries.0.Len(); i++) {
-            var Archive.Entry* e = entries.0.Get(i);
+        for(var uint i = 0U; i < entries.Len(); i++) {
+            var Archive.Entry* e = entries.Get(i);
             var str file = Paths::Join(pending.0, e.name);
             var Err* err = FS::MakeDirs(Paths::Dir(file));
             if(err != null) {
                 return err;
             }
-            var (File*, Err*) f = File::New(file, File.Flag::WriteOnly{int} | File.Flag::Create{int} | File.Flag::Exclusive{int});
-            if(f.1 != null) {
-                return f.1;
+            var File* f;
+            f, err = File::New(file, File.Flag::WriteOnly{int} | File.Flag::Create{int} | File.Flag::Exclusive{int});
+            if(err != null) {
+                return err;
             }
-            var (uint, Err*) written = f.0.Write(e.data.Arr(), e.data.Len());
-            var Err* closed = f.0.Close();
-            if(written.1 != null) {
-                return written.1;
+            _, err = f.Write(e.data.Arr(), e.data.Len());
+            var Err* closed = f.Close();
+            if(err != null) {
+                return err;
             } else if(closed != null) {
                 return closed;
             }
@@ -181,12 +186,12 @@ public namespace PackageArchive {
 
     // walk adds the regular files under the directory rel of tree to names
     fun Err*(str, str, ArrList[str]*) walk = (tree, rel, names) {
-        var (Arr[str]*, Err*) children = FS::ReadDir(Paths::Join(tree, rel));
-        if(children.1 != null) {
-            return children.1;
+        var Arr[str]* children, Err* err = FS::ReadDir(Paths::Join(tree, rel));
+        if(err != null) {
+            return err;
         }
-        for(var uint i = 0U; i < children.0.Len(); i++) {
-            var str child = Paths::Join(rel, children.0.Get(i));
+        for(var uint i = 0U; i < children.Len(); i++) {
+            var str child = Paths::Join(rel, children.Get(i));
             var str path = Paths::Join(tree, child);
             if(child == ".git") {
                 continue;
@@ -206,12 +211,12 @@ public namespace PackageArchive {
 
     // readOnlyDirs makes every directory under dir, and dir itself, read-only
     fun Err*(str) readOnlyDirs = (dir) {
-        var (Arr[str]*, Err*) children = FS::ReadDir(dir);
-        if(children.1 != null) {
-            return children.1;
+        var Arr[str]* children, Err* err = FS::ReadDir(dir);
+        if(err != null) {
+            return err;
         }
-        for(var uint i = 0U; i < children.0.Len(); i++) {
-            var str child = Paths::Join(dir, children.0.Get(i));
+        for(var uint i = 0U; i < children.Len(); i++) {
+            var str child = Paths::Join(dir, children.Get(i));
             if(FS::IsDir(child)) {
                 var Err* err = PackageArchive::readOnlyDirs(child);
                 if(err != null) {
@@ -229,12 +234,12 @@ public namespace PackageArchive {
             return;
         }
         FS::Chmod(path, 493);
-        var (Arr[str]*, Err*) children = FS::ReadDir(path);
-        if(children.1 != null) {
+        var Arr[str]* children, Err* err = FS::ReadDir(path);
+        if(err != null) {
             return;
         }
-        for(var uint i = 0U; i < children.0.Len(); i++) {
-            PackageArchive::writable(Paths::Join(path, children.0.Get(i)));
+        for(var uint i = 0U; i < children.Len(); i++) {
+            PackageArchive::writable(Paths::Join(path, children.Get(i)));
         }
     }
 

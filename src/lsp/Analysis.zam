@@ -84,12 +84,12 @@ public class Analysis {
             } else if(located.path == this.entry) {
                 this.Diagnostics.Append(this.at(located));
             } else {
-                var (ArrList[Err*]*, bool) found = elsewhere.Get(located.path);
-                if(!found.1) {
+                var ArrList[Err*]* found, bool ok = elsewhere.Get(located.path);
+                if(!ok) {
                     order.AddLast(located.path);
                     elsewhere.Put(located.path, ArrList::[Err*]New(1U, errs.Get(i)));
                 } else {
-                    found.0.AddLast(errs.Get(i));
+                    found.AddLast(errs.Get(i));
                 }
             }
         }

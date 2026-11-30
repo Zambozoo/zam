@@ -26,18 +26,18 @@ public namespace Navigation {
         if(analysis == null || analysis.References() == null) {
             return null;
         }
-        var (Source*, bool) source = analysis.Program.sources.Get(path);
-        var (str, Err*) text = files.Read(path);
-        if(!source.1 || text.1 != null) {
+        var Source* source, bool ok = analysis.Program.sources.Get(path);
+        var str text, Err* err = files.Read(path);
+        if(!ok || err != null) {
             return null;
         }
-        var uint offset = Text::New(text.0).OffsetAt(line, character);
-        var ArrList[Lexer.Lexed*]* tokens = Navigation::tokens(text.0);
+        var uint offset = Text::New(text).OffsetAt(line, character);
+        var ArrList[Lexer.Lexed*]* tokens = Navigation::tokens(text);
         var uint i = 0U;
         // A cursor just past a name is still on it, which is where an editor leaves one after the name is typed
         for(; i < tokens.Len() && tokens.Get(i).end < offset; i++) {}
         for(; i < tokens.Len() && tokens.Get(i).token.offset <= offset; i++) {
-            var References.Reference* r = analysis.References().At(source.0, tokens.Get(i).token.offset);
+            var References.Reference* r = analysis.References().At(source, tokens.Get(i).token.offset);
             if(r != null) {
                 return r;
             }
@@ -47,11 +47,11 @@ public namespace Navigation {
 
     // Declaration answers how a target is declared and the doc comment of its declaration
     public fun (str, ArrList[str]*, bool)(Overlay*, Model*, References.Target*) Declaration = (files, model, target) {
-        var (str, Err*) source = files.Read(target.source.path);
-        if(source.1 != null) {
+        var str source, Err* err = files.Read(target.source.path);
+        if(err != null) {
             return ("", null, false);
         }
-        var Text* t = Text::New(source.0);
+        var Text* t = Text::New(source);
         var ArrList[str]* doc = ArrList::[str]New(0U);
         if(target.start != null) {
             doc = Doc::Of(t, target.start.offset);
@@ -65,15 +65,15 @@ public namespace Navigation {
 
     // Range answers the range of a name written in the file the compiler reads at path
     public fun (JSON*, bool)(Overlay*, str, Token*) Range = (files, path, name) {
-        var (str, Err*) source = files.Read(path);
-        if(source.1 != null) {
+        var str source, Err* err = files.Read(path);
+        if(err != null) {
             return (Analysis::range(0U, 0U, 0U, 0U), false);
         }
-        var Text* t = Text::New(source.0);
+        var Text* t = Text::New(source);
         var uint start = name.offset;
         var uint end = start;
         if(name.kind == TokenKind::StringLiteral) {
-            var ArrList[Lexer.Lexed*]* tokens = Navigation::tokens(source.0);
+            var ArrList[Lexer.Lexed*]* tokens = Navigation::tokens(source);
             for(var uint i = 0U; i < tokens.Len(); i++) {
                 if(tokens.Get(i).token.offset == start) {
                     end = tokens.Get(i).end;
@@ -89,17 +89,18 @@ public namespace Navigation {
 
     // Location answers where a name is written, for a file an editor can open, or null
     public fun JSON*(Overlay*, str, Token*) Location = (files, path, name) {
-        var (str, bool) disk = files.DiskPath(path);
-        if(!disk.1) {
+        var str disk, bool ok = files.DiskPath(path);
+        if(!ok) {
             return null;
         }
-        var (JSON*, bool) range = Navigation::Range(files, path, name);
-        if(!range.1) {
+        var JSON* range;
+        range, ok = Navigation::Range(files, path, name);
+        if(!ok) {
             return null;
         }
         var JSON* location = JSON::NewObject();
-        location.Set("uri", JSON::NewStr(Uris::URI(disk.0)));
-        location.Set("range", range.0);
+        location.Set("uri", JSON::NewStr(Uris::URI(disk)));
+        location.Set("range", range);
         return location;
     }
 
@@ -139,11 +140,11 @@ public namespace Navigation {
 
     // outline answers a declaration as written in the order they are written
     fun str(Overlay*, Model*, ast.Decl*) outline = (files, model, d) {
-        var (str, Err*) source = files.Read(model.Source(d).path);
-        if(source.1 != null) {
+        var str source, Err* err = files.Read(model.Source(d).path);
+        if(err != null) {
             return "";
         }
-        var Text* t = Text::New(source.0);
+        var Text* t = Text::New(source);
         var str header = Navigation::header(t, d);
         var str body = "";
         var HashSet[str]* seen = HashSet::[str]New(0U);
@@ -162,11 +163,12 @@ public namespace Navigation {
                     inherited.AddLast(f);
                 }
             }
-            var (str, Err*) baseSource = files.Read(model.Source(base).path);
-            if(inherited.Len() == 0U || baseSource.1 != null) {
+            var str baseSource;
+            baseSource, err = files.Read(model.Source(base).path);
+            if(inherited.Len() == 0U || err != null) {
                 continue;
             }
-            var Text* baseText = Text::New(baseSource.0);
+            var Text* baseText = Text::New(baseSource);
             if(body != "") {
                 body = body + "\n";
             }
@@ -211,9 +213,9 @@ public namespace Navigation {
         var uint line = t.Position(offset).0;
         var str text = t.Line(line);
         var uint nameEnd = Strs::ByteLen(t.Slice(t.LineStart(line), offset)) + Strs::ByteLen(d.name.value{str});
-        var (uint, bool) brace = Strs::Index(Strs::Slice(text, nameEnd, Strs::ByteLen(text)), "{");
-        if(brace.1) {
-            text = Strs::Slice(text, 0U, nameEnd + brace.0);
+        var uint brace, bool ok = Strs::Index(Strs::Slice(text, nameEnd, Strs::ByteLen(text)), "{");
+        if(ok) {
+            text = Strs::Slice(text, 0U, nameEnd + brace);
         }
         return Strs::TrimSpace(text);
     }

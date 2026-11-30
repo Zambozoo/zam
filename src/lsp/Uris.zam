@@ -14,13 +14,13 @@ public namespace Uris {
 
     // Path answers the path a file URI names
     public fun (str, Err*)(str) Path = (uri) {
-        var (URL*, Err*) u = URL::Parse(uri);
-        if(u.1 != null) {
-            return ("", u.1);
-        } else if(u.0.scheme != "file") {
+        var URL* u, Err* err = URL::Parse(uri);
+        if(err != null) {
+            return ("", err);
+        } else if(u.scheme != "file") {
             return ("", StrErr::New("unsupported document URI " + Strs::Quote(uri) + ": only file URIs are checked"));
         }
-        var str p = URL::Unescape(u.0.path);
+        var str p = URL::Unescape(u.path);
         var (byte*, uint) b = Strs::ToBytes(p);
         if(System::OS() == "windows" && b.1 >= 3U && b.0[0U] == '/'{byte} && b.0[2U] == ':'{byte}) {
             p = Strs::Slice(p, 1U, b.1);

@@ -43,9 +43,9 @@ public class Layout {
             t = t{Type.Tailed*}.inner;
         }
         var str key = Canonical::Text(this.model, t);
-        var (Shape*, bool) found = this.shapes.Get(key);
-        if(found.1) {
-            return found.0;
+        var Shape* found, bool ok = this.shapes.Get(key);
+        if(ok) {
+            return found;
         }
         var Shape* shape = new(Shape);
         shape.offsets = HashMap::[str, uint]New(0U);

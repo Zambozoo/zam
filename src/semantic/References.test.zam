@@ -19,12 +19,12 @@ public namespace ReferencesTest {
     private fun uint(str, uint) offset = (word, n) {
         var uint from = 0U;
         for(;;) {
-            var (uint, bool) at = Strs::Index(Strs::Slice(ReferencesTest::source, from, Strs::ByteLen(ReferencesTest::source)), word);
+            var uint at, bool _ = Strs::Index(Strs::Slice(ReferencesTest::source, from, Strs::ByteLen(ReferencesTest::source)), word);
             if(n == 0U) {
-                return from + at.0;
+                return from + at;
             }
             n--;
-            from = from + at.0 + 1U;
+            from = from + at + 1U;
         }
         return 0U;
     }

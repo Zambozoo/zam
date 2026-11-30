@@ -30,7 +30,7 @@ public namespace AdapterTest {
         Assert::[str]Equal(FS::FromSlash(found), Adapter::Among("", plain + separator + runs, none).0);
         var str installed = Paths::Join(runs, name);
         Assert::[str]Equal(installed, Adapter::Among("", "", Arr::[str]New(2U, Paths::Join(dir, "missing"), installed)).0);
-        var (str, Err*) missing = Adapter::Among("", "", Arr::[str]New(1U, Paths::Join(dir, "missing")));
-        Assert::[str]Equal("lldb-dap not found: install the Xcode Command Line Tools or LLVM, or set $ZAM_LLDB_DAP", missing.1.Err());
+        var str _, Err* err = Adapter::Among("", "", Arr::[str]New(1U, Paths::Join(dir, "missing")));
+        Assert::[str]Equal("lldb-dap not found: install the Xcode Command Line Tools or LLVM, or set $ZAM_LLDB_DAP", err.Err());
     }
 }

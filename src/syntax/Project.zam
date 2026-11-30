@@ -56,13 +56,13 @@ public class Project {
 
     // Parse answers the project the project file at path declares in text
     public static fun (Project*, Err*)(str, str) Parse = (path, text) {
-        var (YAML*, Err*) document = YAML::Parse(text);
-        if(document.1 != null) {
-            return (null, document.1);
+        var YAML* document, Err* err = YAML::Parse(text);
+        if(err != null) {
+            return (null, err);
         }
-        defer document.0.Delete();
+        defer document.Delete();
         var Project* p = Project::empty(path);
-        var YAML* root = document.0;
+        var YAML* root = document;
         if(root.IsNull()) {
             return (p, null);
         } else if(root.Kind() != YAML.Kind::Map) {
@@ -80,29 +80,30 @@ public class Project {
         }
         p.version = version.0;
 
-        var (YAML*, bool) natives = root.Get("native");
-        if(natives.1 && !natives.0.IsNull()) {
-            if(natives.0.Kind() != YAML.Kind::Map) {
+        var YAML* natives, bool ok = root.Get("native");
+        if(ok && !natives.IsNull()) {
+            if(natives.Kind() != YAML.Kind::Map) {
                 return (null, Errs::NotA("native", "mapping"));
             }
-            var Err* err = Project::list(natives.0, "links", p.links);
+            var Err* err = Project::list(natives, "links", p.links);
             if(err != null) {
                 return (null, err);
             }
-            err = Project::list(natives.0, "files", p.files);
+            err = Project::list(natives, "files", p.files);
             if(err != null) {
                 return (null, err);
             }
         }
 
-        var (YAML*, bool) dependencies = root.Get("dependencies");
-        if(dependencies.1 && !dependencies.0.IsNull()) {
-            if(dependencies.0.Kind() != YAML.Kind::Map) {
+        var YAML* dependencies;
+        dependencies, ok = root.Get("dependencies");
+        if(ok && !dependencies.IsNull()) {
+            if(dependencies.Kind() != YAML.Kind::Map) {
                 return (null, Errs::NotA("dependencies", "mapping"));
             }
-            var Arr[str]* pkgs = dependencies.0.Keys();
+            var Arr[str]* pkgs = dependencies.Keys();
             for(var uint i = 0U; i < pkgs.Len(); i++) {
-                var YAML* entry = dependencies.0.Get(pkgs.Get(i)).0;
+                var YAML* entry = dependencies.Get(pkgs.Get(i)).0;
                 var Dependency* d = new(Dependency);
                 d.pkg = pkgs.Get(i);
                 d.repo = "";
@@ -111,16 +112,18 @@ public class Project {
                     if(entry.Kind() != YAML.Kind::Map) {
                         return (null, Errs::NotA("dependencies." + d.pkg, "mapping"));
                     }
-                    var (str, Err*) repo = Project::scalar(entry, "repo");
-                    if(repo.1 != null) {
-                        return (null, repo.1);
+                    var str repo;
+                    repo, err = Project::scalar(entry, "repo");
+                    if(err != null) {
+                        return (null, err);
                     }
-                    d.repo = repo.0;
-                    var (str, Err*) hash = Project::scalar(entry, "hash");
-                    if(hash.1 != null) {
-                        return (null, hash.1);
+                    d.repo = repo;
+                    var str hash;
+                    hash, err = Project::scalar(entry, "hash");
+                    if(err != null) {
+                        return (null, err);
                     }
-                    d.hash = hash.0;
+                    d.hash = hash;
                 }
                 p.declared.AddLast(d);
             }
@@ -145,27 +148,27 @@ public class Project {
 
     // scalar answers the text of the scalar under key in m, "" for none
     static fun (str, Err*)(YAML*, str) scalar = (m, key) {
-        var (YAML*, bool) value = m.Get(key);
-        if(!value.1 || value.0.IsNull()) {
+        var YAML* value, bool ok = m.Get(key);
+        if(!ok || value.IsNull()) {
             return ("", null);
         }
-        var YAML.Kind kind = value.0.Kind();
+        var YAML.Kind kind = value.Kind();
         if(kind == YAML.Kind::Seq || kind == YAML.Kind::Map) {
             return ("", Errs::NotA(key, "string"));
         }
-        return (value.0.AsStr(), null);
+        return (value.AsStr(), null);
     }
 
     // list adds the scalars of the sequence under key in m to into
     static fun Err*(YAML*, str, ArrList[str]*) list = (m, key, into) {
-        var (YAML*, bool) value = m.Get(key);
-        if(!value.1 || value.0.IsNull()) {
+        var YAML* value, bool ok = m.Get(key);
+        if(!ok || value.IsNull()) {
             return null;
-        } else if(value.0.Kind() != YAML.Kind::Seq) {
+        } else if(value.Kind() != YAML.Kind::Seq) {
             return Errs::NotA("native." + key, "list");
         }
-        for(var uint i = 0U; i < value.0.Len(); i++) {
-            var YAML* item = value.0.At(i);
+        for(var uint i = 0U; i < value.Len(); i++) {
+            var YAML* item = value.At(i);
             var YAML.Kind kind = item.Kind();
             if(kind == YAML.Kind::Seq || kind == YAML.Kind::Map) {
                 return Errs::NotA("native." + key, "list of strings");

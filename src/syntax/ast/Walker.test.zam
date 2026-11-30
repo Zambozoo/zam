@@ -48,14 +48,14 @@ public namespace WalkerTest {
 
     // walked answers what a recorder walked over source writes
     private fun str(str, bool) walked = (source, pruning) {
-        var (File*, Err*) f = FileParser::Parse(Parser::New(source));
-        if(!Assert::True(f.1 == null, "the file fails to parse")) {
-            Assert::Fatal(f.1.Err());
+        var File* f, Err* err = FileParser::Parse(Parser::New(source));
+        if(!Assert::True(err == null, "the file fails to parse")) {
+            Assert::Fatal(err.Err());
         }
         var Recorder* r = new(Recorder);
         r.out = "";
         r.pruning = pruning;
-        r.VisitFile(f.0);
+        r.VisitFile(f);
         return r.out;
     }
 

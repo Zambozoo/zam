@@ -104,28 +104,29 @@ public namespace IrTest {
 
     // cache answers the setting of the zig cache variable name: as inherited, or else a directory in dir
     private fun str(str, str) cache = (name, dir) {
-        var (str, bool) inherited = System::Env(name);
-        if(inherited.1 && inherited.0 != "") {
-            return name + "=" + inherited.0;
+        var str inherited, bool ok = System::Env(name);
+        if(ok && inherited != "") {
+            return name + "=" + inherited;
         }
         return name + "=" + Paths::Join(dir, "zig");
     }
 
     // Compiles checks zig compiles the module into an object file
     public fun void(uint, str...) Compiles = (argC, argV) {
-        var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-ir");
-        if(!Assert::True(dir.1 == null, "cannot make a temporary directory")) {
+        var str dir, Err* err = FS::MakeTempDir(FS::TempDir(), "zam-ir");
+        if(!Assert::True(err == null, "cannot make a temporary directory")) {
             return;
         }
-        var str source = Paths::Join(dir.0, "module.ll");
-        var str object = Paths::Join(dir.0, "module.o");
+        var str source = Paths::Join(dir, "module.ll");
+        var str object = Paths::Join(dir, "module.o");
         Assert::True(FS::WriteFile(source, IrTest::module().Text()) == null, "cannot write the module");
-        var Arr[str]* env = Arr::[str]New(2U, IrTest::cache("ZIG_GLOBAL_CACHE_DIR", dir.0), IrTest::cache("ZIG_LOCAL_CACHE_DIR", dir.0));
-        var (Process.Result, Err*) run = Process::Run("", Arr::[str]New(5U, "zig", "cc", "-c", source, "-o" + object), env);
-        if(Assert::True(run.1 == null, "cannot run zig")) {
-            Assert::True(run.0.code == 0, run.0.output);
+        var Arr[str]* env = Arr::[str]New(2U, IrTest::cache("ZIG_GLOBAL_CACHE_DIR", dir), IrTest::cache("ZIG_LOCAL_CACHE_DIR", dir));
+        var Process.Result run;
+        run, err = Process::Run("", Arr::[str]New(5U, "zig", "cc", "-c", source, "-o" + object), env);
+        if(Assert::True(err == null, "cannot run zig")) {
+            Assert::True(run.code == 0, run.output);
             Assert::True(FS::Exists(object), "zig wrote no object file");
         }
-        FS::RemoveAll(dir.0);
+        FS::RemoveAll(dir);
     }
 }

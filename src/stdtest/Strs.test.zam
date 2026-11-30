@@ -42,9 +42,9 @@ public namespace StrsTest {
     }
 
     public fun void(uint, str...) Index = (argC, argV) {
-        var (uint, bool) at = Strs::Index("hello", "ll");
-        Assert::True(at.1, "ll is in hello");
-        Assert::[uint]Equal(2U, at.0);
+        var uint at, bool ok = Strs::Index("hello", "ll");
+        Assert::True(ok, "ll is in hello");
+        Assert::[uint]Equal(2U, at);
         Assert::False(Strs::Index("hello", "lo!").1, "lo! is not in hello");
         Assert::[uint]Equal(0U, Strs::Index("hello", "").0);
         Assert::True(Strs::Contains("hello", "o"), "o is in hello");
@@ -95,9 +95,10 @@ public namespace StrsTest {
         Assert::True(Strs::ParseFlt(" 1").1 != null, "a leading space is allowed");
         Assert::True(Strs::ParseFlt("1e999").1 != null, "1e999 fits a flt");
         Assert::True(Strs::ParseFlt("-1e999").1 != null, "-1e999 fits a flt");
-        var (flt, Err*) subnormal = Strs::ParseFlt("5e-324");
-        Assert::True(subnormal.1 == null && subnormal.0 > 0.0, "5e-324 is no subnormal flt");
-        var (flt, Err*) underflow = Strs::ParseFlt("1e-400");
-        Assert::True(underflow.1 == null && underflow.0 == 0.0, "1e-400 does not round to zero");
+        var flt subnormal, Err* err = Strs::ParseFlt("5e-324");
+        Assert::True(err == null && subnormal > 0.0, "5e-324 is no subnormal flt");
+        var flt underflow;
+        underflow, err = Strs::ParseFlt("1e-400");
+        Assert::True(err == null && underflow == 0.0, "1e-400 does not round to zero");
     }
 }

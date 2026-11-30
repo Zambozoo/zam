@@ -178,9 +178,9 @@ public class Model {
                 var Source.Resolved* r = s.imports.Get(i);
                 var ArrList[Source*]* files = ArrList::[Source*]New(0U);
                 for(var uint j = 0U; j < r.paths.Len(); j++) {
-                    var (Source*, bool) file = program.sources.Get(r.paths.Get(j));
-                    if(file.1) {
-                        files.AddLast(file.0);
+                    var Source* file, bool ok = program.sources.Get(r.paths.Get(j));
+                    if(ok) {
+                        files.AddLast(file);
                     }
                 }
                 m.imported.Put(r.imported, files);
@@ -235,9 +235,9 @@ public class Model {
 
     // Written answers what t resolves to as written, its aliases not expanded
     public fun Type*(ast.Type*) Written = (t) {
-        var (Type*, bool) written = this.written.Get(t);
-        if(written.1) {
-            return written.0;
+        var Type* written, bool ok = this.written.Get(t);
+        if(ok) {
+            return written;
         }
         return this.types.Get(t).0;
     }
@@ -249,11 +249,11 @@ public class Model {
 
     // Captures answers the locals l closes over, in the order first closed over
     public fun ArrList[str]*(ast.Expr.Lambda*) Captures = (l) {
-        var (ArrList[str]*, bool) names = this.captures.Get(l);
-        if(!names.1) {
+        var ArrList[str]* names, bool ok = this.captures.Get(l);
+        if(!ok) {
             return ArrList::[str]New(0U);
         }
-        return names.0;
+        return names;
     }
 
     // Binding answers what the name written as e stands for, or null
@@ -319,11 +319,11 @@ public class Model {
 
     // Imported answers the files i names, or none for an import not resolved
     public fun ArrList[Source*]*(ast.Import*) Imported = (i) {
-        var (ArrList[Source*]*, bool) files = this.imported.Get(i);
-        if(!files.1) {
+        var ArrList[Source*]* files, bool ok = this.imported.Get(i);
+        if(!ok) {
             return ArrList::[Source*]New(0U);
         }
-        return files.0;
+        return files;
     }
 
     // Base answers the type d extends, or null for a declaration extending none
@@ -369,11 +369,11 @@ public class Model {
 
     // Selected answers what the name written at tok, selected out of a value, stands for, or null
     public fun Selection*(Token*) Selected = (tok) {
-        var (Selection*, bool) found = this.selections.Get(tok);
-        if(!found.1) {
+        var Selection* found, bool ok = this.selections.Get(tok);
+        if(!ok) {
             return null;
         }
-        return found.0;
+        return found;
     }
 
     // selectField records the name written at tok, selected out of a value, as standing for field, of type t

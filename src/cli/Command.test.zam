@@ -49,19 +49,19 @@ public namespace CommandTest {
 
     // accepts reads line as the arguments of a command that is allowed.
     private fun Command*(str) accepts = (line) {
-        var (Command*, Err*) r = Command::New(CommandTest::argv(line), Files::New(true, ""));
-        if(!Assert::True(r.1 == null, line + " was rejected")) {
-            Assert::Fatal(r.1.Err());
+        var Command* r, Err* err = Command::New(CommandTest::argv(line), Files::New(true, ""));
+        if(!Assert::True(err == null, line + " was rejected")) {
+            Assert::Fatal(err.Err());
         }
-        return r.0;
+        return r;
     }
 
     // rejectsWith reads line as the arguments of a command with files, and
     // asserts the error says want.
     private fun void(str, Files*, str) rejectsWith = (line, files, want) {
-        var (Command*, Err*) r = Command::New(CommandTest::argv(line), files);
-        if(Assert::True(r.1 != null, line + " was accepted")) {
-            Assert::True(Strs::Contains(r.1.Err(), want), r.1.Err() + " does not contain " + want);
+        var Command* _, Err* err = Command::New(CommandTest::argv(line), files);
+        if(Assert::True(err != null, line + " was accepted")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -70,13 +70,13 @@ public namespace CommandTest {
     }
 
     private fun str(str) input = (name) {
-        var (str, Err*) p = Paths::Parse(name);
-        return p.0;
+        var str p, Err* _ = Paths::Parse(name);
+        return p;
     }
 
     public fun void(uint, str...) MissingProgramName = (argC, argV) {
-        var (Command*, Err*) r = Command::New(Arr::[str]New(0U, new(str, 1U)...), Files::New(true, ""));
-        Assert::True(r.1 != null && Strs::Contains(r.1.Err(), "missing program name"), "missing program name was accepted");
+        var Command* _, Err* err = Command::New(Arr::[str]New(0U, new(str, 1U)...), Files::New(true, ""));
+        Assert::True(err != null && Strs::Contains(err.Err(), "missing program name"), "missing program name was accepted");
     }
 
     public fun void(uint, str...) VerbErrors = (argC, argV) {
@@ -85,15 +85,15 @@ public namespace CommandTest {
     }
 
     public fun void(uint, str...) Help = (argC, argV) {
-        var (Command*, Err*) r = Command::New(CommandTest::argv("zam --help"), Files::New(true, ""));
-        Assert::True(r.1 != null, "--help was accepted");
-        Assert::True(Strs::Contains(r.1.Err(), "clean"), "the usage lists no clean");
-        Assert::False(Strs::Contains(r.1.Err(), "Error:"), "help is not an error");
+        var Command* _, Err* err = Command::New(CommandTest::argv("zam --help"), Files::New(true, ""));
+        Assert::True(err != null, "--help was accepted");
+        Assert::True(Strs::Contains(err.Err(), "clean"), "the usage lists no clean");
+        Assert::False(Strs::Contains(err.Err(), "Error:"), "help is not an error");
 
-        var (Command*, Err*) b = Command::New(CommandTest::argv("zam build --help"), Files::New(true, ""));
-        Assert::True(b.1 != null, "build --help was accepted");
-        Assert::False(Strs::Contains(b.1.Err(), "Error:"), "help is not an error");
-        Assert::True(Strs::Contains(b.1.Err(), "--optimize"), "the usage lists no --optimize");
+        _, err = Command::New(CommandTest::argv("zam build --help"), Files::New(true, ""));
+        Assert::True(err != null, "build --help was accepted");
+        Assert::False(Strs::Contains(err.Err(), "Error:"), "help is not an error");
+        Assert::True(Strs::Contains(err.Err(), "--optimize"), "the usage lists no --optimize");
     }
 
     public fun void(uint, str...) Get = (argC, argV) {
@@ -229,8 +229,8 @@ public namespace CommandTest {
         Assert::[uint]Equal(0U, none.runArgs.Len());
 
         var Files* files = Files::New(true, "out");
-        var (Command*, Err*) r = Command::New(CommandTest::argv("zam run input"), files);
-        Assert::True(r.1 == null, "run checks the output file");
+        var Command* _, Err* err = Command::New(CommandTest::argv("zam run input"), files);
+        Assert::True(err == null, "run checks the output file");
     }
 
     public fun void(uint, str...) ShortFlagsCombine = (argC, argV) {
@@ -275,11 +275,11 @@ public namespace CommandTest {
 
     public fun void(uint, str...) JSONForm = (argC, argV) {
         var Command* c = CommandTest::accepts("zam build -v --target aarch64-macos input");
-        var (JSON*, Err*) parsed = JSON::Parse(c.Str());
-        if(!Assert::True(parsed.1 == null, "Str is not JSON")) {
+        var JSON* parsed, Err* err = JSON::Parse(c.Str());
+        if(!Assert::True(err == null, "Str is not JSON")) {
             return;
         }
-        var JSON* j = parsed.0;
+        var JSON* j = parsed;
         Assert::[uint]Equal(27U, j.Len());
         Assert::[str]Equal("Verb", j.Keys().Get(0U));
         Assert::[str]Equal("WriteProject", j.Keys().Get(26U));

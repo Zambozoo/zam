@@ -315,9 +315,9 @@ public abstract Type {
 
         // Instantiate answers what the parameter is bound to
         public fun Type*(HashMap[ast.Generic*, Type*]*, Token*) Instantiate = (bindings, at) {
-            var (Type*, bool) bound = bindings.Get(this.param);
-            if(bound.1) {
-                return bound.0;
+            var Type* bound, bool ok = bindings.Get(this.param);
+            if(ok) {
+                return bound;
             }
             return this;
         }

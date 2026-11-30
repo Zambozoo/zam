@@ -69,11 +69,11 @@ public namespace Path {
         if(FS::Separator != "\\" || Paths::Volume(p) != "") {
             return p;
         }
-        var (str, Err*) cwd = FS::Cwd();
-        if(cwd.1 != null) {
+        var str cwd, Err* err = FS::Cwd();
+        if(err != null) {
             return p;
         }
-        return Paths::Volume(FS::ToSlash(cwd.0)) + p;
+        return Paths::Volume(FS::ToSlash(cwd)) + p;
     }
 
     // Child answers the path of the file name in the directory dir

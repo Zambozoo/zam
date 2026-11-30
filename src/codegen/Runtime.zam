@@ -16,9 +16,9 @@ public namespace Runtime {
 
     // Dir answers the runtime's directory: $ZAM_RUNTIME, or else a runtime directory beside std
     public fun str(str) Dir = (std) {
-        var (str, bool) env = System::Env("ZAM_RUNTIME");
-        if(env.1 && env.0 != "") {
-            return FS::ToSlash(env.0);
+        var str env, bool ok = System::Env("ZAM_RUNTIME");
+        if(ok && env != "") {
+            return FS::ToSlash(env);
         }
         return Paths::Join(Paths::Dir(std), "runtime");
     }
@@ -27,15 +27,15 @@ public namespace Runtime {
     public fun (HashMap[str, str]*, Err*)(str) Tables = (dir) {
         var HashMap[str, str]* tables = HashMap::[str, str]New(0U);
         var str src = Paths::Join(dir, "src");
-        var (Arr[str]*, Err*) names = FS::ReadDir(src);
-        if(names.1 != null) {
-            return (null, names.1);
+        var Arr[str]* names, Err* err = FS::ReadDir(src);
+        if(err != null) {
+            return (null, err);
         }
-        for(var uint i = 0U; i < names.0.Len(); i++) {
-            if(!Strs::HasSuffix(names.0.Get(i), ".c")) {
+        for(var uint i = 0U; i < names.Len(); i++) {
+            if(!Strs::HasSuffix(names.Get(i), ".c")) {
                 continue;
             }
-            var (str, Err*) text = FS::ReadFile(Paths::Join(src, names.0.Get(i)));
+            var (str, Err*) text = FS::ReadFile(Paths::Join(src, names.Get(i)));
             if(text.1 != null) {
                 return (null, text.1);
             }
@@ -67,32 +67,35 @@ public namespace Runtime {
         var str marker = "const ZamNativeEntry ";
         var str rest = text;
         for {
-            var (uint, bool) at = Strs::Index(rest, marker);
-            if(!at.1) {
+            var uint at, bool ok = Strs::Index(rest, marker);
+            if(!ok) {
                 return null;
             }
-            rest = Strs::Slice(rest, at.0 + Strs::ByteLen(marker), Strs::ByteLen(rest));
-            var (uint, bool) open = Strs::Index(rest, "[] = {");
+            rest = Strs::Slice(rest, at + Strs::ByteLen(marker), Strs::ByteLen(rest));
+            var uint open;
+            open, ok = Strs::Index(rest, "[] = {");
             var (uint, bool) close = Strs::Index(rest, "};");
-            if(!open.1 || !close.1 || close.0 < open.0) {
+            if(!ok || !close.1 || close.0 < open) {
                 continue;
             }
-            var str table = Strs::Slice(rest, 0U, open.0);
+            var str table = Strs::Slice(rest, 0U, open);
             if(!Strs::HasPrefix(table, "zam") || !Strs::HasSuffix(table, "NativeTable") || !Runtime::symbol(table)) {
                 continue;
             }
-            var str body = Strs::Slice(rest, open.0, close.0);
+            var str body = Strs::Slice(rest, open, close.0);
             for {
-                var (uint, bool) name = Strs::Index(body, "{\"STD_");
-                if(!name.1) {
+                var uint name;
+                name, ok = Strs::Index(body, "{\"STD_");
+                if(!ok) {
                     break;
                 }
-                body = Strs::Slice(body, name.0 + 2U, Strs::ByteLen(body));
-                var (uint, bool) end = Strs::Index(body, "\"");
-                var str entry = Strs::Slice(body, 0U, end.0);
-                var (str, bool) other = tables.Get(entry);
-                if(other.1) {
-                    return StrErr::New("native " + entry + " is answered by both " + other.0 + " and " + table);
+                body = Strs::Slice(body, name + 2U, Strs::ByteLen(body));
+                var uint end, bool _ = Strs::Index(body, "\"");
+                var str entry = Strs::Slice(body, 0U, end);
+                var str other;
+                other, ok = tables.Get(entry);
+                if(ok) {
+                    return StrErr::New("native " + entry + " is answered by both " + other + " and " + table);
                 }
                 tables.Put(entry, table);
             }

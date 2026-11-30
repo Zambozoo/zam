@@ -131,9 +131,9 @@ public class MemberCycle {
                 this.members(d, inner);
             }
             case (Type.Kind::Param) {
-                var (Type*, bool) bound = bindings.Get(t{Type.Param*}.param);
-                if(bound.1) {
-                    this.follow(bound.0, this.none);
+                var Type* bound, bool ok = bindings.Get(t{Type.Param*}.param);
+                if(ok) {
+                    this.follow(bound, this.none);
                 }
             }
             case (Type.Kind::Array)
@@ -156,13 +156,13 @@ public class MemberCycle {
 
     // record records the member being followed as closing a cycle
     fun void() record = () {
-        var ((ast.Decl*, ArrList[str]*), bool) entry = this.cyclic.Get(this.ownerKey);
-        if(!entry.1) {
-            entry.0 = (this.owner, ArrList::[str]New(0U));
-            this.cyclic.Put(this.ownerKey, entry.0);
+        var (ast.Decl*, ArrList[str]*) entry, bool ok = this.cyclic.Get(this.ownerKey);
+        if(!ok) {
+            entry = (this.owner, ArrList::[str]New(0U));
+            this.cyclic.Put(this.ownerKey, entry);
             this.owners.AddLast(this.ownerKey);
         }
-        entry.0.1.AddLast(this.field);
+        entry.1.AddLast(this.field);
     }
 
     // key answers what tells d apart from every other declaration and instantiation

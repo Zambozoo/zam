@@ -115,11 +115,11 @@ public class PerfectHash {
         for(var uint i = 0U; i < count; i++) {
             var ArrList[uint]* bucket = buckets.Get(i);
             var uint width = bucket.Len() * bucket.Len();
-            var (uint, bool) resolved = PerfectHash::resolve(entries, bucket, h.slots, offset, width);
-            if(!resolved.1) {
+            var uint resolved, bool ok = PerfectHash::resolve(entries, bucket, h.slots, offset, width);
+            if(!ok) {
                 return null;
             }
-            h.buckets.AddLast(offset << 32U | resolved.0);
+            h.buckets.AddLast(offset << 32U | resolved);
             offset = offset + width;
         }
         h.buckets.AddLast(offset << 32U);

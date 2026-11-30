@@ -162,10 +162,10 @@ public class FlagSet {
         var str name = body;
         var str value = "";
         var bool hasValue = false;
-        var (uint, bool) eq = Strs::Index(body, "=");
-        if(eq.1) {
-            name = Strs::Slice(body, 0U, eq.0);
-            value = Strs::Slice(body, eq.0 + 1U, Strs::ByteLen(body));
+        var uint eq, bool ok = Strs::Index(body, "=");
+        if(ok) {
+            name = Strs::Slice(body, 0U, eq);
+            value = Strs::Slice(body, eq + 1U, Strs::ByteLen(body));
             hasValue = true;
         }
         var Flag* f = this.lookup(name);

@@ -44,32 +44,34 @@ public namespace Tests {
 
     // Prepare finds the tests of the test files at paths in program and parses their runner
     public fun (Tests.Prepared*, ArrList[Err*]*)(Command*, ProjectParser.Program*, ArrList[str]*, SourceProvider*, ProjectParser.PackageProvider*) Prepare = (cmd, program, paths, sources, packages) {
-        var (Regex*, Err*) pattern = Regex::Compile(cmd.runPattern);
-        if(pattern.1 != null) {
-            return (null, ArrList::[Err*]New(1U, pattern.1));
+        var Regex* pattern, Err* err = Regex::Compile(cmd.runPattern);
+        if(err != null) {
+            return (null, ArrList::[Err*]New(1U, err));
         }
-        var (ArrList[TestFiles.File*]*, Err*) files = TestFiles::Discover(program, paths, pattern.0);
-        if(files.1 != null) {
-            return (null, ArrList::[Err*]New(1U, files.1));
-        } else if(files.0.Len() == 0U) {
+        var ArrList[TestFiles.File*]* files;
+        files, err = TestFiles::Discover(program, paths, pattern);
+        if(err != null) {
+            return (null, ArrList::[Err*]New(1U, err));
+        } else if(files.Len() == 0U) {
             return (null, ArrList::[Err*]New(1U, Errs::NoTests));
         }
-        var str runner = Runner::PathFor(files.0.Get(0U).path);
+        var str runner = Runner::PathFor(files.Get(0U).path);
         if(FS::Exists(runner)) {
             return (null, ArrList::[Err*]New(1U, Errs::RunnerExists(runner)));
         }
-        var (str, Err*) source = Runner::Source(files.0);
-        if(source.1 != null) {
-            return (null, ArrList::[Err*]New(1U, source.1));
+        var str source;
+        source, err = Runner::Source(files);
+        if(err != null) {
+            return (null, ArrList::[Err*]New(1U, err));
         }
-        var ProjectParser* parser = ProjectParser::New(Runner.Sources::New(sources, runner, source.0), packages, cmd.maxThreads{uint}, cmd.noProject, cmd.writeProject);
+        var ProjectParser* parser = ProjectParser::New(Runner.Sources::New(sources, runner, source), packages, cmd.maxThreads{uint}, cmd.noProject, cmd.writeProject);
         var (ProjectParser.Program*, ArrList[Err*]*) parsed = parser.Parse(runner, Arr::[str]New(0U));
         if(parsed.1.Len() > 0U) {
             return (null, parsed.1);
         }
         var Tests.Prepared* p = new(Tests.Prepared);
         p.program = parsed.0;
-        p.files = files.0;
+        p.files = files;
         return (p, null);
     }
 
@@ -82,23 +84,25 @@ public namespace Tests {
 
     // Link compiles the runner m models as cmd configures it and links it into a directory of its own
     public fun (Tests.Linked*, Err*)(Model*, Command*, str, str) Link = (m, cmd, cache, runtime) {
-        var (Codegen.Compiled*, Err*) compiled = Codegen::Object(m, cmd, cache, runtime);
-        if(compiled.1 != null) {
-            return (null, compiled.1);
+        var Codegen.Compiled* compiled, Err* err = Codegen::Object(m, cmd, cache, runtime);
+        if(err != null) {
+            return (null, err);
         }
-        var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-test-");
-        if(dir.1 != null) {
-            return (null, StrErr::New("cannot create test directory: " + dir.1.Err()));
+        var str dir;
+        dir, err = FS::MakeTempDir(FS::TempDir(), "zam-test-");
+        if(err != null) {
+            return (null, StrErr::New("cannot create test directory: " + err.Err()));
         }
-        var (str, Err*) binary = Build::Link(compiled.0, cmd, io.Paths::Join(dir.0, "test"), m.Source(m.Program().main).project, cache, runtime, false);
-        if(binary.1 != null) {
-            FS::RemoveAll(dir.0);
-            return (null, binary.1);
+        var str binary;
+        binary, err = Build::Link(compiled, cmd, io.Paths::Join(dir, "test"), m.Source(m.Program().main).project, cache, runtime, false);
+        if(err != null) {
+            FS::RemoveAll(dir);
+            return (null, err);
         }
         var Tests.Linked* l = new(Tests.Linked);
-        l.dir = dir.0;
-        l.binary = binary.0;
-        l.covered = compiled.0.covered;
+        l.dir = dir;
+        l.binary = binary;
+        l.covered = compiled.covered;
         return (l, null);
     }
 
@@ -119,9 +123,9 @@ public namespace Tests {
     // Run runs the linked runner once for each of files and reports whether every test passed
     public fun (bool, Err*)(Command*, ArrList[TestFiles.File*]*, Tests.Linked*) Run = (cmd, files, linked) {
         var str cwd = "";
-        var (str, Err*) wd = FS::Cwd();
-        if(wd.1 == null) {
-            cwd = FS::ToSlash(wd.0);
+        var str wd, Err* err = FS::Cwd();
+        if(err == null) {
+            cwd = FS::ToSlash(wd);
         }
         var ArrList[thread[Tests.Result*]]* running = ArrList::[thread[Tests.Result*]]New(0U);
         var uint window = cmd.parallel{uint};
@@ -178,11 +182,11 @@ public namespace Tests {
             if(!FS::Exists(runs.Get(i))) {
                 continue;
             }
-            var (str, Err*) counters = FS::ReadFile(runs.Get(i));
-            if(counters.1 != null) {
-                return StrErr::New("cannot read coverage: " + counters.1.Err());
+            var str counters, Err* err = FS::ReadFile(runs.Get(i));
+            if(err != null) {
+                return StrErr::New("cannot read coverage: " + err.Err());
             }
-            var (byte*, uint) bytes = Strs::ToBytes(counters.0);
+            var (byte*, uint) bytes = Strs::ToBytes(counters);
             if(bytes.1 != statements.Len()) {
                 return StrErr::New("coverage of " + bytes.1{str} + " statements recorded for " + statements.Len(){str});
             }
@@ -242,26 +246,27 @@ public namespace Tests {
         if(cover != "") {
             env = Arr::[str]New(1U, Tests::CoverageVariable + "=" + FS::FromSlash(cover));
         }
-        var (Process.Child*, Err*) child = Process::Start("", argv.Arr(), env, Process.Stdio::Combine, Arr::[System.Signal]New(0U));
-        if(child.1 != null) {
+        var Process.Child* child, Err* err = Process::Start("", argv.Arr(), env, Process.Stdio::Combine, Arr::[System.Signal]New(0U));
+        if(err != null) {
             r.duration = Time::Since(start);
-            r.err = StrErr::New("cannot run tests: " + child.1.Err());
+            r.err = StrErr::New("cannot run tests: " + err.Err());
             return r;
         }
-        var (str, Err*) output = child.0.Out().ReadAll();
-        child.0.Out().Close();
-        var (int, Err*) code = child.0.Wait();
+        var str output;
+        output, err = child.Out().ReadAll();
+        child.Out().Close();
+        var (int, Err*) code = child.Wait();
         r.duration = Time::Since(start);
-        if(output.1 != null || code.1 != null) {
-            r.err = StrErr::New("cannot run tests: " + (output.1 != null ? output.1 : code.1).Err());
+        if(err != null || code.1 != null) {
+            r.err = StrErr::New("cannot run tests: " + (err ?? code.1).Err());
             return r;
         }
-        r.output = output.0;
+        r.output = output;
         r.status = code.0;
-        var (System.Signal, bool) ended = child.0.EndedBy();
-        if(ended.1) {
+        var System.Signal ended, bool ok = child.EndedBy();
+        if(ok) {
             r.status = -1;
-            r.ending = "signal " + ended.0.Str();
+            r.ending = "signal " + ended.Str();
         }
         if(System::OS() == "windows") {
             var (int, str) status = Tests::WindowsStatus(r.status);

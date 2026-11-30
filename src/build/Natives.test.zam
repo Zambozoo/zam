@@ -18,33 +18,35 @@ public namespace NativesTest {
     public fun void(uint, str...) Compiles = (argC, argV) {
         var str dir = FS::MakeTempDir(FS::TempDir(), "natives-").0;
         Assert::True(FS::WriteFile(Paths::Join(dir, "add.c"), "#include <zam/native.h>\n\nint64_t zam_add(int64_t a, int64_t b) {\n    return a + b;\n}\n") == null, dir);
-        var (Project*, Err*) project = Project::Parse(Paths::Join(dir, "zam.yml"), "name: native\nversion: 0.0.0\nnative:\n  links: [-lm]\n  files: [add.c]\n");
-        if(!Assert::True(project.1 == null, project.1 == null ? "" : project.1.Err())) {
+        var Project* project, Err* err = Project::Parse(Paths::Join(dir, "zam.yml"), "name: native\nversion: 0.0.0\nnative:\n  links: [-lm]\n  files: [add.c]\n");
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
-        var (Target, Err*) host = Zig::Host(dir);
-        var (str, Err*) pack = Pack::Dir(host.0, dir);
-        if(!Assert::True(host.1 == null && pack.1 == null, "no host pack")) {
+        var Target host;
+        host, err = Zig::Host(dir);
+        var (str, Err*) pack = Pack::Dir(host, dir);
+        if(!Assert::True(err == null && pack.1 == null, "no host pack")) {
             return;
         }
-        var (ArrList[str]*, Err*) objects = Natives::Compile(project.0, dir, host.0, pack.0, Runtime::Dir(System::Env("ZAM_STD").0), dir);
-        if(Assert::True(objects.1 == null, objects.1 == null ? "" : objects.1.Err()) && Assert::True(objects.0.Len() == 1U, "one native compiles to no object")) {
-            Assert::True(FS::Exists(objects.0.Get(0U)), objects.0.Get(0U));
+        var ArrList[str]* objects;
+        objects, err = Natives::Compile(project, dir, host, pack.0, Runtime::Dir(System::Env("ZAM_STD").0), dir);
+        if(Assert::True(err == null, err == null ? "" : err.Err()) && Assert::True(objects.Len() == 1U, "one native compiles to no object")) {
+            Assert::True(FS::Exists(objects.Get(0U)), objects.Get(0U));
         }
-        Assert::True(Natives::Links(project.0).Len() == 1U && Natives::Links(project.0).Get(0U) == "-lm", "the native links are not passed on");
+        Assert::True(Natives::Links(project).Len() == 1U && Natives::Links(project).Get(0U) == "-lm", "the native links are not passed on");
         FS::RemoveAll(dir);
     }
 
     public fun void(uint, str...) Missing = (argC, argV) {
-        var (Project*, Err*) project = Project::Parse("/nowhere/zam.yml", "name: native\nversion: 0.0.0\nnative:\n  files: [gone.c]\n");
-        var (ArrList[str]*, Err*) objects = Natives::Compile(project.0, FS::TempDir(), Target::Parse("aarch64-macos").0, "", "", FS::TempDir());
-        if(Assert::True(objects.1 != null, "a missing native compiles")) {
-            Assert::[str]Equal("native source \"gone.c\" not found at /nowhere/gone.c", objects.1.Err());
+        var Project* project, Err* _ = Project::Parse("/nowhere/zam.yml", "name: native\nversion: 0.0.0\nnative:\n  files: [gone.c]\n");
+        var ArrList[str]* _, Err* err = Natives::Compile(project, FS::TempDir(), Target::Parse("aarch64-macos").0, "", "", FS::TempDir());
+        if(Assert::True(err != null, "a missing native compiles")) {
+            Assert::[str]Equal("native source \"gone.c\" not found at /nowhere/gone.c", err.Err());
         }
     }
 
     public fun void(uint, str...) None = (argC, argV) {
-        var (ArrList[str]*, Err*) objects = Natives::Compile(null, FS::TempDir(), Target::Parse("aarch64-macos").0, "", "", FS::TempDir());
-        Assert::True(objects.1 == null && objects.0.Len() == 0U, "a project without natives compiles something");
+        var ArrList[str]* objects, Err* err = Natives::Compile(null, FS::TempDir(), Target::Parse("aarch64-macos").0, "", "", FS::TempDir());
+        Assert::True(err == null && objects.Len() == 0U, "a project without natives compiles something");
     }
 }

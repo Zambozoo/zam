@@ -29,9 +29,9 @@ public namespace LexerTest {
 
     // lexes checks that source lexes whole to want.
     private fun void(str, str) lexes = (source, want) {
-        var (str, Err*) got = LexerTest::tokens(source);
-        Assert::True(got.1 == null, source + " fails to lex");
-        Assert::[str]Equal(want, got.0);
+        var str got, Err* err = LexerTest::tokens(source);
+        Assert::True(err == null, source + " fails to lex");
+        Assert::[str]Equal(want, got);
     }
 
     // fails checks that source lexes to want, then fails with err.

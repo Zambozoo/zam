@@ -23,22 +23,23 @@ public namespace FileParser {
 
     // Parse reads a file
     public fun (File*, Err*)(Parser*) Parse = (p) {
-        var (Token*, Err*) start = p.Peek();
-        if(start.1 != null) {
-            return (null, start.1);
+        var Token* start, Err* err = p.Peek();
+        if(err != null) {
+            return (null, err);
         }
 
         var ArrList[Import*]* imports = ArrList::[Import*]New(0U);
         var bool whole = true;
         for {
-            var (Token*, Err*) importing = p.Match(TokenKind::Import);
-            if(importing.1 != null) {
-                return (null, importing.1);
-            } else if(importing.0 == null) {
+            var Token* importing;
+            importing, err = p.Match(TokenKind::Import);
+            if(err != null) {
+                return (null, err);
+            } else if(importing == null) {
                 break;
             }
             var Parser.Recovery* r = p.Checkpoint();
-            var (ArrList[Import*]*, bool, Err*) read = ImportParser::Parse(p, importing.0);
+            var (ArrList[Import*]*, bool, Err*) read = ImportParser::Parse(p, importing);
             if(read.0 != null) {
                 for(var uint i = 0U; i < read.0.Len(); i++) {
                     imports.AddLast(read.0.Get(i));
@@ -54,27 +55,31 @@ public namespace FileParser {
             }
         }
 
-        var File* f = File::New(start.0, imports, !whole, null);
-        var (Modifier.Set, Err*) modifiers = FieldParser::Modifiers(p);
-        if(modifiers.1 != null) {
-            return FileParser::partial(p, f, modifiers.1);
-        } else if((modifiers.0 | Modifier::Public.Bit()) != Modifier::Public.Bit()) {
+        var File* f = File::New(start, imports, !whole, null);
+        var Modifier.Set modifiers;
+        modifiers, err = FieldParser::Modifiers(p);
+        if(err != null) {
+            return FileParser::partial(p, f, err);
+        } else if((modifiers | Modifier::Public.Bit()) != Modifier::Public.Bit()) {
             return FileParser::partial(p, f, Errs::NotPublic);
         }
-        var (Token*, Err*) keyword = p.ConsumeAny(DeclParser::declKinds());
-        if(keyword.1 != null) {
-            return FileParser::partial(p, f, keyword.1);
+        var Token* keyword;
+        keyword, err = p.ConsumeAny(DeclParser::declKinds());
+        if(err != null) {
+            return FileParser::partial(p, f, err);
         }
-        var (Decl*, Err*) d = DeclParser::Declaration(p, keyword.0, modifiers.0);
-        f.decl = d.0;
-        if(d.1 != null) {
-            return FileParser::partial(p, f, d.1);
+        var Decl* d;
+        d, err = DeclParser::Declaration(p, keyword, modifiers);
+        f.decl = d;
+        if(err != null) {
+            return FileParser::partial(p, f, err);
         }
 
-        var (Token*, Err*) end = p.Peek();
-        if(end.1 != null) {
-            return FileParser::partial(p, f, end.1);
-        } else if(end.0.kind != TokenKind::EOF) {
+        var Token* end;
+        end, err = p.Peek();
+        if(err != null) {
+            return FileParser::partial(p, f, err);
+        } else if(end.kind != TokenKind::EOF) {
             p.Report(p.Unexpected(TreeSet::[TokenKind]New(1U, TokenKind::EOF)));
         }
         return FileParser::partial(p, f, null);

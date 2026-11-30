@@ -12,20 +12,20 @@ public namespace ExprParserTest {
     // parses checks that source reads whole as the expression want.
     private fun void(str, str) parses = (source, want) {
         var Parser* p = Parser::New(source);
-        var (Expr*, Err*) e = ExprParser::Parse(p);
-        if(!Assert::True(e.1 == null, source + " fails to parse")) {
-            Assert::Fatal(e.1.Err());
+        var Expr* e, Err* err = ExprParser::Parse(p);
+        if(!Assert::True(err == null, source + " fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal(want, e.0.Str());
+        Assert::[str]Equal(want, e.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
     }
 
     // fails checks that source fails to read as an expression with an error
     // containing want.
     private fun void(str, str) fails = (source, want) {
-        var (Expr*, Err*) e = ExprParser::Parse(Parser::New(source));
-        if(Assert::True(e.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(e.1.Err(), want), e.1.Err() + " does not contain " + want);
+        var Expr* _, Err* err = ExprParser::Parse(Parser::New(source));
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

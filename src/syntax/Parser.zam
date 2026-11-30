@@ -171,24 +171,24 @@ public class Parser {
         if(this.current != null) {
             return null;
         }
-        var (Token*, Err*) next = this.lexer.Next();
-        if(next.1 != null) {
+        var Token* next, Err* err = this.lexer.Next();
+        if(err != null) {
             this.lexFailed = true;
-            return next.1;
+            return err;
         }
-        this.current = next.0;
+        this.current = next;
         return null;
     }
 
     // advance reads past the next token, answering it
     fun (Token*, Err*)() advance = () {
         var Token* old = this.current;
-        var (Token*, Err*) next = this.lexer.Next();
-        if(next.1 != null) {
+        var Token* next, Err* err = this.lexer.Next();
+        if(err != null) {
             this.lexFailed = true;
-            return (null, next.1);
+            return (null, err);
         }
-        this.current = next.0;
+        this.current = next;
         return (old, null);
     }
 
@@ -219,11 +219,12 @@ public class Parser {
                         return err;
                     }
                     depth++;
-                    var (Token*, Err*) next = this.Peek();
-                    if(next.1 != null) {
-                        return next.1;
+                    var Token* next;
+                    next, err = this.Peek();
+                    if(err != null) {
+                        return err;
                     }
-                    block = next.0.kind == TokenKind::RightBrace;
+                    block = next.kind == TokenKind::RightBrace;
                     continue;
                 }
                 block = true;

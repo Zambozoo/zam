@@ -200,8 +200,8 @@ public class Static {
             this.visitMethod(f{ast.Field.Method*}, t);
         } else if(f{ast.Field.Member*}.init != null) {
             var ast.Expr* init = f{ast.Field.Member*}.init;
-            var (Type*, bool) checked = this.statements.Expression(init, this.scopes());
-            if(checked.1 && checked.0 != null && t != null && !this.statements.expressions.Packs(init, checked.0, Expressions::InitTarget(t))) {
+            var Type* checked, bool ok = this.statements.Expression(init, this.scopes());
+            if(ok && checked != null && t != null && !this.statements.expressions.Packs(init, checked, Expressions::InitTarget(t))) {
                 this.fail(init.start, "field " + this.decl.name.value{str} + "." + f.name.value{str} + " expression is not a subtype of " + t.Text());
             }
         }
@@ -218,8 +218,8 @@ public class Static {
         }
         if(f.value != null) {
             var Type* primitive = this.model.TypeOf(d.primitive);
-            var (Type*, bool) checked = this.statements.Expression(f.value, scopes);
-            if(checked.1 && checked.0 != null && primitive != null && !this.subtyping.Is(checked.0, Expressions::InitTarget(primitive))) {
+            var Type* checked, bool ok = this.statements.Expression(f.value, scopes);
+            if(ok && checked != null && primitive != null && !this.subtyping.Is(checked, Expressions::InitTarget(primitive))) {
                 this.fail(f.start, "enum value " + name + "::" + f.name.value{str} + " is not a subtype of " + primitive.Text());
             }
             return;
@@ -244,10 +244,10 @@ public class Static {
             return;
         }
         for(var uint i = 0U; i < n; i++) {
-            var (Type*, bool) checked = this.statements.Expression(f.arguments.Get(i), scopes);
-            if(!checked.1) {
+            var Type* checked, bool ok = this.statements.Expression(f.arguments.Get(i), scopes);
+            if(!ok) {
                 return;
-            } else if(checked.0 != null && !this.subtyping.Is(checked.0, Expressions::InitTarget(parameters.Get(i)))) {
+            } else if(checked != null && !this.subtyping.Is(checked, Expressions::InitTarget(parameters.Get(i)))) {
                 this.fail(f.start, "init method " + name + "." + init + " parameter is not a subtype of " + parameters.Get(i).Text());
             }
         }

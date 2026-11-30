@@ -12,7 +12,7 @@ public namespace UrisTest {
         }
         Assert::[str]Equal("file:///a/b%20c%23.zam", Uris::URI("/a/b c#.zam"));
         Assert::[str]Equal("file:///C:/a/b.zam", Uris::URI("C:/a/b.zam"));
-        var (str, Err*) web = Uris::Path("https://x/a.zam");
-        Assert::[str]Equal("unsupported document URI \"https://x/a.zam\": only file URIs are checked", web.1.Err());
+        var str _, Err* err = Uris::Path("https://x/a.zam");
+        Assert::[str]Equal("unsupported document URI \"https://x/a.zam\": only file URIs are checked", err.Err());
     }
 }

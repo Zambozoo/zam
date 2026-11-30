@@ -138,10 +138,10 @@ public class Alias <: ast.Walker* {
 
     // expandAlias expands the type alias names
     fun bool(ast.Decl.Alias*) expandAlias = (target) {
-        var (State, bool) state = this.states.Get(target);
-        if(state.1 && state.0 == State::Expanded) {
+        var State state, bool ok = this.states.Get(target);
+        if(ok && state == State::Expanded) {
             return true;
-        } else if(state.1 && state.0 == State::Expanding) {
+        } else if(ok && state == State::Expanding) {
             var str names = "";
             var bool found = false;
             for(var uint i = 0U; i < this.stack.Len(); i++) {
@@ -190,18 +190,18 @@ public class Alias <: ast.Walker* {
                 }
             }
             case (ast.Type.Kind::Tuple) {
-                var (ArrList[Type*]*, bool) types = this.expandAll(t{ast.Type.Tuple*}.types, in);
-                if(types.0 != null && types.1) {
-                    return this.rebound(t, Type.Tuple::New(current.at, types.0));
+                var ArrList[Type*]* types, bool ok = this.expandAll(t{ast.Type.Tuple*}.types, in);
+                if(types != null && ok) {
+                    return this.rebound(t, Type.Tuple::New(current.at, types));
                 }
             }
             case (ast.Type.Kind::Function) {
                 var ast.Type.Function* f = t{ast.Type.Function*};
                 var Type* before = this.model.TypeOf(f.returns);
                 var Type* returns = this.expand(f.returns, in);
-                var (ArrList[Type*]*, bool) parameters = this.expandAll(f.parameters, in);
-                if(returns != null && parameters.0 != null && (returns != before || parameters.1)) {
-                    return this.rebound(t, Type.Function::New(current.at, returns, parameters.0));
+                var ArrList[Type*]* parameters, bool ok = this.expandAll(f.parameters, in);
+                if(returns != null && parameters != null && (returns != before || ok)) {
+                    return this.rebound(t, Type.Function::New(current.at, returns, parameters));
                 }
             }
             case (ast.Type.Kind::Reference) {
@@ -211,13 +211,13 @@ public class Alias <: ast.Walker* {
             }
             case (ast.Type.Kind::Generic) {
                 var ast.Type.Generic* g = t{ast.Type.Generic*};
-                var (ArrList[Type*]*, bool) arguments = this.expandAll(g.arguments, in);
-                if(arguments.0 == null) {
+                var ArrList[Type*]* arguments, bool ok = this.expandAll(g.arguments, in);
+                if(arguments == null) {
                     return current;
                 } else if(g.inner != null && g.inner.kind == ast.Type.Kind::Reference && Alias::aliasOf(this.model.TypeOf(g.inner)) != null) {
-                    return this.use(g.inner{ast.Type.Reference*}, arguments.0, t, in);
-                } else if(arguments.1) {
-                    return this.rebound(t, Type.Generic::New(current.at, current{Type.Generic*}.inner, arguments.0));
+                    return this.use(g.inner{ast.Type.Reference*}, arguments, t, in);
+                } else if(ok) {
+                    return this.rebound(t, Type.Generic::New(current.at, current{Type.Generic*}.inner, arguments));
                 }
             }
         }

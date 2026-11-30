@@ -16,52 +16,59 @@ import {
 public namespace RuntimeArchiveTest {
     public fun void(uint, str...) Builds = (argC, argV) {
         var str cache = FS::MakeTempDir(FS::TempDir(), "runtime-").0;
-        var (Target, Err*) host = Zig::Host(cache);
-        if(!Assert::True(host.1 == null, "zig reports no host")) {
+        var Target host, Err* err = Zig::Host(cache);
+        if(!Assert::True(err == null, "zig reports no host")) {
             return;
         }
-        var (str, Err*) pack = Pack::Dir(host.0, cache);
-        if(!Assert::True(pack.1 == null, pack.1 == null ? "" : pack.1.Err())) {
+        var str pack;
+        pack, err = Pack::Dir(host, cache);
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
         var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
-        var (str, Err*) archive = RuntimeArchive::Build(cache, host.0, pack.0, runtime);
-        if(!Assert::True(archive.1 == null, archive.1 == null ? "" : archive.1.Err())) {
+        var str archive;
+        archive, err = RuntimeArchive::Build(cache, host, pack, runtime);
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
-        Assert::True(Strs::HasPrefix(archive.0, cache) && Strs::HasSuffix(archive.0, "/" + RuntimeArchive::Name), archive.0);
-        var (str, Err*) bytes = FS::ReadFile(archive.0);
-        Assert::True(bytes.1 == null && Strs::HasPrefix(bytes.0, "!<arch>\n"), "the archive opens with no ar magic");
+        Assert::True(Strs::HasPrefix(archive, cache) && Strs::HasSuffix(archive, "/" + RuntimeArchive::Name), archive);
+        var str bytes;
+        bytes, err = FS::ReadFile(archive);
+        Assert::True(err == null && Strs::HasPrefix(bytes, "!<arch>\n"), "the archive opens with no ar magic");
 
-        var (str, Err*) again = RuntimeArchive::Build(cache, host.0, pack.0, runtime);
-        Assert::True(again.1 == null && again.0 == archive.0, again.0);
+        var str again;
+        again, err = RuntimeArchive::Build(cache, host, pack, runtime);
+        Assert::True(err == null && again == archive, again);
         FS::RemoveAll(cache);
     }
 
     public fun void(uint, str...) Bitcode = (argC, argV) {
         var str cache = FS::MakeTempDir(FS::TempDir(), "runtime-").0;
         defer FS::RemoveAll(cache);
-        var (Target, Err*) host = Zig::Host(cache);
-        if(!Assert::True(host.1 == null, "zig reports no host")) {
+        var Target host, Err* err = Zig::Host(cache);
+        if(!Assert::True(err == null, "zig reports no host")) {
             return;
         }
-        var (str, Err*) pack = Pack::Dir(host.0, cache);
-        if(!Assert::True(pack.1 == null, pack.1 == null ? "" : pack.1.Err())) {
+        var str pack;
+        pack, err = Pack::Dir(host, cache);
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
         var str runtime = Runtime::Dir(System::Env("ZAM_STD").0);
-        var (ArrList[str]*, Err*) bitcode = RuntimeArchive::Bitcode(cache, host.0, pack.0, runtime);
-        if(!Assert::True(bitcode.1 == null, bitcode.1 == null ? "" : bitcode.1.Err())) {
+        var ArrList[str]* bitcode;
+        bitcode, err = RuntimeArchive::Bitcode(cache, host, pack, runtime);
+        if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
-        Assert::True(bitcode.0.Len() > 0U, "the runtime compiles to no bitcode");
-        for(var uint i = 0U; i < bitcode.0.Len(); i++) {
-            var str path = bitcode.0.Get(i);
+        Assert::True(bitcode.Len() > 0U, "the runtime compiles to no bitcode");
+        for(var uint i = 0U; i < bitcode.Len(); i++) {
+            var str path = bitcode.Get(i);
             Assert::True(Strs::HasPrefix(path, cache) && Strs::HasSuffix(path, ".bc") && FS::Exists(path), path);
             Assert::False(Strs::HasSuffix(path, "/stdtables.bc"), "the bitcode holds the native tables a program replaces");
         }
 
-        var (ArrList[str]*, Err*) again = RuntimeArchive::Bitcode(cache, host.0, pack.0, runtime);
-        Assert::True(again.1 == null && again.0.Len() == bitcode.0.Len() && again.0.Get(0U) == bitcode.0.Get(0U), "the bitcode is compiled again");
+        var ArrList[str]* again;
+        again, err = RuntimeArchive::Bitcode(cache, host, pack, runtime);
+        Assert::True(err == null && again.Len() == bitcode.Len() && again.Get(0U) == bitcode.Get(0U), "the bitcode is compiled again");
     }
 }

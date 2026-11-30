@@ -29,8 +29,8 @@ public namespace RunnerTest {
         var ArrList[TestFiles.File*]* files = ArrList::[TestFiles.File*]New(2U,
             RunnerTest::file("/p/A.test.zam", "ATest", 2U, "First", "Second"),
             RunnerTest::file("/p/b/B.test.zam", "BTest", 1U, "Only"));
-        var (str, Err*) source = Runner::Source(files);
-        Assert::True(source.1 == null, "the runner has no source");
+        var str source, Err* err = Runner::Source(files);
+        Assert::True(err == null, "the runner has no source");
         Assert::[str]Equal("import std(\"test/Test.zam\");\n" +
             "import t0 = \"/p/A.test.zam\";\n" +
             "import t1 = \"/p/b/B.test.zam\";\n" +
@@ -56,10 +56,10 @@ public namespace RunnerTest {
             "        }\n" +
             "        Test::Finish();\n" +
             "    }\n" +
-            "}\n", source.0);
+            "}\n", source);
 
-        var (str, Err*) quoted = Runner::Source(ArrList::[TestFiles.File*]New(1U, RunnerTest::file("/p/\"/A.test.zam", "ATest", 1U, "Only")));
-        Assert::[str]Equal(Path::Display("/p/\"/A.test.zam") + " cannot be imported by the test runner", quoted.1.Err());
+        _, err = Runner::Source(ArrList::[TestFiles.File*]New(1U, RunnerTest::file("/p/\"/A.test.zam", "ATest", 1U, "Only")));
+        Assert::[str]Equal(Path::Display("/p/\"/A.test.zam") + " cannot be imported by the test runner", err.Err());
     }
 
     public fun void(uint, str...) Sources = (argC, argV) {

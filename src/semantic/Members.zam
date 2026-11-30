@@ -62,9 +62,9 @@ public class Members {
     public static fun Members*(Model*) New = (m) {
         var Members* s = new(Members);
         s.model = m;
-        var (Source*, bool) obj = m.Program().sources.Get(ProjectParser::ObjPath);
-        if(obj.1) {
-            s.obj = obj.0.file.decl;
+        var Source* obj, bool ok = m.Program().sources.Get(ProjectParser::ObjPath);
+        if(ok) {
+            s.obj = obj.file.decl;
         }
         return s;
     }

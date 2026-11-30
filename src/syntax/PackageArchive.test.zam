@@ -41,10 +41,10 @@ public namespace PackageArchiveTest {
         if(!Assert::True(err == null, "the tree does not pack")) {
             Assert::Fatal(err.Err());
         }
-        var (Arr[Archive.Entry*]*, Err*) entries = PackageArchive::Entries(archive);
-        Assert::[uint]Equal(2U, entries.0.Len());
-        Assert::[str]Equal("a.txt", entries.0.Get(0U).name);
-        Assert::[str]Equal("dir/b.zam", entries.0.Get(1U).name);
+        var Arr[Archive.Entry*]* entries, Err* _ = PackageArchive::Entries(archive);
+        Assert::[uint]Equal(2U, entries.Len());
+        Assert::[str]Equal("a.txt", entries.Get(0U).name);
+        Assert::[str]Equal("dir/b.zam", entries.Get(1U).name);
         Assert::[str]Equal("h1:YL8/01d9KbQ/AhPcOnUjtb72xaDbW/Zvdxr2HrQyjTQ=", PackageArchive::Hash(archive).0);
     }
 

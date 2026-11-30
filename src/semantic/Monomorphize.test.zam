@@ -109,8 +109,8 @@ public namespace MonomorphizeTest {
             "        fun Box[T]*(T...) Me = (xs) { return this; }\n" +
             "    }\n");
         var ast.Decl* box = m.Nested(m.Program().main, "Box");
-        var (TypeSet*, bool) open = m.OpenTypes().Get(box);
-        MonomorphizeTest::holds(open.0, "Box", 7U, "Box[T]", "Box[T]*", "T", "T*", "T...", "Box[T]*(T...)", "Base[T]*");
+        var TypeSet* open, bool _ = m.OpenTypes().Get(box);
+        MonomorphizeTest::holds(open, "Box", 7U, "Box[T]", "Box[T]*", "T", "T*", "T...", "Box[T]*(T...)", "Base[T]*");
     }
 
     public fun void(uint, str...) Ground = (argC, argV) {

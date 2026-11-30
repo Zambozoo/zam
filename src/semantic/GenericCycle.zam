@@ -157,15 +157,16 @@ public class GenericCycle <: ast.Walker* {
 
     // add records from, of owner, as given for to
     fun void(ast.Generic*, ast.Field*, ast.Generic*, bool) add = (from, owner, to, expansive) {
-        var (HashMap[ast.Generic*, bool]*, bool) tos = this.edges.Get(from);
-        if(!tos.1) {
-            tos.0 = HashMap::[ast.Generic*, bool]New(0U);
-            this.edges.Put(from, tos.0);
+        var HashMap[ast.Generic*, bool]* tos, bool ok = this.edges.Get(from);
+        if(!ok) {
+            tos = HashMap::[ast.Generic*, bool]New(0U);
+            this.edges.Put(from, tos);
             this.owners.Put(from, owner);
             this.sources.AddLast(from);
         }
-        var (bool, bool) was = tos.0.Get(to);
-        tos.0.Put(to, (was.1 && was.0) || expansive);
+        var bool was;
+        was, ok = tos.Get(to);
+        tos.Put(to, (ok && was) || expansive);
     }
 
     // reachable reports whether target is reached from start along edges
@@ -175,11 +176,11 @@ public class GenericCycle <: ast.Walker* {
         } else if(!visited.Add(start)) {
             return false;
         }
-        var (HashMap[ast.Generic*, bool]*, bool) tos = this.edges.Get(start);
-        if(!tos.1) {
+        var HashMap[ast.Generic*, bool]* tos, bool ok = this.edges.Get(start);
+        if(!ok) {
             return false;
         }
-        var Iter[(ast.Generic*, bool)]* nexts = tos.0.Iter();
+        var Iter[(ast.Generic*, bool)]* nexts = tos.Iter();
         for(var ((ast.Generic*, bool), bool) next = nexts.Next(); next.1; next = nexts.Next()) {
             if(this.reachable(next.0.0, target, visited)) {
                 return true;

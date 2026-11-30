@@ -194,20 +194,20 @@ public class Expressions {
                     this.checker.fail(operand.start, "spread may only appear as the last argument of a call");
                     return null;
                 }
-                var (Type*, bool) inner = this.Check(operand{ast.Expr.Spread*}.inner);
-                if(!inner.1) {
+                var Type* inner, bool ok = this.Check(operand{ast.Expr.Spread*}.inner);
+                if(!ok) {
                     return null;
-                } else if(inner.0 != null) {
-                    this.model.bindExpr(operand, inner.0);
+                } else if(inner != null) {
+                    this.model.bindExpr(operand, inner);
                 }
-                ts.AddLast(inner.0);
+                ts.AddLast(inner);
                 continue;
             }
-            var (Type*, bool) checked = this.Check(operand);
-            if(!checked.1) {
+            var Type* checked, bool ok = this.Check(operand);
+            if(!ok) {
                 return null;
             }
-            ts.AddLast(checked.0);
+            ts.AddLast(checked);
         }
         return ts;
     }
@@ -269,7 +269,7 @@ public class Expressions {
         }
         var ArrList[Type*]* assigned = ArrList::[Type*]New(0U);
         for(var uint i = 0U; i < targets.Len(); i++) {
-            assigned.AddLast(Subtyping::StripConst(targets.Get(i) == null ? elements.Get(i) : targets.Get(i)));
+            assigned.AddLast(Subtyping::StripConst(targets.Get(i) ?? elements.Get(i)));
         }
         return (Type.Tuple::New(e.start, assigned), true);
     }
@@ -781,11 +781,11 @@ public class Expressions {
         }
         var ast.Decl* d = Members::DeclOf(owner);
         var str qualified = d.name.value{str} + "::" + field;
-        var (Model.Binding*, bool) found = this.checker.staticScope(d).Get(field);
-        if(!found.1) {
+        var Model.Binding* found, bool ok = this.checker.staticScope(d).Get(field);
+        if(!ok) {
             return this.fail(e.name, "static field " + qualified + " not found");
         }
-        var Model.Binding* b = found.0;
+        var Model.Binding* b = found;
         if(b.field.kind != ast.Field.Kind::Value && !Access::From(this.model, this.checker.decl, b.field.modifiers, d)) {
             return this.fail(e.name, "static field " + qualified + " is not accessible");
         }
@@ -828,12 +828,12 @@ public class Expressions {
         var Type* tuple = Expressions::selection(t, true);
         if(tuple != null) {
             var ArrList[Type*]* elements = tuple{Type.Tuple*}.types;
-            var (uint, bool) i = Expressions::index(written);
-            if(!i.1 || i.0 >= elements.Len()) {
+            var uint i, bool ok = Expressions::index(written);
+            if(!ok || i >= elements.Len()) {
                 this.checker.fail(tok, "tuple " + tuple.Text() + " has no element " + written);
                 return (null, false);
             }
-            return (elements.Get(i.0), true);
+            return (elements.Get(i), true);
         }
         var Type* target = Expressions::selection(t, false);
         if(target == null) {
@@ -959,8 +959,8 @@ public class Expressions {
             this.checker.fail(e.start, "cannot allocate " + t.Text() + "; use " + bare.Text() + "* instead");
         }
         if(e.count != null) {
-            var (Type*, bool) count = this.Check(e.count);
-            if(count.1 && count.0 != null && !Expressions::isInteger(count.0)) {
+            var Type* count, bool ok = this.Check(e.count);
+            if(ok && count != null && !Expressions::isInteger(count)) {
                 this.checker.fail(e.start, "size expression is not an integer");
             }
         }
@@ -970,8 +970,8 @@ public class Expressions {
             } else if(!Expressions::tailable(t)) {
                 this.checker.fail(e.start, "tail length of " + t.Text() + " is already part of the type");
             } else {
-                var (Type*, bool) tail = this.Check(e.tail);
-                if(tail.1 && tail.0 != null && !Expressions::isInteger(tail.0)) {
+                var Type* tail, bool ok = this.Check(e.tail);
+                if(ok && tail != null && !Expressions::isInteger(tail)) {
                     this.checker.fail(e.start, "tail expression is not an integer");
                 }
             }

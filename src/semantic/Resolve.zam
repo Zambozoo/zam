@@ -35,9 +35,9 @@ public class Resolve <: ast.Walker* {
         r.model = m;
         r.errs = ArrList::[Err*]New(0U);
         r.scopes = ArrList::[ArrList[ast.Import*]*]New(0U);
-        var (Source*, bool) obj = m.Program().sources.Get(ProjectParser::ObjPath);
-        if(obj.1 && obj.0.file.decl != null) {
-            var Type* named = Type.Named::New(null, obj.0.file.decl, "std.Obj", "");
+        var Source* obj, bool ok = m.Program().sources.Get(ProjectParser::ObjPath);
+        if(ok && obj.file.decl != null) {
+            var Type* named = Type.Named::New(null, obj.file.decl, "std.Obj", "");
             r.obj = Type.Wrapped::New(null, ast.Type.Wrap::Pointer, named);
         }
         var Iter[(str, Source*)]* all = m.Program().sources.Iter();

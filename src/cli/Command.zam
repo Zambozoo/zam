@@ -252,10 +252,10 @@ public class Command {
 
     // parse reads args into a FlagSet
     private static fun Err*(FlagSet*, str, Arr[str]*) parse = (fs, name, args) {
-        var (bool, Err*) r = fs.Parse(args);
-        if(r.1 != null) {
-            return UsageErr::New(name, fs.Usages(), r.1);
-        } else if(r.0) {
+        var bool r, Err* err = fs.Parse(args);
+        if(err != null) {
+            return UsageErr::New(name, fs.Usages(), err);
+        } else if(r) {
             return UsageErr::New(name, fs.Usages(), null);
         }
         return null;
@@ -360,9 +360,9 @@ public class Command {
                 testTargets = Arr::[str]New(1U, dot...);
             }
             c.testTargets = testTargets;
-            var (Regex*, Err*) pattern = Regex::Compile(runPattern.strValue);
-            if(pattern.1 != null) {
-                return (null, Errs::InvalidRunPattern(pattern.1));
+            _, err = Regex::Compile(runPattern.strValue);
+            if(err != null) {
+                return (null, Errs::InvalidRunPattern(err));
             }
             if(parallel.intValue < 1) {
                 return (null, Errs::InvalidParallel(parallel.intValue));
@@ -374,18 +374,19 @@ public class Command {
                 return (null, Errs::TooManyArguments(name, rest{str}));
             }
 
-            var (str, Err*) input = Paths::Parse(rest.Get(0U));
-            if(input.1 != null) {
-                return (null, input.1);
+            var str input;
+            input, err = Paths::Parse(rest.Get(0U));
+            if(err != null) {
+                return (null, err);
             }
-            c.inputPath = input.0;
+            c.inputPath = input;
 
             if(verb == Verb::Run) {
                 c.runArgs = sub(rest, 1U, rest.Len());
             } else {
-                var (bool, Err*) exists = files.FileExists(output.strValue);
-                if(exists.1 != null) {
-                    return (null, exists.1);
+                _, err = files.FileExists(output.strValue);
+                if(err != null) {
+                    return (null, err);
                 }
             }
         }
@@ -394,11 +395,12 @@ public class Command {
             c.version = version.strValue;
         }
         if(targetFlag != null && targetFlag.strValue != "") {
-            var (Target, Err*) t = Target::Parse(targetFlag.strValue);
-            if(t.1 != null) {
-                return (null, t.1);
+            var Target t;
+            t, err = Target::Parse(targetFlag.strValue);
+            if(err != null) {
+                return (null, err);
             }
-            c.target = t.0;
+            c.target = t;
             c.hasTarget = true;
         }
 
@@ -407,9 +409,10 @@ public class Command {
             maxThreads = Default::threads;
         }
 
-        var (Optimization, Err*) optimization = Optimization::Parse(optimize.strValue);
-        if(optimization.1 != null) {
-            return (null, optimization.1);
+        var Optimization optimization;
+        optimization, err = Optimization::Parse(optimize.strValue);
+        if(err != null) {
+            return (null, err);
         }
 
         if(gcRatio.fltValue <= 0.0 || gcRatio.fltValue > 1.0) {
@@ -432,10 +435,11 @@ public class Command {
         }
 
         if(verb != Verb::Test) {
-            var (bool, Err*) exists = files.FileExists(c.inputPath);
-            if(exists.1 != null) {
-                return (null, exists.1);
-            } else if(!exists.0) {
+            var bool exists;
+            exists, err = files.FileExists(c.inputPath);
+            if(err != null) {
+                return (null, err);
+            } else if(!exists) {
                 return (null, Errs::InputFileNotFound(c.inputPath));
             }
         }
@@ -455,7 +459,7 @@ public class Command {
         c.gcRemarkGrowth = gcRemarkGrowth.fltValue;
         c.gcPrecleanPasses = gcPrecleanPasses.intValue;
         c.gcReturnAge = gcReturnAge.intValue;
-        c.optimization = optimization.0;
+        c.optimization = optimization;
         if(runPattern != null) {
             c.runPattern = runPattern.strValue;
         }

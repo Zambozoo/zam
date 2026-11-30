@@ -72,13 +72,13 @@ public namespace TestFilesTest {
             return program.1.Get(0U).Err();
         }
         paths.Add(0U, entry);
-        var (ArrList[TestFiles.File*]*, Err*) files = TestFiles::Discover(program.0, paths, Regex::Compile(pattern).0);
-        if(files.1 != null) {
-            return files.1.Err();
+        var ArrList[TestFiles.File*]* files, Err* err = TestFiles::Discover(program.0, paths, Regex::Compile(pattern).0);
+        if(err != null) {
+            return err.Err();
         }
         var str out = "";
-        for(var uint i = 0U; i < files.0.Len(); i++) {
-            var TestFiles.File* f = files.0.Get(i);
+        for(var uint i = 0U; i < files.Len(); i++) {
+            var TestFiles.File* f = files.Get(i);
             for(var uint j = 0U; j < f.tests.Len(); j++) {
                 out = out + " " + f.path + ":" + f.decl + "." + f.tests.Get(j);
             }

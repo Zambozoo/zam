@@ -32,24 +32,24 @@ public class LocalSources {
     }
 
     public fun (str, Err*)(str) Read = (path) {
-        var (File*, Err*) f = File::Open(this.local(path));
-        if(f.1 != null) {
-            return ("", f.1);
+        var File* f, Err* err = File::Open(this.local(path));
+        if(err != null) {
+            return ("", err);
         }
-        var (str, Err*) source = f.0.ReadAll();
-        f.0.Close();
+        var (str, Err*) source = f.ReadAll();
+        f.Close();
         return source;
     }
 
     public fun (Arr[str]*, Err*)(str) ListCodeFiles = (dir) {
         var str local = this.local(dir);
-        var (Arr[str]*, Err*) names = FS::ReadDir(local);
-        if(names.1 != null) {
-            return (null, Errs::Unlistable(dir, names.1));
+        var Arr[str]* names, Err* err = FS::ReadDir(local);
+        if(err != null) {
+            return (null, Errs::Unlistable(dir, err));
         }
         var ArrList[str]* children = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < names.0.Len(); i++) {
-            var str name = names.0.Get(i);
+        for(var uint i = 0U; i < names.Len(); i++) {
+            var str name = names.Get(i);
             if(Strs::HasSuffix(name, Path::Extension) && !FS::IsDir(Paths::Join(local, name))) {
                 children.AddLast(Path::Child(dir, name));
             }

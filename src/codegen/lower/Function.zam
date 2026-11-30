@@ -873,9 +873,9 @@ public class Function {
 
     // blockOf answers the landing block that runs the defer id
     static fun Module.Block*(Module.Function*, uint, HashMap[uint, Module.Block*]*, ArrList[Value*]*, ArrList[Module.Block*]*) blockOf = (fn, id, blocks, ids, targets) {
-        var (Module.Block*, bool) found = blocks.Get(id);
-        if(found.1) {
-            return found.0;
+        var Module.Block* found, bool ok = blocks.Get(id);
+        if(ok) {
+            return found;
         }
         var Module.Block* block = fn.AddBlock();
         blocks.Put(id, block);
@@ -1070,11 +1070,11 @@ public class Function {
         if(this.p.coverage == null || tok == null) {
             return;
         }
-        var (uint, bool) slot = this.p.coverage.Get(tok);
-        if(!slot.1) {
+        var uint slot, bool ok = this.p.coverage.Get(tok);
+        if(!ok) {
             return;
         }
-        var Value* at = this.b.Gep(IrType::Int(8U), this.p.counters.Ref(), ArrList::[Value*]New(1U, Program::Word(slot.0)), true);
+        var Value* at = this.b.Gep(IrType::Int(8U), this.p.counters.Ref(), ArrList::[Value*]New(1U, Program::Word(slot)), true);
         this.b.Store(Value::Uint(IrType::Int(8U), 1U), at, false, 0U);
     }
 

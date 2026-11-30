@@ -76,21 +76,21 @@ public namespace Codegen {
     public fun (Codegen.Compiled*, Err*)(Model*, Command*, str, str) Object = (m, cmd, cache, runtime) {
         var Target target = cmd.target;
         if(!cmd.hasTarget) {
-            var (Target, Err*) host = Zig::Host(cache);
-            if(host.1 != null) {
-                return (null, host.1);
+            var Target host, Err* err = Zig::Host(cache);
+            if(err != null) {
+                return (null, err);
             }
-            target = host.0;
+            target = host;
         }
-        var (HashMap[str, str]*, Err*) tables = Runtime::Tables(runtime);
-        if(tables.1 != null) {
-            return (null, tables.1);
+        var HashMap[str, str]* tables, Err* err = Runtime::Tables(runtime);
+        if(err != null) {
+            return (null, err);
         }
         var TypeIds* ids = TypeIds::New(m);
         var Layout* layout = Layout::New(m);
         var Collect* collected = Collect::Run(m, ids);
         var Arr[str]* natives = collected.Natives().Arr();
-        var Err* invalid = Runtime::Validate(natives, tables.0);
+        var Err* invalid = Runtime::Validate(natives, tables);
         if(invalid != null) {
             return (null, invalid);
         }
@@ -98,28 +98,31 @@ public namespace Codegen {
         if(cmd.coverProfile != "") {
             covered = collected.Statements();
         }
-        var (Module*, ArrList[str]*) lowered = Program::Lower(m, target.triple, ImageWriter::Write(m, cmd, ids), ids, layout, Statics::Lay(m, ids, layout, collected), natives, tables.0, covered);
+        var (Module*, ArrList[str]*) lowered = Program::Lower(m, target.triple, ImageWriter::Write(m, cmd, ids), ids, layout, Statics::Lay(m, ids, layout, collected), natives, tables, covered);
         var ArrList[str]* bitcode = null;
         if(cmd.optimization != Optimization::None) {
-            var (str, Err*) pack = Pack::Dir(target, cache);
-            if(pack.1 != null) {
-                return (null, pack.1);
+            var str pack;
+            pack, err = Pack::Dir(target, cache);
+            if(err != null) {
+                return (null, err);
             }
-            var (ArrList[str]*, Err*) compiled = RuntimeArchive::Bitcode(Paths::Join(cache, "runtime"), target, pack.0, runtime);
-            if(compiled.1 != null) {
-                return (null, compiled.1);
+            var ArrList[str]* compiled;
+            compiled, err = RuntimeArchive::Bitcode(Paths::Join(cache, "runtime"), target, pack, runtime);
+            if(err != null) {
+                return (null, err);
             }
-            bitcode = compiled.0;
+            bitcode = compiled;
         }
-        var (ArrList[byte]*, Err*) object = Zig::Compile(lowered.0, target, cache, cmd.optimization, bitcode);
-        if(object.1 != null) {
-            return (null, object.1);
+        var ArrList[byte]* object;
+        object, err = Zig::Compile(lowered.0, target, cache, cmd.optimization, bitcode);
+        if(err != null) {
+            return (null, err);
         }
         var Codegen.Compiled* c = new(Codegen.Compiled);
-        c.object = object.0;
+        c.object = object;
         c.runtime = bitcode != null;
         c.traps = lowered.1;
-        c.covered = covered == null ? ArrList::[Collect.Statement*]New(0U) : covered;
+        c.covered = covered ?? ArrList::[Collect.Statement*]New(0U);
         return (c, null);
     }
 }

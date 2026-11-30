@@ -48,17 +48,17 @@ public namespace ByteSize {
             digits = Strs::Slice(digits, 0U, len - Strs::ByteLen(suffixByte));
         }
 
-        var (int, Err*) count = Strs::ParseInt(Strs::TrimSpace(digits));
-        if(count.1 != null) {
+        var int count, Err* err = Strs::ParseInt(Strs::TrimSpace(digits));
+        if(err != null) {
             return (0, Errs::InvalidByteSize(s));
         }
-        if(count.0 <= 0) {
+        if(count <= 0) {
             return (0, Errs::InvalidByteSizePositive(s));
         }
-        if(count.0 > Ints::Max / multiplier) {
+        if(count > Ints::Max / multiplier) {
             return (0, Errs::InvalidByteSizeOutOfRange(s));
         }
-        return (count.0 * multiplier, null);
+        return (count * multiplier, null);
     }
 
     public fun str(int) Format = (b) {

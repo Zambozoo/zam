@@ -11,24 +11,24 @@ public namespace FileParserTest {
     // fails checks that source fails to read as a file with an error
     // containing want
     private fun void(str, str) fails = (source, want) {
-        var (File*, Err*) f = FileParser::Parse(Parser::New(source));
-        if(Assert::True(f.1 != null, source + " parses")) {
-            Assert::True(Strs::Contains(f.1.Err(), want), f.1.Err() + " does not contain " + want);
+        var File* _, Err* err = FileParser::Parse(Parser::New(source));
+        if(Assert::True(err != null, source + " parses")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
     public fun void(uint, str...) Files = (argC, argV) {
         var Parser* p = Parser::New("import std(\"lang/Err.zam\");\nimport { \"A.zam\"; m = pkg(\"b/*\"); }\npublic namespace Main { }\n");
-        var (File*, Err*) f = FileParser::Parse(p);
-        if(!Assert::True(f.1 == null, "the file fails to parse")) {
-            Assert::Fatal(f.1.Err());
+        var File* f, Err* err = FileParser::Parse(p);
+        if(!Assert::True(err == null, "the file fails to parse")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal("(file (import std \"lang/Err.zam\") (import \"A.zam\") (import m = pkg \"b/*\") (namespace public Main))", f.0.Str());
-        Assert::False(f.0.brokenImports, "the imports are broken");
+        Assert::[str]Equal("(file (import std \"lang/Err.zam\") (import \"A.zam\") (import m = pkg \"b/*\") (namespace public Main))", f.Str());
+        Assert::False(f.brokenImports, "the imports are broken");
         Assert::[uint]Equal(0U, p.diagnostics.Len());
 
-        var (File*, Err*) bare = FileParser::Parse(Parser::New("class A {}"));
-        Assert::[str]Equal("(file (class A))", bare.0.Str());
+        var File* bare, Err* _ = FileParser::Parse(Parser::New("class A {}"));
+        Assert::[str]Equal("(file (class A))", bare.Str());
     }
 
     public fun void(uint, str...) Errors = (argC, argV) {
@@ -39,8 +39,8 @@ public namespace FileParserTest {
 
     public fun void(uint, str...) Trailing = (argC, argV) {
         var Parser* p = Parser::New("class A {} class B {}");
-        var (File*, Err*) f = FileParser::Parse(p);
-        Assert::[str]Equal("(file (class A))", f.0.Str());
+        var File* f, Err* _ = FileParser::Parse(p);
+        Assert::[str]Equal("(file (class A))", f.Str());
         if(Assert::[uint]Equal(1U, p.diagnostics.Len())) {
             Assert::[str]Equal("unexpected token: \"class\", expected \"EOF\"", p.diagnostics.Get(0U).err.Err());
         }
@@ -48,12 +48,12 @@ public namespace FileParserTest {
 
     public fun void(uint, str...) ImportRecovery = (argC, argV) {
         var Parser* p = Parser::New("import \"a\" \"b\";\nimport std = \"x\";\nimport \"c\";\nclass A {}");
-        var (File*, Err*) f = FileParser::Parse(p);
-        if(!Assert::True(f.1 == null, "the file gives up")) {
-            Assert::Fatal(f.1.Err());
+        var File* f, Err* err = FileParser::Parse(p);
+        if(!Assert::True(err == null, "the file gives up")) {
+            Assert::Fatal(err.Err());
         }
-        Assert::[str]Equal("(file (import \"c\") (class A))", f.0.Str());
-        Assert::True(f.0.brokenImports, "the imports are not broken");
+        Assert::[str]Equal("(file (import \"c\") (class A))", f.Str());
+        Assert::True(f.brokenImports, "the imports are not broken");
         Assert::[uint]Equal(2U, p.diagnostics.Len());
     }
 }

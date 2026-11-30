@@ -26,13 +26,13 @@ public namespace StmtParser {
 
     // Parse reads a statement
     public fun (Stmt*, Err*)(Parser*) Parse = (p) {
-        var (Token*, Err*) keyword = p.MatchAny(StmtParser::keywords());
-        if(keyword.1 != null) {
-            return (null, keyword.1);
-        } else if(keyword.0 == null) {
+        var Token* keyword, Err* err = p.MatchAny(StmtParser::keywords());
+        if(err != null) {
+            return (null, err);
+        } else if(keyword == null) {
             return StmtParser::expression(p, p.Peek().0, Stmt.Kind::Expr);
         }
-        var Token* start = keyword.0;
+        var Token* start = keyword;
         switch(start.kind) {
             case (TokenKind::Break)
                 return StmtParser::jump(p, start, Stmt.Kind::Break);
@@ -59,11 +59,12 @@ public namespace StmtParser {
             case (TokenKind::Var)
                 return StmtParser::variable(p, start);
         } else {
-            var (Stmt*, Err*) deferred = StmtParser::Parse(p);
-            if(deferred.1 != null) {
-                return (null, deferred.1);
+            var Stmt* deferred;
+            deferred, err = StmtParser::Parse(p);
+            if(err != null) {
+                return (null, err);
             }
-            return (Stmt.Defer::New(start, deferred.0), null);
+            return (Stmt.Defer::New(start, deferred), null);
         }
         return (null, null);
     }
@@ -74,21 +75,22 @@ public namespace StmtParser {
         var bool broken = false;
         var bool imported = false;
         for {
-            var (Token*, Err*) end = p.Match(TokenKind::RightBrace);
-            if(end.1 != null) {
-                return (null, end.1);
-            } else if(end.0 != null) {
+            var Token* end, Err* err = p.Match(TokenKind::RightBrace);
+            if(err != null) {
+                return (null, err);
+            } else if(end != null) {
                 break;
             }
 
-            var (Token*, Err*) importing = p.Match(TokenKind::Import);
-            if(importing.1 != null) {
-                return (null, importing.1);
-            } else if(importing.0 != null) {
+            var Token* importing;
+            importing, err = p.Match(TokenKind::Import);
+            if(err != null) {
+                return (null, err);
+            } else if(importing != null) {
                 var Parser.Recovery* r = p.Checkpoint();
-                var (ArrList[Import*]*, bool, Err*) imports = ImportParser::Parse(p, importing.0);
+                var (ArrList[Import*]*, bool, Err*) imports = ImportParser::Parse(p, importing);
                 if(imports.0 != null && imports.0.Len() > 0U) {
-                    statements.AddLast(Stmt.Imports::New(importing.0, imports.0));
+                    statements.AddLast(Stmt.Imports::New(importing, imports.0));
                     imported = true;
                 }
                 if(!imports.1) {
@@ -104,13 +106,14 @@ public namespace StmtParser {
             }
 
             var Parser.Recovery* r = p.Checkpoint();
-            var (Stmt*, Err*) next = StmtParser::Parse(p);
-            if(next.0 != null) {
-                statements.AddLast(next.0);
+            var Stmt* next;
+            next, err = StmtParser::Parse(p);
+            if(next != null) {
+                statements.AddLast(next);
             }
-            if(next.1 != null) {
+            if(err != null) {
                 broken = true;
-                var Err* stop = r.Recover(next.1);
+                var Err* stop = r.Recover(err);
                 if(stop != null) {
                     return (null, stop);
                 }
@@ -138,10 +141,10 @@ public namespace StmtParser {
 
     // returning reads what a return returns, if anything, and the ; after it
     fun (Stmt*, Err*)(Parser*, Token*) returning = (p, start) {
-        var (Token*, Err*) end = p.Match(TokenKind::SemiColon);
-        if(end.1 != null) {
-            return (null, end.1);
-        } else if(end.0 != null) {
+        var Token* end, Err* err = p.Match(TokenKind::SemiColon);
+        if(err != null) {
+            return (null, err);
+        } else if(end != null) {
             return (Stmt.Value::New(Stmt.Kind::Return, start, null), null);
         }
         return StmtParser::expression(p, start, Stmt.Kind::Return);
@@ -165,25 +168,25 @@ public namespace StmtParser {
         var Stmt* init = null;
         var Expr* condition = null;
         var Expr* step = null;
-        var (Token*, Err*) paren = p.Match(TokenKind::LeftParen);
-        if(paren.1 != null) {
-            return (null, paren.1);
-        } else if(paren.0 != null) {
+        var Token* paren, Err* err = p.Match(TokenKind::LeftParen);
+        if(err != null) {
+            return (null, err);
+        } else if(paren != null) {
             var (Token*, Err*) begins = p.MatchAny(StmtParser::inits());
             if(begins.1 != null) {
                 return (null, begins.1);
             } else if(begins.0 == null) {
-                var (Stmt*, Err*) first = StmtParser::expression(p, p.Peek().0, Stmt.Kind::Expr);
-                if(first.1 != null) {
-                    return (null, first.1);
+                var Stmt* first, Err* err = StmtParser::expression(p, p.Peek().0, Stmt.Kind::Expr);
+                if(err != null) {
+                    return (null, err);
                 }
-                init = first.0;
+                init = first;
             } else if(begins.0.kind == TokenKind::Var) {
-                var (Stmt*, Err*) first = StmtParser::variable(p, begins.0);
-                if(first.1 != null) {
-                    return (null, first.1);
+                var Stmt* first, Err* err = StmtParser::variable(p, begins.0);
+                if(err != null) {
+                    return (null, err);
                 }
-                init = first.0;
+                init = first;
             }
 
             var (Token*, Err*) noCondition = p.Match(TokenKind::SemiColon);
@@ -217,32 +220,34 @@ public namespace StmtParser {
             }
         }
 
-        var (Stmt*, Err*) body = StmtParser::Parse(p);
-        if(body.1 != null) {
-            return (null, body.1);
+        var Stmt* body;
+        body, err = StmtParser::Parse(p);
+        if(err != null) {
+            return (null, err);
         }
         var (Stmt*, Err*) otherwise = StmtParser::orElse(p);
         if(otherwise.1 != null) {
             return otherwise;
         }
-        return (Stmt.For::New(start, init, condition, step, body.0, otherwise.0), null);
+        return (Stmt.For::New(start, init, condition, step, body, otherwise.0), null);
     }
 
     // branch reads an if statement
     fun (Stmt*, Err*)(Parser*, Token*) branch = (p, start) {
-        var (Expr*, Err*) condition = StmtParser::parenthesized(p);
-        if(condition.1 != null) {
-            return (null, condition.1);
+        var Expr* condition, Err* err = StmtParser::parenthesized(p);
+        if(err != null) {
+            return (null, err);
         }
-        var (Stmt*, Err*) then = StmtParser::Parse(p);
-        if(then.1 != null) {
-            return (null, then.1);
+        var Stmt* then;
+        then, err = StmtParser::Parse(p);
+        if(err != null) {
+            return (null, err);
         }
         var (Stmt*, Err*) otherwise = StmtParser::orElse(p);
         if(otherwise.1 != null) {
             return otherwise;
         }
-        return (Stmt.If::New(start, condition.0, then.0, otherwise.0), null);
+        return (Stmt.If::New(start, condition, then, otherwise.0), null);
     }
 
     // switching reads a switch statement
@@ -269,23 +274,26 @@ public namespace StmtParser {
             }
             var ArrList[Expr*]* values = ArrList::[Expr*]New(0U);
             for {
-                var (Expr*, Err*) value = ExprParser::ParseAssign(p);
-                if(value.1 != null) {
-                    return (null, value.1);
+                var Expr* value;
+                value, err = ExprParser::ParseAssign(p);
+                if(err != null) {
+                    return (null, err);
                 }
-                values.AddLast(value.0);
-                var (Token*, Err*) end = p.ConsumeAny(StmtParser::caseValueEnds());
-                if(end.1 != null) {
-                    return (null, end.1);
-                } else if(end.0.kind == TokenKind::RightParen) {
+                values.AddLast(value);
+                var Token* end;
+                end, err = p.ConsumeAny(StmtParser::caseValueEnds());
+                if(err != null) {
+                    return (null, err);
+                } else if(end.kind == TokenKind::RightParen) {
                     break;
                 }
             }
-            var (Stmt*, Err*) body = StmtParser::Parse(p);
-            if(body.1 != null) {
-                return (null, body.1);
+            var Stmt* body;
+            body, err = StmtParser::Parse(p);
+            if(err != null) {
+                return (null, err);
             }
-            cases.AddLast(Stmt.Case::New(next.0, values, body.0));
+            cases.AddLast(Stmt.Case::New(next.0, values, body));
         }
         var (Stmt*, Err*) otherwise = StmtParser::orElse(p);
         if(otherwise.1 != null) {
@@ -304,15 +312,16 @@ public namespace StmtParser {
         if(err != null) {
             return (null, err);
         }
-        var (Token*, Err*) named = p.ConsumeAny(StmtParser::loops());
-        if(named.1 != null) {
-            return (null, named.1);
+        var Token* named;
+        named, err = p.ConsumeAny(StmtParser::loops());
+        if(err != null) {
+            return (null, err);
         }
         var (Stmt*, Err*) target;
-        if(named.0.kind == TokenKind::For) {
-            target = StmtParser::loop(p, named.0);
+        if(named.kind == TokenKind::For) {
+            target = StmtParser::loop(p, named);
         } else {
-            target = StmtParser::switching(p, named.0);
+            target = StmtParser::switching(p, named);
         }
         if(target.1 != null) {
             return target;
@@ -329,10 +338,10 @@ public namespace StmtParser {
         var Stmt* s = first.0;
         var Stmt.Unpack* unpack = null;
         for {
-            var (Token*, Err*) comma = p.Match(TokenKind::Comma);
-            if(comma.1 != null) {
-                return (s, comma.1);
-            } else if(comma.0 == null) {
+            var Token* comma, Err* err = p.Match(TokenKind::Comma);
+            if(err != null) {
+                return (s, err);
+            } else if(comma == null) {
                 break;
             }
             if(unpack == null) {
@@ -341,11 +350,12 @@ public namespace StmtParser {
                 unpack = Stmt.Unpack::New(start, variables);
                 s = unpack;
             }
-            var (Stmt.Variable*, Err*) next = StmtParser::binding(p, start);
-            if(next.1 != null) {
-                return (s, next.1);
+            var Stmt.Variable* next;
+            next, err = StmtParser::binding(p, start);
+            if(err != null) {
+                return (s, err);
             }
-            unpack.variables.AddLast(next.0);
+            unpack.variables.AddLast(next);
         }
 
         var (Token*, Err*) end = p.ConsumeAny(StmtParser::variableEnds());
@@ -372,15 +382,16 @@ public namespace StmtParser {
 
     // binding reads the type and name of one variable a var declares
     fun (Stmt.Variable*, Err*)(Parser*, Token*) binding = (p, start) {
-        var (Type*, Err*) declared = TypeParser::Parse(p);
-        if(declared.1 != null) {
-            return (null, declared.1);
+        var Type* declared, Err* err = TypeParser::Parse(p);
+        if(err != null) {
+            return (null, err);
         }
-        var (Token*, Err*) name = p.ConsumeAny(StmtParser::variableNames());
-        if(name.1 != null) {
-            return (null, name.1);
+        var Token* name;
+        name, err = p.ConsumeAny(StmtParser::variableNames());
+        if(err != null) {
+            return (null, err);
         }
-        return (Stmt.Variable::New(start, declared.0, name.0), null);
+        return (Stmt.Variable::New(start, declared, name), null);
     }
 
     // parenthesized reads an expression in parentheses
@@ -402,10 +413,10 @@ public namespace StmtParser {
 
     // orElse reads the statement after an else, or null for no else
     fun (Stmt*, Err*)(Parser*) orElse = (p) {
-        var (Token*, Err*) otherwise = p.Match(TokenKind::Else);
-        if(otherwise.1 != null) {
-            return (null, otherwise.1);
-        } else if(otherwise.0 == null) {
+        var Token* otherwise, Err* err = p.Match(TokenKind::Else);
+        if(err != null) {
+            return (null, err);
+        } else if(otherwise == null) {
             return (null, null);
         }
         var (Stmt*, Err*) s = StmtParser::Parse(p);

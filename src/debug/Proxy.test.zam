@@ -32,18 +32,19 @@ public namespace ProxyTest {
 
     // echoer compiles echo into dir for the host, answering its path
     private fun (str, Err*)(str) echoer = (dir) {
-        var (Target, Err*) host = Zig::Host(dir);
-        if(host.1 != null) {
-            return ("", host.1);
+        var Target host, Err* err = Zig::Host(dir);
+        if(err != null) {
+            return ("", err);
         }
         FS::WriteFile(Paths::Join(dir, "echo.c"), ProxyTest::echo);
-        var str binary = Build::Executable(host.0, Paths::Join(dir, "echo"));
-        var (Process.Result, Err*) cc = Process::Run(dir, Arr::[str]New(7U, "zig", "cc", "-target", host.0.zig, "echo.c", "-o", FS::FromSlash(binary)), Zig::Env(dir));
-        if(cc.1 != null) {
-            return ("", cc.1);
+        var str binary = Build::Executable(host, Paths::Join(dir, "echo"));
+        var Process.Result cc;
+        cc, err = Process::Run(dir, Arr::[str]New(7U, "zig", "cc", "-target", host.zig, "echo.c", "-o", FS::FromSlash(binary)), Zig::Env(dir));
+        if(err != null) {
+            return ("", err);
         }
-        if(cc.0.code != 0) {
-            return ("", StrErr::New("zig cc failed on the echo program:\n" + cc.0.output));
+        if(cc.code != 0) {
+            return ("", StrErr::New("zig cc failed on the echo program:\n" + cc.output));
         }
         return (binary, null);
     }

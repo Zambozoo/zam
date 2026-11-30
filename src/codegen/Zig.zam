@@ -18,17 +18,17 @@ import {
 public namespace Zig {
     // Host answers the target of the machine zam runs on, as zig reports it
     public fun (Target, Err*)(str) Host = (cache) {
-        var (Process.Result, Err*) run = Process::Run("", Arr::[str]New(2U, "zig", "env"), Zig::Env(cache));
-        if(run.1 != null) {
-            return (Target::AArch64LinuxMusl, run.1);
-        } else if(run.0.code != 0) {
-            return (Target::AArch64LinuxMusl, StrErr::New("zig env failed: " + run.0.output));
+        var Process.Result run, Err* err = Process::Run("", Arr::[str]New(2U, "zig", "env"), Zig::Env(cache));
+        if(err != null) {
+            return (Target::AArch64LinuxMusl, err);
+        } else if(run.code != 0) {
+            return (Target::AArch64LinuxMusl, StrErr::New("zig env failed: " + run.output));
         }
-        var (uint, bool) at = Strs::Index(run.0.output, ".target = \"");
-        if(!at.1) {
+        var uint at, bool ok = Strs::Index(run.output, ".target = \"");
+        if(!ok) {
             return (Target::AArch64LinuxMusl, StrErr::New("zig env reports no target"));
         }
-        var str rest = Strs::Slice(run.0.output, at.0 + Strs::ByteLen(".target = \""), Strs::ByteLen(run.0.output));
+        var str rest = Strs::Slice(run.output, at + Strs::ByteLen(".target = \""), Strs::ByteLen(run.output));
         var Arr[str]* parts = Strs::Split(rest, '-'{byte});
         var str arch = parts.Get(0U);
         var str os = "";
@@ -49,23 +49,23 @@ public namespace Zig {
         if(optimization == Optimization::Size) {
             module.OptSize();
         }
-        var (str, Err*) dir = FS::MakeTempDir(FS::TempDir(), "zam-object");
-        if(dir.1 != null) {
-            return (null, dir.1);
+        var str dir, Err* err = FS::MakeTempDir(FS::TempDir(), "zam-object");
+        if(err != null) {
+            return (null, err);
         }
-        var str source = Paths::Join(dir.0, "module.ll");
-        var str object = Paths::Join(dir.0, "module.o");
+        var str source = Paths::Join(dir, "module.ll");
+        var str object = Paths::Join(dir, "module.o");
         var str text = module.Text();
         var Err* written = FS::WriteFile(source, text);
         if(written != null) {
-            FS::RemoveAll(dir.0);
+            FS::RemoveAll(dir);
             return (null, written);
         }
-        var (str, bool) dump = System::Env("ZAM_LLVM_IR");
-        if(dump.1 && dump.0 != "") {
-            var Err* dumped = FS::WriteFile(dump.0, text);
+        var str dump, bool ok = System::Env("ZAM_LLVM_IR");
+        if(ok && dump != "") {
+            var Err* dumped = FS::WriteFile(dump, text);
             if(dumped != null) {
-                FS::RemoveAll(dir.0);
+                FS::RemoveAll(dir);
                 return (null, dumped);
             }
         }
@@ -80,20 +80,22 @@ public namespace Zig {
                 argv.AddLast(runtime.Get(i));
             }
         }
-        var (Process.Result, Err*) run = Process::Run("", argv.Arr(), Zig::Env(cache));
-        if(run.1 != null) {
-            FS::RemoveAll(dir.0);
-            return (null, run.1);
-        } else if(run.0.code != 0) {
-            FS::RemoveAll(dir.0);
-            return (null, StrErr::New("cannot compile the program's IR: " + run.0.output));
+        var Process.Result run;
+        run, err = Process::Run("", argv.Arr(), Zig::Env(cache));
+        if(err != null) {
+            FS::RemoveAll(dir);
+            return (null, err);
+        } else if(run.code != 0) {
+            FS::RemoveAll(dir);
+            return (null, StrErr::New("cannot compile the program's IR: " + run.output));
         }
-        var (str, Err*) read = FS::ReadFile(object);
-        FS::RemoveAll(dir.0);
-        if(read.1 != null) {
-            return (null, read.1);
+        var str read;
+        read, err = FS::ReadFile(object);
+        FS::RemoveAll(dir);
+        if(err != null) {
+            return (null, err);
         }
-        var (byte*, uint) bytes = Strs::ToBytes(read.0);
+        var (byte*, uint) bytes = Strs::ToBytes(read);
         var ArrList[byte]* out = ArrList::[byte]New(0U);
         for(var uint i = 0U; i < bytes.1; i++) {
             out.AddLast(bytes.0[i]);
@@ -120,9 +122,9 @@ public namespace Zig {
     }
 
     fun str(str, str) setting = (name, cache) {
-        var (str, bool) inherited = System::Env(name);
-        if(inherited.1 && inherited.0 != "") {
-            return name + "=" + inherited.0;
+        var str inherited, bool ok = System::Env(name);
+        if(ok && inherited != "") {
+            return name + "=" + inherited;
         }
         return name + "=" + Paths::Join(cache, "zig");
     }

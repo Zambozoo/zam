@@ -26,27 +26,27 @@ public namespace PackTest {
     public fun void(uint, str...) FromPacks = (argC, argV) {
         var str packs = FS::MakeTempDir(FS::TempDir(), "packs-").0;
         PackTest::makePack(Paths::Join(packs, "aarch64-macos"));
-        var (str, Err*) found = Pack::Find(packs, "", "", "1.0.0", PackTest::target("aarch64-macos"));
-        Assert::True(found.1 == null && found.0 == Paths::Join(packs, "aarch64-macos"), found.0);
-        var (str, Err*) missing = Pack::Find(packs, "", "", "1.0.0", PackTest::target("x86_64-linux-musl"));
-        if(Assert::True(missing.1 != null, "a pack $ZAM_PACKS lacks is found")) {
-            Assert::[str]Equal("no target pack for x86_64-linux-musl in $ZAM_PACKS (" + packs + ")", missing.1.Err());
+        var str found, Err* err = Pack::Find(packs, "", "", "1.0.0", PackTest::target("aarch64-macos"));
+        Assert::True(err == null && found == Paths::Join(packs, "aarch64-macos"), found);
+        _, err = Pack::Find(packs, "", "", "1.0.0", PackTest::target("x86_64-linux-musl"));
+        if(Assert::True(err != null, "a pack $ZAM_PACKS lacks is found")) {
+            Assert::[str]Equal("no target pack for x86_64-linux-musl in $ZAM_PACKS (" + packs + ")", err.Err());
         }
         FS::RemoveAll(packs);
     }
 
     public fun void(uint, str...) Development = (argC, argV) {
-        var (str, Err*) found = Pack::Find("", FS::TempDir(), "http://127.0.0.1:1", Pack::DevelopmentVersion, PackTest::target("aarch64-macos"));
-        if(Assert::True(found.1 != null, "a development build finds a released pack")) {
-            Assert::True(Strs::Contains(found.1.Err(), "a development build of zam has no released target packs"), found.1.Err());
+        var str _, Err* err = Pack::Find("", FS::TempDir(), "http://127.0.0.1:1", Pack::DevelopmentVersion, PackTest::target("aarch64-macos"));
+        if(Assert::True(err != null, "a development build finds a released pack")) {
+            Assert::True(Strs::Contains(err.Err(), "a development build of zam has no released target packs"), err.Err());
         }
     }
 
     public fun void(uint, str...) Cached = (argC, argV) {
         var str root = FS::MakeTempDir(FS::TempDir(), "cache-").0;
         PackTest::makePack(Paths::Join(Paths::Join(root, "1.0.0"), "aarch64-macos"));
-        var (str, Err*) found = Pack::Find("", root, "http://127.0.0.1:1", "1.0.0", PackTest::target("aarch64-macos"));
-        Assert::True(found.1 == null, found.1 == null ? "" : found.1.Err());
+        var str _, Err* err = Pack::Find("", root, "http://127.0.0.1:1", "1.0.0", PackTest::target("aarch64-macos"));
+        Assert::True(err == null, err == null ? "" : err.Err());
         FS::RemoveAll(root);
     }
 
@@ -77,14 +77,14 @@ public namespace PackTest {
         var str releases = "http://127.0.0.1:" + server.0.Addr().0.1{str} + "/";
         var str root = Paths::Join(work, "cache");
 
-        var (str, Err*) found = Pack::Find("", root, releases, "1.2.3", PackTest::target("aarch64-macos"));
-        if(Assert::True(found.1 == null, found.1 == null ? "" : found.1.Err())) {
-            Assert::[str]Equal(Paths::Join(Paths::Join(root, "1.2.3"), "aarch64-macos"), found.0);
-            Assert::True(FS::Exists(Paths::Join(found.0, "sources.txt")), found.0);
+        var str found, Err* err = Pack::Find("", root, releases, "1.2.3", PackTest::target("aarch64-macos"));
+        if(Assert::True(err == null, err == null ? "" : err.Err())) {
+            Assert::[str]Equal(Paths::Join(Paths::Join(root, "1.2.3"), "aarch64-macos"), found);
+            Assert::True(FS::Exists(Paths::Join(found, "sources.txt")), found);
         }
-        var (str, Err*) corrupt = Pack::Find("", root, releases, "1.2.3", PackTest::target("x86_64-linux-musl"));
-        if(Assert::True(corrupt.1 != null, "a pack failing its checksum is extracted")) {
-            Assert::True(Strs::Contains(corrupt.1.Err(), "but the release's checksums say 0000"), corrupt.1.Err());
+        _, err = Pack::Find("", root, releases, "1.2.3", PackTest::target("x86_64-linux-musl"));
+        if(Assert::True(err != null, "a pack failing its checksum is extracted")) {
+            Assert::True(Strs::Contains(err.Err(), "but the release's checksums say 0000"), err.Err());
         }
 
         server.0.Close();

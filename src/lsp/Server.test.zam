@@ -37,8 +37,8 @@ public namespace ServerTest {
 
     // checked reports whether message is what checking an open document published
     private fun bool(JSON*) checked = (message) {
-        var (JSON*, bool) params = message.Get("params");
-        return params.1 && params.0.Kind() == JSON.Kind::Object && params.0.Get("version").1;
+        var JSON* params, bool ok = message.Get("params");
+        return ok && params.Kind() == JSON.Kind::Object && params.Get("version").1;
     }
 
     // published answers the next diagnostics checking the open document at uri publishes

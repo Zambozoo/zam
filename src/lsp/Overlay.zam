@@ -71,11 +71,11 @@ public class Overlay {
 
     public fun (str, Err*)(str) Read = (path) {
         this.lock.Lock();
-        var (str, bool) buffer = this.buffers.Get(path);
+        var str buffer, bool ok = this.buffers.Get(path);
         var str root = this.stdRoot;
         this.lock.Unlock();
-        if(buffer.1) {
-            return (buffer.0, null);
+        if(ok) {
+            return (buffer, null);
         }
         if(root != "" && Path::IsStd(path)) {
             var str file = Paths::Join(root, Strs::Slice(path, Strs::ByteLen(Path::Std), Strs::ByteLen(path)));
@@ -103,16 +103,17 @@ public class Overlay {
         if(Path::IsStd(path)) {
             return ("", "", false);
         }
-        var (str, Err*) projectFile = this.inner.ProjectFile(path);
-        if(projectFile.1 != null || Path::IsStd(projectFile.0)) {
+        var str projectFile, Err* err = this.inner.ProjectFile(path);
+        if(err != null || Path::IsStd(projectFile)) {
             return ("", "", false);
         }
-        var (str, Err*) got = FS::ReadFile(projectFile.0);
-        var (str, Err*) want = this.inner.Read(Path::Std + Paths::Base(projectFile.0));
-        if(got.1 != null || want.1 != null || got.0 != want.0) {
+        var str got;
+        got, err = FS::ReadFile(projectFile);
+        var (str, Err*) want = this.inner.Read(Path::Std + Paths::Base(projectFile));
+        if(err != null || want.1 != null || got != want.0) {
             return ("", "", false);
         }
-        var str root = Paths::Dir(projectFile.0);
+        var str root = Paths::Dir(projectFile);
         return (Path::Std + Strs::Slice(path, Strs::ByteLen(root) + 1U, Strs::ByteLen(path)), root, true);
     }
 }

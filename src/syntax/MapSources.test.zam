@@ -32,11 +32,11 @@ public namespace MapSourcesTest {
         }
 
         public fun (str, Err*)(str) Read = (path) {
-            var (str, bool) text = this.files.Get(path);
-            if(!text.1) {
+            var str text, bool ok = this.files.Get(path);
+            if(!ok) {
                 return ("", StrErr::New("no file " + path));
             }
-            return (text.0, null);
+            return (text, null);
         }
 
         public fun (Arr[str]*, Err*)(str) ListCodeFiles = (dir) {
@@ -90,11 +90,11 @@ public namespace MapSourcesTest {
         }
 
         public fun (str, str, Err*)(str) Fetch = (ref) {
-            var (str, bool) dir = this.dirs.Get(ref);
-            if(!dir.1) {
+            var str dir, bool ok = this.dirs.Get(ref);
+            if(!ok) {
                 return ("", "", StrErr::New("no repo " + ref));
             }
-            return (dir.0, "h1", null);
+            return (dir, "h1", null);
         }
     }
 

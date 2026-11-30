@@ -282,12 +282,12 @@ public class Module {
 
     // unique answers name, or, when a global or function already has it, name followed by the first number that makes it one none has
     fun str(str) unique = (name) {
-        var (uint, bool) taken = this.names.Get(name);
-        if(!taken.1) {
+        var uint taken, bool ok = this.names.Get(name);
+        if(!ok) {
             this.names.Put(name, 0U);
             return name;
         }
-        var uint n = taken.0;
+        var uint n = taken;
         var str candidate = "";
         for {
             n++;

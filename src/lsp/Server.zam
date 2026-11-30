@@ -105,11 +105,11 @@ public class Server {
     public fun Analysis*(str) AnalysisOf = (uri) {
         this.lock.Lock();
         defer this.lock.Unlock();
-        var (Analysis*, bool) a = this.analyses.Get(uri);
-        if(!a.1) {
+        var Analysis* a, bool ok = this.analyses.Get(uri);
+        if(!ok) {
             return null;
         }
-        return a.0;
+        return a;
     }
 
     // Files answers the sources the server reads, open documents served from their buffers
@@ -123,13 +123,13 @@ public class Server {
         defer this.pending.Wait();
         var Messages.Reader* messages = Messages.Reader::New(in);
         for(; !this.exited;) {
-            var (JSON*, Err*) message = messages.ReadJSON();
-            if(message.1 == Messages.Errs::Closed) {
+            var JSON* message, Err* err = messages.ReadJSON();
+            if(err == Messages.Errs::Closed) {
                 return null;
-            } else if(message.1 != null) {
-                return message.1;
+            } else if(err != null) {
+                return err;
             }
-            this.dispatch(message.0);
+            this.dispatch(message);
         }
         return null;
     }
@@ -148,13 +148,14 @@ public class Server {
         if(message.Kind() != JSON.Kind::Object) {
             return;
         }
-        var (JSON*, bool) method = message.Get("method");
-        if(!method.1 || method.0.Kind() != JSON.Kind::String) {
+        var JSON* method, bool ok = message.Get("method");
+        if(!ok || method.Kind() != JSON.Kind::String) {
             return;
         }
-        var (JSON*, bool) params = message.Get("params");
+        var JSON* params;
+        params, ok = message.Get("params");
         var (JSON*, bool) id = message.Get("id");
-        var (JSON*, Server.Failure*) answered = this.handle(method.0.AsStr(), params.1 ? params.0 : JSON::Null());
+        var (JSON*, Server.Failure*) answered = this.handle(method.AsStr(), ok ? params : JSON::Null());
         if(!id.1) {
             return;
         }
@@ -214,14 +215,14 @@ public class Server {
     // didOpen records a document the editor opened
     fun (JSON*, Server.Failure*)(JSON*) didOpen = (document) {
         var str uri = Server::text(document, "uri");
-        var (str, Err*) path = Uris::Path(uri);
-        if(path.1 != null) {
-            return (null, Server.Failure::New(Server.Code::InvalidRequest, path.1.Err()));
+        var str path, Err* err = Uris::Path(uri);
+        if(err != null) {
+            return (null, Server.Failure::New(Server.Code::InvalidRequest, err.Err()));
         }
         var Server.Document* d = new(Server.Document);
         d.version = Server::number(document, "version");
         this.lock.Lock();
-        d.path = this.files.Open(path.0, Server::text(document, "text"));
+        d.path = this.files.Open(path, Server::text(document, "text"));
         this.documents.Put(uri, d);
         this.schedule();
         this.lock.Unlock();
@@ -233,8 +234,8 @@ public class Server {
         var JSON* document = Server::member(params, "textDocument");
         this.lock.Lock();
         defer this.lock.Unlock();
-        var (Server.Document*, bool) d = this.documents.Get(Server::text(document, "uri"));
-        if(!d.1) {
+        var Server.Document* d, bool ok = this.documents.Get(Server::text(document, "uri"));
+        if(!ok) {
             return (JSON::Null(), null);
         }
         var JSON* changes = Server::member(params, "contentChanges");
@@ -242,11 +243,11 @@ public class Server {
             for(var uint i = 0U; i < changes.Len(); i++) {
                 var JSON* change = changes.At(i);
                 if(Server::member(change, "range") == null && Server::member(change, "text") != null) {
-                    this.files.Set(d.0.path, Server::text(change, "text"));
+                    this.files.Set(d.path, Server::text(change, "text"));
                 }
             }
         }
-        d.0.version = Server::number(document, "version");
+        d.version = Server::number(document, "version");
         this.schedule();
         return (JSON::Null(), null);
     }
@@ -255,14 +256,14 @@ public class Server {
     fun (JSON*, Server.Failure*)(JSON*) didClose = (document) {
         var str uri = Server::text(document, "uri");
         this.lock.Lock();
-        var (Server.Document*, bool) d = this.documents.Get(uri);
-        if(d.1) {
-            this.files.Remove(d.0.path);
+        var Server.Document* d, bool ok = this.documents.Get(uri);
+        if(ok) {
+            this.files.Remove(d.path);
             this.documents.Remove(uri);
             this.analyses.Remove(uri);
         }
         this.lock.Unlock();
-        if(d.1) {
+        if(ok) {
             var JSON* params = JSON::NewObject();
             params.Set("uri", JSON::NewStr(uri));
             params.Set("diagnostics", JSON::NewArray());
@@ -329,18 +330,18 @@ public class Server {
     // semanticTokens answers the semantic tokens of an open document, or none for one that is not open
     fun (JSON*, Server.Failure*)(JSON*) semanticTokens = (document) {
         this.lock.Lock();
-        var (Server.Document*, bool) d = this.documents.Get(Server::text(document, "uri"));
+        var Server.Document* d, bool ok = this.documents.Get(Server::text(document, "uri"));
         this.lock.Unlock();
         var JSON* result = JSON::NewObject();
-        if(!d.1) {
+        if(!ok) {
             result.Set("data", JSON::NewArray());
             return (result, null);
         }
-        var (str, Err*) source = this.files.Read(d.0.path);
-        if(source.1 != null) {
-            return (null, Server.Failure::New(Server.Code::InvalidRequest, source.1.Err()));
+        var str source, Err* err = this.files.Read(d.path);
+        if(err != null) {
+            return (null, Server.Failure::New(Server.Code::InvalidRequest, err.Err()));
         }
-        result.Set("data", Tokens::Semantic(source.0));
+        result.Set("data", Tokens::Semantic(source));
         return (result, null);
     }
 
@@ -349,13 +350,13 @@ public class Server {
         var str uri = Server::text(Server::member(params, "textDocument"), "uri");
         var JSON* position = Server::member(params, "position");
         this.lock.Lock();
-        var (Server.Document*, bool) d = this.documents.Get(uri);
+        var Server.Document* d, bool ok = this.documents.Get(uri);
         var (Analysis*, bool) a = this.analyses.Get(uri);
         this.lock.Unlock();
-        if(!d.1 || !a.1) {
+        if(!ok || !a.1) {
             return null;
         }
-        return Navigation::ReferenceAt(this.files, a.0, d.0.path, Server::number(position, "line"){uint}, Server::number(position, "character"){uint});
+        return Navigation::ReferenceAt(this.files, a.0, d.path, Server::number(position, "line"){uint}, Server::number(position, "character"){uint});
     }
 
     // hover answers how what is named under a position is declared, its doc comment and its type, or null
@@ -396,36 +397,39 @@ public class Server {
 
     // tests answers the tests of a test file
     fun (JSON*, Server.Failure*)(JSON*) tests = (params) {
-        var (str, Err*) path = Uris::Path(Server::text(params, "uri"));
-        if(path.1 != null) {
-            return (null, Server.Failure::New(Server.Code::InvalidRequest, path.1.Err()));
+        var str path, Err* err = Uris::Path(Server::text(params, "uri"));
+        if(err != null) {
+            return (null, Server.Failure::New(Server.Code::InvalidRequest, err.Err()));
         }
         var JSON* items = JSON::NewArray();
-        if(!Path::IsTestFile(path.0)) {
+        if(!Path::IsTestFile(path)) {
             return (items, null);
         }
-        var Analysis* a = Analysis::Run(this.files, this.packages, path.0, this.threads);
+        var Analysis* a = Analysis::Run(this.files, this.packages, path, this.threads);
         if(a.Program == null) {
             return (items, null);
         }
-        var (ArrList[TestFiles.File*]*, Err*) found = TestFiles::Discover(a.Program, ArrList::[str]New(1U, path.0), Regex::Compile("").0);
-        var (Source*, bool) source = a.Program.sources.Get(path.0);
-        if(found.1 != null || found.0.Len() == 0U || !source.1) {
+        var ArrList[TestFiles.File*]* found;
+        found, err = TestFiles::Discover(a.Program, ArrList::[str]New(1U, path), Regex::Compile("").0);
+        var Source* source, bool ok = a.Program.sources.Get(path);
+        if(err != null || found.Len() == 0U || !ok) {
             return (items, null);
         }
-        var ast.Decl* d = source.0.file.decl;
-        var (JSON*, bool) all = Navigation::Range(this.files, path.0, d.name);
-        if(all.1) {
-            items.Append(Server::testItem("", all.0));
+        var ast.Decl* d = source.file.decl;
+        var JSON* all;
+        all, ok = Navigation::Range(this.files, path, d.name);
+        if(ok) {
+            items.Append(Server::testItem("", all));
         }
-        var TestFiles.File* file = found.0.Get(0U);
+        var TestFiles.File* file = found.Get(0U);
         for(var uint i = 0U; i < file.tests.Len(); i++) {
             for(var uint j = 0U; j < d.fields.Len(); j++) {
                 var ast.Field* f = d.fields.Get(j);
                 if(f.name != null && f.name.value{str} == file.tests.Get(i)) {
-                    var (JSON*, bool) range = Navigation::Range(this.files, path.0, f.name);
-                    if(range.1) {
-                        items.Append(Server::testItem(file.decl + "." + file.tests.Get(i), range.0));
+                    var JSON* range;
+                    range, ok = Navigation::Range(this.files, path, f.name);
+                    if(ok) {
+                        items.Append(Server::testItem(file.decl + "." + file.tests.Get(i), range));
                     }
                     break;
                 }
@@ -514,11 +518,11 @@ public class Server {
         if(o == null || o.Kind() != JSON.Kind::Object) {
             return null;
         }
-        var (JSON*, bool) m = o.Get(name);
-        if(!m.1) {
+        var JSON* m, bool ok = o.Get(name);
+        if(!ok) {
             return null;
         }
-        return m.0;
+        return m;
     }
 
     // text answers the string member of o named name, or ""

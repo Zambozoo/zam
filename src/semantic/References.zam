@@ -72,15 +72,16 @@ public class References <: ast.Walker* {
 
     // At answers the reference whose name begins at a byte offset in a file, or null
     public fun References.Reference*(Source*, uint) At = (source, offset) {
-        var (HashMap[uint, References.Reference*]*, bool) names = this.byFile.Get(source);
-        if(!names.1) {
+        var HashMap[uint, References.Reference*]* names, bool ok = this.byFile.Get(source);
+        if(!ok) {
             return null;
         }
-        var (References.Reference*, bool) found = names.0.Get(offset);
-        if(!found.1) {
+        var References.Reference* found;
+        found, ok = names.Get(offset);
+        if(!ok) {
             return null;
         }
-        return found.0;
+        return found;
     }
 
     // To answers every reference to a target, in no particular order
@@ -116,12 +117,12 @@ public class References <: ast.Walker* {
         if(tok == null || target == null || target.source == null || target.name == null) {
             return;
         }
-        var (HashMap[uint, References.Reference*]*, bool) names = this.byFile.Get(this.source);
-        if(!names.1) {
-            names.0 = HashMap::[uint, References.Reference*]New(0U);
-            this.byFile.Put(this.source, names.0);
+        var HashMap[uint, References.Reference*]* names, bool ok = this.byFile.Get(this.source);
+        if(!ok) {
+            names = HashMap::[uint, References.Reference*]New(0U);
+            this.byFile.Put(this.source, names);
         }
-        if(names.0.Contains(tok.offset)) {
+        if(names.Contains(tok.offset)) {
             return;
         }
         var References.Reference* r = new(References.Reference);
@@ -129,7 +130,7 @@ public class References <: ast.Walker* {
         r.name = tok;
         r.target = target;
         r.signature = t;
-        names.0.Put(tok.offset, r);
+        names.Put(tok.offset, r);
     }
 
     // own records the name of f as referring to f itself, of type t
@@ -251,9 +252,9 @@ public class References <: ast.Walker* {
             return;
         }
         var Token* last = t.ids.Get(t.ids.Len() - 1U);
-        var (ast.Decl.Alias*, bool) named = this.aliases.Get(t);
-        if(named.1) {
-            this.add(last, this.TargetOf(named.0), null);
+        var ast.Decl.Alias* named, bool ok = this.aliases.Get(t);
+        if(ok) {
+            this.add(last, this.TargetOf(named), null);
             return;
         }
         var Type* resolved = this.model.TypeOf(t);

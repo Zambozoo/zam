@@ -7,17 +7,17 @@ import {
 
 public namespace RegexTest {
     private fun void(str, str, bool) check = (pattern, text, want) {
-        var (Regex*, Err*) r = Regex::Compile(pattern);
-        if(!Assert::True(r.1 == null, pattern + " did not compile")) {
+        var Regex* r, Err* err = Regex::Compile(pattern);
+        if(!Assert::True(err == null, pattern + " did not compile")) {
             return;
         }
-        Assert::True(r.0.Match(text) == want, pattern + " on " + text + " should be " + want{str});
+        Assert::True(r.Match(text) == want, pattern + " on " + text + " should be " + want{str});
     }
 
     private fun void(str, str) rejects = (pattern, want) {
-        var (Regex*, Err*) r = Regex::Compile(pattern);
-        if(Assert::True(r.1 != null, pattern + " compiled")) {
-            Assert::True(Strs::Contains(r.1.Err(), want), r.1.Err() + " does not contain " + want);
+        var Regex* _, Err* err = Regex::Compile(pattern);
+        if(Assert::True(err != null, pattern + " compiled")) {
+            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -128,7 +128,7 @@ public namespace RegexTest {
     }
 
     public fun void(uint, str...) String = (argC, argV) {
-        var (Regex*, Err*) r = Regex::Compile("a+b");
-        Assert::[str]Equal("a+b", r.0.Str());
+        var Regex* r, Err* _ = Regex::Compile("a+b");
+        Assert::[str]Equal("a+b", r.Str());
     }
 }
