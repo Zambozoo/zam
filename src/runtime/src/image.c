@@ -38,8 +38,7 @@ static void parseAndValidate(ZamImage *image, const char *label) {
 
     if (image->header[ZAMHEADER_MAGIC] != magicWord())
         zam_die(ZAMEXIT_IMAGE, "%s is not a Zamylene image\n", label);
-    bool previous = image->header[ZAMHEADER_VERSION] == ZAMVERSION_PREVIOUS_WORD;
-    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD && !previous) {
+    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD) {
        ZamWord version = image->header[ZAMHEADER_VERSION];
         zam_die(ZAMEXIT_IMAGE,
                 "%s is image version %llu.%llu.%llu; this runtime reads "
@@ -50,8 +49,8 @@ static void parseAndValidate(ZamImage *image, const char *label) {
                 ZAMVERSION_MINOR, ZAMVERSION_PATCH);
     }
 
-    // The body opens with the eleven words of runtime configuration, ten in
-    // the previous version, so the type definition map begins after them.
+    // The body opens with the eleven words of runtime configuration, so the
+    // type definition map begins after them.
     const ZamWord *configuration = (const ZamWord *)image->body;
     memcpy(&image->gcTriggerRatio, &configuration[0], sizeof(double));
     image->initialStackSize = configuration[1];
@@ -63,10 +62,10 @@ static void parseAndValidate(ZamImage *image, const char *label) {
     memcpy(&image->gcRemarkGrowth, &configuration[7], sizeof(double));
     image->gcPrecleanPasses = configuration[8];
     image->gcReturnAge = configuration[9];
-    image->gcCardBytes = previous ? 0 : configuration[10];
+    image->gcCardBytes = configuration[10];
 
     image->typeDefinitionCount = image->header[ZAMHEADER_TYPE_DEFINITION_COUNT];
-    image->typeDefinitionMap = &configuration[previous ? 10 : 11];
+    image->typeDefinitionMap = &configuration[11];
 
     image->staticSlots =
         (const ZamWord *)section(image, ZAMHEADER_STATIC_SLOTS_OFFSET,
