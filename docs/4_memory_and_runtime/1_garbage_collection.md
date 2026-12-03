@@ -36,7 +36,7 @@ Objects whose class has a `Delete` of the program's own are kept on lists of the
 ### What a Minor Collection Reaches
 A minor collection keeps every young object a major collection would, by two means.
 
-* The write barrier. Every store into the heap marks the 512-byte card it lands on as dirty, and a minor collection scans dirty cards for anything pointing into the young generation. The scan does not know what the words it reads are, so a number that looks like a young address keeps that allocation alive until the next major collection.
+* The write barrier. Every store into the heap marks the card it lands on as dirty, `--gc-card-size` bytes of heap (default `512B`), and a minor collection scans dirty cards for anything pointing into the young generation. The scan does not know what the words it reads are, so a number that looks like a young address keeps that allocation alive until the next major collection.
 * Old `Mark`s. A `Mark` may decide what is reachable from anything at all: an encoded field, memory it only points at, memory of the program's own. Old objects whose marking runs a `Mark` other than `Obj`'s own, directly or through a value they hold inline, are kept on a list of their own, and a minor collection runs every one of them again. Old objects that only use `Obj`'s `Mark` are covered by the card scan alone.
 
 Programs whose old generation holds many objects with their own `Mark`, the standard containers among them, pay for those `Mark`s in every minor collection, and in the remark rather than alongside the program.

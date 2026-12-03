@@ -412,6 +412,51 @@ static ZamWord fnv1a(const uint8_t *bytes, uint64_t length) {
     return hash;
 }
 
+// A string lies as the address of its allocation, and two of them are the
+// same string when their bytes are, however each was built. The addresses are
+// asked first all the same: a literal is interned once and named as often as
+// it is written, so the comparison a program makes most often is settled
+// without a read.
+//
+// The length is asked before the bytes rather than as part of them. Two
+// strings of unequal length are already unequal, and nothing about an
+// allocation says how far past the shorter one it is safe to read.
+bool zam_string_eq(const ZamString *left, const ZamString *right) {
+    if (left == right)
+        return true;
+    if (left == NULL || right == NULL)
+        return false;
+    return left->length == right->length &&
+           memcmp(left->bytes, right->bytes, left->length) == 0;
+}
+
+// A string is ordered by its bytes, the address being asked first as it is in
+// equality: a string is its own beginning and stands neither above nor below
+// itself.
+//
+// Only as far as both run can the bytes say anything, so the comparison is
+// made over the shorter length and the lengths settle what it leaves equal —
+// which puts a string below the one it is the beginning of. memcmp is asked
+// only which side of zero it fell on, its magnitude being no part of what it
+// promises.
+ZamInt zam_string_cmp(const ZamString *left, const ZamString *right) {
+    if (left == right)
+        return 0;
+    if (left == NULL || right == NULL)
+        return left == NULL ? -1 : 1;
+    uint64_t shared = left->length < right->length ? left->length : right->length;
+    int order = memcmp(left->bytes, right->bytes, shared);
+    if (order != 0)
+        return order < 0 ? -1 : 1;
+    return (left->length > right->length) - (left->length < right->length);
+}
+
+ZamWord zam_string_hash(const ZamString *s) {
+    if (s == NULL)
+        return 0;
+    return fnv1a((const uint8_t *)s->bytes, s->length);
+}
+
 // An allocation of the given length with its bytes still to be written, which is
 // the shape a string is held in whether it was built here or interned into the
 // static region: the mark word and then the length and the bytes, so the header
@@ -690,29 +735,10 @@ static bool equalValues(ZamThread *thread, ZamTypeID leftType,
             return floatOf(wordOfValue(thread, image, leftType, leftLocation)) ==
                 floatOf(wordOfValue(thread, image, rightType, rightLocation));
 
-        // A string lies as the address of its allocation, and two of them are
-        // the same string when their bytes are, however each was built. The
-        // addresses are asked first all the same: a literal is interned once and
-        // named as often as it is written, so the comparison a program makes
-        // most often is settled without a read.
-        //
-        // The length is asked before the bytes rather than as part of them. Two
-        // strings of unequal length are already unequal, and nothing about an
-        // allocation says how far past the shorter one it is safe to read.
-        case ZAMPRIMITIVE_STRING: {
-           ZamWord left = wordOfValue(thread, image, leftType, leftLocation);
-           ZamWord right = wordOfValue(thread, image, rightType, rightLocation);
-            if (left == right)
-                return true;
-            if (left == 0 || right == 0) {
-                return false;
-            }
-
-            const ZamString *l = zam_string_of((void *)(uintptr_t)left);
-            const ZamString *r = zam_string_of((void *)(uintptr_t)right);
-            return l->length == r->length &&
-                     memcmp(l->bytes, r->bytes, l->length) == 0;
-        }
+        case ZAMPRIMITIVE_STRING:
+            return zam_string_eq(
+                zam_string_of((void *)(uintptr_t)wordOfValue(thread, image, leftType, leftLocation)),
+                zam_string_of((void *)(uintptr_t)wordOfValue(thread, image, rightType, rightLocation)));
 
         case ZAMPRIMITIVE_TYPE:
             return sameTypeID(typeIDAt(thread, leftLocation),
@@ -912,28 +938,9 @@ static ZamInt valuesOrderAt(const ZamImage *image, ZamTypeID leftType,
             return 0;
         }
 
-        // A string is ordered by its bytes, the address being asked first as it
-        // is in equality: a string is its own beginning and stands neither above
-        // nor below itself.
-        //
-        // Only as far as both run can the bytes say anything, so the comparison
-        // is made over the shorter length and the lengths settle what it leaves
-        // equal — which puts a string below the one it is the beginning of.
-        // memcmp is asked only which side of zero it fell on, its magnitude
-        // being no part of what it promises.
-        case ZAMPRIMITIVE_STRING: {
-            if (*left == *right)
-                return 0;
-            if (*left == 0 || *right == 0)
-                return *left == 0 ? -1 : 1;
-            const ZamString *l = zam_string_of((void *)(uintptr_t)*left);
-            const ZamString *r = zam_string_of((void *)(uintptr_t)*right);
-            uint64_t shared = l->length < r->length ? l->length : r->length;
-            int order = memcmp(l->bytes, r->bytes, shared);
-            if (order != 0)
-                return order < 0 ? -1 : 1;
-            return (l->length > r->length) - (l->length < r->length);
-        }
+        case ZAMPRIMITIVE_STRING:
+            return zam_string_cmp(zam_string_of((void *)(uintptr_t)*left),
+                                  zam_string_of((void *)(uintptr_t)*right));
 
         default:
             break;
@@ -1728,13 +1735,8 @@ static ZamWord valueHash(ZamThread *thread, ZamTypeID type, ZamWord location) {
     if (answersThroughObject(image, type))
         return callObjectMethod(thread, image, type, location, ZAMOBJECT_SLOT_HASH, 0);
 
-    if (primitiveOf(image, type) == ZAMPRIMITIVE_STRING) {
-        ZamWord word = wordAt(thread, location);
-        if (word == 0)
-            return 0;
-        const ZamString *s = zam_string_of((void *)(uintptr_t)word);
-        return fnv1a((const uint8_t *)s->bytes, s->length);
-    }
+    if (primitiveOf(image, type) == ZAMPRIMITIVE_STRING)
+        return zam_string_hash(zam_string_of((void *)(uintptr_t)wordAt(thread, location)));
 
     const uint8_t *bytes = zam_thread_location_address(thread, location);
     uint64_t byteCount = zam_type_bytes(image, type);

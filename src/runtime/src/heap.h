@@ -18,10 +18,12 @@
 
 // A card is the span of heap one byte of the card table speaks for. A store of
 // a reference into the heap dirties its card, and a minor collection scans
-// only the dirty ones for what the old generation holds of the young.
-
-#define ZAMHEAP_CARD_SHIFT 9
-#define ZAMHEAP_CARD_BYTES ((uint64_t)1 << ZAMHEAP_CARD_SHIFT)
+// only the dirty ones for what the old generation holds of the young. Its size
+// is a power of two from ZAMHEAP_MIN_CARD_BYTES to ZAMHEAP_MAX_CARD_BYTES, the
+// program's own choice, ZAMHEAP_DEFAULT_CARD_BYTES unless it makes one.
+#define ZAMHEAP_DEFAULT_CARD_BYTES ((uint64_t)512)
+#define ZAMHEAP_MIN_CARD_BYTES ((uint64_t)64)
+#define ZAMHEAP_MAX_CARD_BYTES ((uint64_t)4 << 10)
 
 typedef struct ZamHeapPage ZamHeapPage;
 
@@ -36,6 +38,8 @@ typedef struct ZamHeap {
     uint8_t *base;
     uint64_t byteCount;
     uint8_t *cards;
+    // cardShift is the log of how many bytes a card speaks for.
+    unsigned cardShift;
     ZamHeapPage *pages;
     uint64_t pageCount;
 
@@ -70,10 +74,16 @@ typedef struct ZamHeap {
 } ZamHeap;
 
 // zam_heap_init reserves byteCount bytes of address space, rounded up to a
-// page, along with the card table and the page table that describe it. A run
+// page, along with the card table, of cards cardBytes wide, and the page table
+// that describe it. A cardBytes of zero is ZAMHEAP_DEFAULT_CARD_BYTES. A run
 // of free pages is given back to the system once it has stayed free for
 // returnAge scavenges.
-void zam_heap_init(ZamHeap *heap, uint64_t byteCount, uint64_t returnAge);
+void zam_heap_init(ZamHeap *heap, uint64_t byteCount, uint64_t returnAge, uint64_t cardBytes);
+
+// zam_heap_card_bytes is how many bytes of heap one card speaks for.
+static inline uint64_t zam_heap_card_bytes(const ZamHeap *heap) {
+    return (uint64_t)1 << heap->cardShift;
+}
 
 // zam_heap_destroy gives the whole range back at once.
 void zam_heap_destroy(ZamHeap *heap);
@@ -168,8 +178,8 @@ static inline void zam_heap_dirty(ZamHeap *heap, const void *at,
     uint64_t last = offset + byteCount - 1;
     if (last >= heap->byteCount)
         last = heap->byteCount - 1;
-    uint64_t first = offset >> ZAMHEAP_CARD_SHIFT;
-    uint64_t end = last >> ZAMHEAP_CARD_SHIFT;
+    uint64_t first = offset >> heap->cardShift;
+    uint64_t end = last >> heap->cardShift;
     // Released, so that a marker that finds the card dirty and cleans it
     // reads what was stored before it was dirtied.
     if (first == end) {

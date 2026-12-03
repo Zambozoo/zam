@@ -1225,7 +1225,7 @@ static void stdArrsMarkAll(ZamThread *thread) {
     void *run = zam_native_argument_pointer(thread, 4);
     if (len != 0 && run != NULL) {
         type.arrayLength = len;
-        zam_gc_mark_value(thread, (ZamWord)(uintptr_t)run, type);
+        zam_gc_mark_run(thread, run, type);
     }
     zam_native_return_void(thread);
 }
@@ -2201,7 +2201,7 @@ void *zam_native_argument_pointer(ZamThread *thread, uint64_t wordIndex) {
         thread, zam_native_argument(thread, wordIndex));
     if (!zam_heap_contains(&thread->vm->heap, at))
         return at;
-    zam_heap_dirty(&thread->vm->heap, at, ZAMHEAP_CARD_BYTES);
+    zam_heap_dirty(&thread->vm->heap, at, zam_heap_card_bytes(&thread->vm->heap));
     if (thread->dirtiedCount == thread->dirtiedCapacity) {
         thread->dirtiedCapacity =
             thread->dirtiedCapacity == 0 ? 8 : thread->dirtiedCapacity * 2;

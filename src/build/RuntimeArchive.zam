@@ -72,7 +72,7 @@ public namespace RuntimeArchive {
 
     // CFlags answers the flags C is compiled with for t, against pack's headers
     public fun ArrList[str]*(Target, str) CFlags = (t, pack) {
-        var ArrList[str]* flags = ArrList::[str]New(5U, "-target", t.zig, "-std=gnu11", "-O3", "-fPIC");
+        var ArrList[str]* flags = ArrList::[str]New(6U, "-target", t.zig, "-std=gnu11", "-O3", "-fPIC", "-fvisibility=hidden");
         var ArrList[str]* packed = Pack::CFlags(pack);
         for(var uint i = 0U; i < packed.Len(); i++) {
             flags.AddLast(packed.Get(i));

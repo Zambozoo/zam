@@ -168,9 +168,17 @@ static void *reserve(uint64_t byteCount) {
 static void release(void *at, uint64_t byteCount) { munmap(at, byteCount); }
 #endif
 
-void zam_heap_init(ZamHeap *heap, uint64_t byteCount, uint64_t returnAge) {
+void zam_heap_init(ZamHeap *heap, uint64_t byteCount, uint64_t returnAge, uint64_t cardBytes) {
     *heap = (ZamHeap){0};
     heap->returnAge = returnAge;
+    if (cardBytes == 0)
+        cardBytes = ZAMHEAP_DEFAULT_CARD_BYTES;
+    if (cardBytes < ZAMHEAP_MIN_CARD_BYTES || cardBytes > ZAMHEAP_MAX_CARD_BYTES ||
+        (cardBytes & (cardBytes - 1)) != 0)
+        zam_die(ZAMEXIT_IMAGE, "card size %llu is not a power of two from %llu to %llu\n",
+                (unsigned long long)cardBytes, (unsigned long long)ZAMHEAP_MIN_CARD_BYTES,
+                (unsigned long long)ZAMHEAP_MAX_CARD_BYTES);
+    heap->cardShift = (unsigned)__builtin_ctzll(cardBytes);
     if (byteCount < ZAMHEAP_PAGE_BYTES)
         byteCount = ZAMHEAP_PAGE_BYTES;
     heap->pageCount = (byteCount + ZAMHEAP_PAGE_BYTES - 1) / ZAMHEAP_PAGE_BYTES;
@@ -183,7 +191,7 @@ void zam_heap_init(ZamHeap *heap, uint64_t byteCount, uint64_t returnAge) {
                                 ~(uintptr_t)(ZAMHEAP_PAGE_BYTES - 1));
     heap->reservation = raw;
     heap->base = base;
-    heap->cards = reserve(heap->byteCount >> ZAMHEAP_CARD_SHIFT);
+    heap->cards = reserve(heap->byteCount >> heap->cardShift);
     heap->pages = reserve(heap->pageCount * sizeof *heap->pages);
     heap->objects = reserve(heap->pageCount * OBJECT_MAP_BYTES);
     heap->allocated = reserve(heap->pageCount * OBJECT_MAP_BYTES);
@@ -194,7 +202,7 @@ void zam_heap_destroy(ZamHeap *heap) {
     if (heap->reservation == NULL)
         return;
     release(heap->reservation, heap->byteCount + ZAMHEAP_PAGE_BYTES);
-    release(heap->cards, heap->byteCount >> ZAMHEAP_CARD_SHIFT);
+    release(heap->cards, heap->byteCount >> heap->cardShift);
     release(heap->pages, heap->pageCount * sizeof *heap->pages);
     release(heap->objects, heap->pageCount * OBJECT_MAP_BYTES);
     release(heap->allocated, heap->pageCount * OBJECT_MAP_BYTES);
@@ -635,7 +643,7 @@ uint64_t zam_heap_scavenge(ZamHeap *heap) {
 }
 
 static uint64_t cardCount(const ZamHeap *heap) {
-    return heap->frontier * (ZAMHEAP_PAGE_BYTES >> ZAMHEAP_CARD_SHIFT);
+    return heap->frontier * (ZAMHEAP_PAGE_BYTES >> heap->cardShift);
 }
 
 static void visitDirtyCards(ZamHeap *heap,
@@ -666,13 +674,13 @@ static void visitDirtyCards(ZamHeap *heap,
 
         // A run is visited a page at a time, and a free page not at all:
         // nothing on it is anything's to hold.
-        uint64_t perPage = ZAMHEAP_PAGE_BYTES >> ZAMHEAP_CARD_SHIFT;
+        uint64_t perPage = ZAMHEAP_PAGE_BYTES >> heap->cardShift;
         for (uint64_t at = first; at < card;) {
             uint64_t page = at / perPage;
             uint64_t end = (page + 1) * perPage < card ? (page + 1) * perPage : card;
             if (heap->pages[page].state != PAGE_FREE)
-                visit(context, heap->base + (at << ZAMHEAP_CARD_SHIFT),
-                      heap->base + (end << ZAMHEAP_CARD_SHIFT));
+                visit(context, heap->base + (at << heap->cardShift),
+                      heap->base + (end << heap->cardShift));
             at = end;
         }
     }
@@ -704,7 +712,7 @@ uint64_t zam_heap_preclean_cards(ZamHeap *heap,
                                                const uint8_t *start,
                                                const uint8_t *end),
                                  void *context) {
-    uint64_t perPage = ZAMHEAP_PAGE_BYTES >> ZAMHEAP_CARD_SHIFT;
+    uint64_t perPage = ZAMHEAP_PAGE_BYTES >> heap->cardShift;
     uint64_t count = *(const volatile uint64_t *)&heap->frontier * perPage;
     uint64_t cleaned = 0;
     for (uint64_t card = 0; card < count;) {
@@ -719,8 +727,8 @@ uint64_t zam_heap_preclean_cards(ZamHeap *heap,
             cleaned++;
             if (*(const volatile uint8_t *)&heap->pages[card / perPage].state !=
                 PAGE_FREE)
-                visit(context, heap->base + (card << ZAMHEAP_CARD_SHIFT),
-                      heap->base + ((card + 1) << ZAMHEAP_CARD_SHIFT));
+                visit(context, heap->base + (card << heap->cardShift),
+                      heap->base + ((card + 1) << heap->cardShift));
         }
         card++;
     }

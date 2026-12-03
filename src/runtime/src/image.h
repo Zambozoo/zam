@@ -43,14 +43,19 @@ typedef enum ZamHeaderWord {
 
 // The version the compiler stamps an image with, packed as one word so that a
 // runtime can reject an image with a single comparison and still say which
-// version it was handed. This runtime reads exactly one version: the format is
-// still being decided, so there is nothing yet to be compatible with.
+// version it was handed. This runtime reads its own version and the one before
+// it, which the released compiler a bootstrap begins from still writes: the
+// format is still being decided, so nothing older is kept.
 #define ZAMVERSION_MAJOR 0
-#define ZAMVERSION_MINOR 3
+#define ZAMVERSION_MINOR 4
 #define ZAMVERSION_PATCH 0
 #define ZAMVERSION_WORD                                                       \
     (((ZamWord)ZAMVERSION_MAJOR << 32) | ((ZamWord)ZAMVERSION_MINOR << 16) | \
      (ZamWord)ZAMVERSION_PATCH)
+
+// ZAMVERSION_PREVIOUS_WORD is version 0.3.0, whose configuration has no card
+// size.
+#define ZAMVERSION_PREVIOUS_WORD (((ZamWord)0 << 32) | ((ZamWord)3 << 16))
 
 // The bucket a declared type id falls in. What a type definition means is
 // entirely a matter of which bucket it came out of — the definitions are not
@@ -102,6 +107,7 @@ typedef struct ZamImage {
     double gcRemarkGrowth;
     uint64_t gcPrecleanPasses;
     uint64_t gcReturnAge;
+    uint64_t gcCardBytes;
 
     // typeDefinitionMap gives the body-relative byte offset of each type's
     // definition, indexed by type id. Definitions are not all the same width,

@@ -57,6 +57,7 @@ public namespace ProgramTest {
         Assert::True(Strs::Contains(text, "@zam_image = private constant [3 x i8] c\"\\01\\02\\03\", align 8\n"), text);
         Assert::True(Strs::Contains(text, "@zamProjectNativeTableCount = constant i64 0\n"), text);
         Assert::True(Strs::Contains(text, "@zamStdNativeTableCount = constant i64 0\n"), text);
+        Assert::True(Strs::Contains(text, "declare void @zamrt_panic(ptr, i32) noreturn cold\n"), text);
         Assert::True(Strs::Contains(text, "define internal void @Main.main(ptr %p0, ptr %p1, ptr %p2, ptr %p3) !dbg !"), text);
         Assert::True(Strs::Contains(text, "@zamrt_frame_pop(ptr %p0, ptr %v"), text);
         Assert::True(Strs::Contains(text, "define internal void @zam_entry("), text);
@@ -89,7 +90,11 @@ public namespace ProgramTest {
         Assert::True(!Strs::Contains(text, "Main.main: "), text);
         Assert::True(!Strs::Contains(text, "zam_static.Main.counter: "), text);
         Assert::True(!Strs::Contains(text, "zam_static.Main.Color.Green: "), text);
-        Assert::True(Strs::Contains(text, "call ptr (ptr, i64) @zamrt_static(ptr %p0, i64 "), text);
+        Assert::True(Strs::Contains(text, "call ptr (ptr) @zamrt_statics(ptr %p0)"), text);
+        var str main = Strs::Slice(text, Strs::Index(text, "define internal void @Main.main(").0, Strs::ByteLen(text));
+        main = Strs::Slice(main, 0U, Strs::Index(main, "\n}\n").0);
+        var uint at = Strs::Index(main, "@zamrt_statics(ptr %p0)").0;
+        Assert::False(Strs::Contains(Strs::Slice(main, at + 1U, Strs::ByteLen(main)), "@zamrt_statics(ptr %p0)"), main);
 
         var Target host, Err* err = Zig::Host(FS::TempDir());
         if(Assert::True(err == null, "zig reports no host")) {
@@ -323,11 +328,19 @@ public namespace ProgramTest {
         var Module* m = ProgramTest::lowered("    static fun void(uint, str...) main = (argC, argV) {\n" +
             "        var str s = \"a\" + argC{str} + \"b\";\n" +
             "        var byte* b = s{byte*};\n" +
+            "        var bool same = s == \"ab\" || s != \"ba\";\n" +
+            "        var bool below = s < \"ab\";\n" +
+            "        var int order = s <=> \"ab\";\n" +
+            "        var int hash = #s;\n" +
             "    }\n");
         var str text = m.Text();
         Assert::True(!Strs::Contains(text, "Main.main: "), text);
         Assert::True(Strs::Contains(text, "@zamrt_str(ptr %p0, ptr @zam.type."), text);
         Assert::True(Strs::Contains(text, "@zamrt_concat(ptr %p0, ptr %v"), text);
+        Assert::True(Strs::Contains(text, "call i8 (ptr, ptr) @zamrt_str_eq(ptr %v"), text);
+        Assert::True(Strs::Contains(text, "call i64 (ptr, ptr) @zamrt_str_cmp(ptr %v"), text);
+        Assert::True(Strs::Contains(text, "call i64 (ptr) @zamrt_str_hash(ptr %v"), text);
+        Assert::False(Strs::Contains(text, "@zamrt_eq(ptr %p0") || Strs::Contains(text, "@zamrt_cmp(ptr %p0") || Strs::Contains(text, "@zamrt_hash(ptr %p0"), text);
         Assert::True(Strs::Contains(text, ", 16, !dbg !"), text);
 
         var Target host, Err* err = Zig::Host(FS::TempDir());

@@ -131,14 +131,14 @@ void zamrt_handler_push(ZamThread *thread, ZamHandler *handler, ZamFrame *frame)
 // the thread was and ends the program with status. check says the message is
 // a failed check's, written as the runtime writes its own errors. skip is how
 // many of the innermost frames the trace leaves out.
-_Noreturn void zamrt_raise(ZamThread *thread, uint8_t status, bool check, const char *message,
+__attribute__((cold)) _Noreturn void zamrt_raise(ZamThread *thread, uint8_t status, bool check, const char *message,
                            uint64_t length, uint64_t skip);
 
 // zamrt_fault raises a panic for the invalid access thread faulted at,
 // which ends the program by fault, its signal or exception code, if nothing
 // recovers it. bus says the access was to memory that is mapped but not
 // backed.
-_Noreturn void zamrt_fault(ZamThread *thread, uint32_t fault, uintptr_t address, bool bus);
+__attribute__((cold)) _Noreturn void zamrt_fault(ZamThread *thread, uint32_t fault, uintptr_t address, bool bus);
 
 // zamrt_panicking reports whether thread is still unwinding for the panic that
 // landed at handler, none of its function's defers having recovered it.
@@ -146,7 +146,7 @@ bool zamrt_panicking(ZamThread *thread, ZamHandler *handler);
 
 // zamrt_unwind leaves the function of handler, the thread's innermost, whose
 // defers have all run without recovering the panic, and unwinds to the next.
-_Noreturn void zamrt_unwind(ZamThread *thread, ZamHandler *handler);
+__attribute__((cold)) _Noreturn void zamrt_unwind(ZamThread *thread, ZamHandler *handler);
 
 // zamrt_recover stops the panic the function running in frame is unwinding
 // for, and answers it, or NULL when that function is unwinding for none.
@@ -217,11 +217,11 @@ typedef enum ZamPanic {
 } ZamPanic;
 
 // zamrt_panic raises a panic for a failed check.
-_Noreturn void zamrt_panic(ZamThread *thread, ZamPanic panic);
+__attribute__((cold)) _Noreturn void zamrt_panic(ZamThread *thread, ZamPanic panic);
 
 // zamrt_unsupported ends the program on reaching code native compilation
 // could not compile, saying what it was.
-_Noreturn void zamrt_unsupported(ZamThread *thread, const char *what);
+__attribute__((cold)) _Noreturn void zamrt_unsupported(ZamThread *thread, const char *what);
 
 // zamrt_exit ends the program with status, kept to its low eight bits.
 _Noreturn void zamrt_exit(ZamThread *thread, int64_t status);
@@ -303,6 +303,12 @@ int64_t zamrt_cmp(ZamThread *thread, const ZamWord *aType, const void *a, const 
 uint64_t zamrt_hash(ZamThread *thread, const ZamWord *type, const void *value);
 ZamString *zamrt_str(ZamThread *thread, const ZamWord *type, const void *value);
 
+// zamrt_str_eq, zamrt_str_cmp and zamrt_str_hash are zamrt_eq, zamrt_cmp and
+// zamrt_hash of two strings, or one.
+bool zamrt_str_eq(const ZamString *a, const ZamString *b);
+int64_t zamrt_str_cmp(const ZamString *a, const ZamString *b);
+uint64_t zamrt_str_hash(const ZamString *s);
+
 // zamrt_spawn starts a thread, of the thread type whose id's words are
 // threadType, calling entry through self with args, which info lays out after
 // a slot for self. resultType is the id's words of what it answers, or NULL
@@ -380,5 +386,9 @@ void zamrt_call_native(ZamThread *thread, uint64_t index, ZamWord *args, uint64_
 
 // zamrt_static is the address of the static slot slot.
 uint8_t *zamrt_static(ZamThread *thread, uint64_t slot);
+
+// zamrt_statics is where the static region begins, which a slot lies at its
+// offset into.
+uint8_t *zamrt_statics(ZamThread *thread);
 
 // The posit arithmetic compiled code calls is posit.h's, unchanged.

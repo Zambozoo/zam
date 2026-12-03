@@ -58,6 +58,14 @@ void zam_value_free(ZamThread *thread, ZamTypeID type, ZamWord pointer);
 // zam_string_concat allocates the string left then right.
 void *zam_string_concat(ZamThread *thread, const void *left, const void *right);
 
+// zam_string_eq, zam_string_cmp and zam_string_hash are equality, order and
+// hashing of strings, which zam_value_eq, zam_value_cmp and zam_value_hash
+// answer the same for a string. A null string is equal only to itself, below
+// every other and hashes to zero.
+bool zam_string_eq(const ZamString *left, const ZamString *right);
+ZamInt zam_string_cmp(const ZamString *left, const ZamString *right);
+ZamWord zam_string_hash(const ZamString *s);
+
 // zam_instance_type is the type of the instance at instance, read off its
 // header.
 ZamTypeID zam_instance_type(const void *instance);

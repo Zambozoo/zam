@@ -141,9 +141,9 @@ public class Program {
         p.declare("zamrt_frame_push", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_frame_pop", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), false);
         p.declare("zamrt_safepoint", IrType::Void(), ArrList::[IrType*]New(1U, ptr), false);
-        p.declare("zamrt_unsupported", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true);
-        p.declare("zamrt_panic", IrType::Void(), ArrList::[IrType*]New(2U, ptr, i32), true);
-        p.declare("zamrt_static", ptr, ArrList::[IrType*]New(2U, ptr, i64), false);
+        p.declare("zamrt_unsupported", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true).attributes.AddLast("cold");
+        p.declare("zamrt_panic", IrType::Void(), ArrList::[IrType*]New(2U, ptr, i32), true).attributes.AddLast("cold");
+        p.declare("zamrt_statics", ptr, ArrList::[IrType*]New(1U, ptr), false);
         p.declare("zamrt_concat", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_str", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_interface_entry", ptr, ArrList::[IrType*]New(4U, ptr, ptr, i32, i32), false);
@@ -151,6 +151,9 @@ public class Program {
         p.declare("zamrt_eq", IrType::Int(8U), ArrList::[IrType*]New(5U, ptr, ptr, ptr, ptr, ptr), false);
         p.declare("zamrt_cmp", i64, ArrList::[IrType*]New(5U, ptr, ptr, ptr, ptr, ptr), false);
         p.declare("zamrt_hash", i64, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
+        p.declare("zamrt_str_eq", IrType::Int(8U), ArrList::[IrType*]New(2U, ptr, ptr), false);
+        p.declare("zamrt_str_cmp", i64, ArrList::[IrType*]New(2U, ptr, ptr), false);
+        p.declare("zamrt_str_hash", i64, ArrList::[IrType*]New(1U, ptr), false);
         p.declare("zamrt_any_box", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_any_unbox", IrType::Void(), ArrList::[IrType*]New(4U, ptr, ptr, ptr, ptr), false);
         p.declare("zamrt_subtype_of", IrType::Int(8U), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
@@ -176,7 +179,7 @@ public class Program {
         p.declare("zamrt_delete", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_handler_push", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
         p.declare("zamrt_panicking", IrType::Int(8U), ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_unwind", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true);
+        p.declare("zamrt_unwind", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true).attributes.AddLast("cold");
         if(Strs::HasPrefix(triple, "aarch64") && Strs::Contains(triple, "windows")) {
             p.setjmp = p.declare("__mingw_setjmp", i32, ArrList::[IrType*]New(1U, ptr), false);
         } else if(Strs::Contains(triple, "windows")) {

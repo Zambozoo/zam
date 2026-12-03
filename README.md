@@ -15,5 +15,15 @@ namespace Main {
 ## Getting Started
 The best place to start is the [documentation](docs).
 
-## TODO
-* Self Compile
+## Installation
+Zam can be installed through homewbrew or scoop.
+
+Mac/Linux
+```
+brew install zambozoo/zam
+```
+
+Windows
+```
+scoop install zambozoo/zam
+```

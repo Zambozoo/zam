@@ -67,6 +67,10 @@ public class Command {
             return StrErr::New("gc return age must be positive: " + age{str});
         }
 
+        public fun Err*(int, int, int) InvalidGCCardSize = (min, max, size) {
+            return StrErr::New("gc card size must be a power of two within [" + ByteSize::Format(min) + ", " + ByteSize::Format(max) + "]: " + ByteSize::Format(size));
+        }
+
         public fun Err*(int, int, int) InvalidHeapAndNurserySize = (default, size, nursery) {
             return StrErr::New("heap size " + ByteSize::Format(size) + " and nursery size " + ByteSize::Format(nursery) + " must not exceed max heap size " + ByteSize::Format(default));
         }
@@ -88,6 +92,9 @@ public class Command {
         var flt$ gcRemarkGrowth = 1.0;
         var int$ gcPrecleanPasses = 2;
         var int$ gcReturnAge = 3;
+        var int$ gcCardSize = 512;
+        var int$ minGCCardSize = 64;
+        var int$ maxGCCardSize = 4096;
         var int$ maxGCPrecleanPasses = 16;
         var int$ maxGCMarkers = 64;
     }
@@ -107,6 +114,7 @@ public class Command {
     public var flt gcRemarkGrowth;
     public var int gcPrecleanPasses;
     public var int gcReturnAge;
+    public var int gcCardSize;
     public var Optimization optimization;
     public var Target target;
     public var bool hasTarget;
@@ -181,6 +189,7 @@ public class Command {
         o.Set("GCRemarkGrowth", JSON::NewFlt(this.gcRemarkGrowth));
         o.Set("GCPrecleanPasses", JSON::NewInt(this.gcPrecleanPasses));
         o.Set("GCReturnAge", JSON::NewInt(this.gcReturnAge));
+        o.Set("GCCardSize", JSON::NewInt(this.gcCardSize));
         o.Set("Optimization", JSON::NewStr(this.optimization{str}));
         if(!this.hasTarget) {
             o.Set("Target", JSON::Null());
@@ -317,6 +326,7 @@ public class Command {
         var Flag* gcRemarkGrowth = fs.Float("gc-remark-growth", "", Default::gcRemarkGrowth, "1", "fraction of its size the heap may grow by while marking alongside the program before the remark is forced");
         var Flag* gcPrecleanPasses = fs.Int("gc-preclean-passes", "", Default::gcPrecleanPasses, "passes over the cards dirtied while marking alongside the program, before the remark");
         var Flag* gcReturnAge = fs.Int("gc-return-age", "", Default::gcReturnAge, "collections a run of free pages waits before it is given back to the system");
+        var Flag* gcCardSize = fs.Size("gc-card-size", "", Default::gcCardSize, "bytes of heap one card of the write barrier covers, a power of two");
         var Flag* optimize = fs.Text("optimize", "O", "2", "how far to optimize the program: 0, 1, 2, 3, or s for size");
         var Flag* targetFlag = null;
         var Flag* version = null;
@@ -430,6 +440,10 @@ public class Command {
         if(gcReturnAge.intValue < 1) {
             return (null, Errs::InvalidGCReturnAge(gcReturnAge.intValue));
         }
+        var int card = gcCardSize.intValue;
+        if(card < Default::minGCCardSize || card > Default::maxGCCardSize || (card & (card - 1)) != 0) {
+            return (null, Errs::InvalidGCCardSize(Default::minGCCardSize, Default::maxGCCardSize, card));
+        }
         if(heapSize.intValue > maxHeapSize.intValue || nurserySize.intValue > maxHeapSize.intValue) {
             return (null, Errs::InvalidHeapAndNurserySize(maxHeapSize.intValue, heapSize.intValue, nurserySize.intValue));
         }
@@ -459,6 +473,7 @@ public class Command {
         c.gcRemarkGrowth = gcRemarkGrowth.fltValue;
         c.gcPrecleanPasses = gcPrecleanPasses.intValue;
         c.gcReturnAge = gcReturnAge.intValue;
+        c.gcCardSize = gcCardSize.intValue;
         c.optimization = optimization;
         if(runPattern != null) {
             c.runPattern = runPattern.strValue;

@@ -103,7 +103,7 @@ static _Noreturn void land(ZamThread *thread, ZamHandler *handler) {
     // The cards a native running here was handed are dirtied, as its return
     // would have dirtied them.
     for (uint64_t at = handler->dirtiedCount; at < thread->dirtiedCount; at++)
-        zam_heap_dirty(&thread->vm->heap, thread->dirtied[at], ZAMHEAP_CARD_BYTES);
+        zam_heap_dirty(&thread->vm->heap, thread->dirtied[at], zam_heap_card_bytes(&thread->vm->heap));
     thread->dirtiedCount = handler->dirtiedCount;
     thread->operandCount = handler->operandCount;
     thread->markByteCount = handler->markByteCount;
@@ -265,8 +265,7 @@ _Noreturn void zamrt_start(int argc, const char *argv[], const uint8_t *image, s
 
     ZamVM *vm = &startVM;
     zam_vm_init(vm, image, imageBytes);
-    vm->compiledClasses = classes;
-    vm->compiledClassCount = classCount;
+    zam_vm_set_compiled_classes(vm, classes, classCount);
     vm->compiledFunctions = functions;
     vm->compiledFunctionCount = functionCount;
     ZamThread *thread = &vm->main;
@@ -462,6 +461,18 @@ uint64_t zamrt_hash(ZamThread *thread, const ZamWord *type, const void *value) {
     return zam_value_hash(thread, zam_type_id_read(type), value);
 }
 
+bool zamrt_str_eq(const ZamString *a, const ZamString *b) {
+    return zam_string_eq(a, b);
+}
+
+int64_t zamrt_str_cmp(const ZamString *a, const ZamString *b) {
+    return zam_string_cmp(a, b);
+}
+
+uint64_t zamrt_str_hash(const ZamString *s) {
+    return zam_string_hash(s);
+}
+
 void zamrt_stamp(ZamThread *thread, const ZamWord *type, void *value) {
     zam_value_stamp(thread, zam_type_id_read(type), value);
 }
@@ -545,7 +556,7 @@ void zamrt_call_native(ZamThread *thread, uint64_t index, ZamWord *args, uint64_
     zam_thread_push_function(thread, base);
     fn(thread);
     for (uint64_t at = dirtied; at < thread->dirtiedCount; at++)
-        zam_heap_dirty(&vm->heap, thread->dirtied[at], ZAMHEAP_CARD_BYTES);
+        zam_heap_dirty(&vm->heap, thread->dirtied[at], zam_heap_card_bytes(&vm->heap));
     thread->dirtiedCount = dirtied;
     if (thread->functionEntry != enclosingEntry)
         zam_die(ZAMEXIT_PANIC, "native returned without calling zam_native_return\n");
@@ -652,4 +663,8 @@ ZamEntry zamrt_interface_entry(ZamThread *thread, const void *receiver, ZamTypeS
 
 uint8_t *zamrt_static(ZamThread *thread, uint64_t slot) {
     return zam_vm_static(thread->vm, slot);
+}
+
+uint8_t *zamrt_statics(ZamThread *thread) {
+    return thread->vm->statics;
 }

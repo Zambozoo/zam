@@ -19,9 +19,9 @@ public class ImageWriter {
     // magic is the eight bytes every image opens with
     static var str$ magic = "ZAM_LANG";
     // version is the image version, major, minor and patch each in a field of its own
-    static var uint$ version = 0U << 32U | 3U << 16U | 0U;
+    static var uint$ version = 0U << 32U | 4U << 16U | 0U;
     // configurationWords is how many words of runtime configuration open the body
-    static var uint$ configurationWords = 10U;
+    static var uint$ configurationWords = 11U;
 
     var Model* model;
     var Command* cmd;
@@ -127,6 +127,7 @@ public class ImageWriter {
         ImageWriter::word(this.body, Flts::ToBits(this.cmd.gcRemarkGrowth));
         ImageWriter::word(this.body, this.cmd.gcPrecleanPasses{uint});
         ImageWriter::word(this.body, this.cmd.gcReturnAge{uint});
+        ImageWriter::word(this.body, this.cmd.gcCardSize{uint});
     }
 
     // interned answers the definition of t, a type of the thread, function, pointer or tuple bucket numbered b

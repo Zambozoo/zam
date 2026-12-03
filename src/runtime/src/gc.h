@@ -79,6 +79,9 @@ bool zam_gc_collecting(const ZamThread *thread);
 // reference is queued, and a value laid out inline is walked where it lies.
 void zam_gc_mark_value(ZamThread *thread, ZamWord location, ZamTypeID type);
 
+// zam_gc_mark_run says the run of type, an array type, at run is reachable.
+void zam_gc_mark_run(ZamThread *thread, void *run, ZamTypeID type);
+
 // zam_gc_mark_members walks the members of the instance at a location, which
 // is what Object's Mark does.
 void zam_gc_mark_members(ZamThread *thread, ZamWord instance);

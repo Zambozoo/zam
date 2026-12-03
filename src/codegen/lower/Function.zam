@@ -72,6 +72,8 @@ public class Function {
     var Module.Instr* alloca;
     // push is the call entering the frame, located once the function is named
     var Module.Instr* push;
+    // statics is where the static region begins, or null until the function asks
+    var Value* statics;
     var str frame;
     var Value* slots;
     var Module.Global* info;
@@ -992,7 +994,21 @@ public class Function {
 
     // staticAt answers the address of the static slot slot
     fun Value*(uint) staticAt = (slot) {
-        return this.p.Call(this.b, "zamrt_static", ArrList::[Value*]New(2U, this.threadValue(), Program::Word(slot)));
+        return this.b.Gep(IrType::Int(8U), this.Statics(), ArrList::[Value*]New(1U, Program::Word(this.p.statics.Offsets().Get(slot))), true);
+    }
+
+    // Statics answers where the static region begins, asked once, in the entry
+    public fun Value*() Statics = () {
+        if(this.statics == null) {
+            var Module.Block* at = this.b.Block();
+            var str location = this.b.Location;
+            this.b.At(this.entry);
+            this.locate(this.startLine, 0U);
+            this.statics = this.p.Call(this.b, "zamrt_statics", ArrList::[Value*]New(1U, this.threadValue()));
+            this.b.At(at);
+            this.b.Location = location;
+        }
+        return this.statics;
     }
 
     // variable declares the local v, holding what it is initialized to

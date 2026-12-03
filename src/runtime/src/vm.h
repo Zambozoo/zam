@@ -298,11 +298,20 @@ typedef struct ZamVM {
     // only the fresh allocations youngSpans lays out are reached.
     bool freshOnly;
 
+    // retracing is set while a minor collection runs the old Marks of the
+    // program's own again, once every dirty card has been scanned.
+    bool retracing;
+
     // youngSpans is the young generation sorted by address during a minor
     // collection, as a start and an end for each allocation, which is what a
     // word on a dirty card is looked up in.
     uintptr_t *youngSpans;
     uint64_t youngSpanCount;
+    // youngPages holds, for each page of the heap, the youngEpoch the spans
+    // were last laid out in if one of them lies on it, so a word into any
+    // other page is answered without searching them.
+    uint32_t *youngPages;
+    uint32_t youngEpoch;
     uint64_t youngSpanCapacity;
 
     // main is the thread control begins on and the head of the list of every
@@ -318,6 +327,10 @@ typedef struct ZamVM {
     // program has, sorted by short id.
     const ZamCompiledClass *compiledClasses;
     uint64_t compiledClassCount;
+    // compiledIndex is an open-addressed table of compiledMask + 1 slots, each
+    // naming one past the index of a compiled class, or 0 for none.
+    uint32_t *compiledIndex;
+    uint64_t compiledMask;
 
     // compiledFunctions names the functions of the program, the first by
     // function id 1.
@@ -344,6 +357,10 @@ uint8_t *zam_vm_static(ZamVM *vm, uint64_t slot);
 // zam_vm_compiled_class is what the program compiled of the type shortID, or
 // NULL where it compiled nothing.
 const ZamCompiledClass *zam_vm_compiled_class(const ZamVM *vm, ZamTypeShort shortID);
+
+// zam_vm_set_compiled_classes gives the VM the count compiled classes at
+// classes, sorted by short id, indexed for zam_vm_compiled_class.
+void zam_vm_set_compiled_classes(ZamVM *vm, const ZamCompiledClass *classes, uint64_t count);
 
 // zam_vm_compiled_method is the compiled body of the methodIndex'th method of
 // the class shortID, or NULL where the program has none compiled.

@@ -139,6 +139,7 @@ public namespace CommandTest {
         Assert::[flt]Equal(1.0, c.gcRemarkGrowth);
         Assert::[int]Equal(2, c.gcPrecleanPasses);
         Assert::[int]Equal(3, c.gcReturnAge);
+        Assert::[int]Equal(512, c.gcCardSize);
         Assert::[Optimization]Equal(Optimization::Default, c.optimization);
         Assert::True(!c.hasTarget, "a target by default");
         Assert::True(c.writeProject, "the command line does not write the project");
@@ -198,12 +199,13 @@ public namespace CommandTest {
     }
 
     public fun void(uint, str...) GCFlags = (argC, argV) {
-        var Command* c = CommandTest::accepts("zam build --gc-markers 4 --gc-concurrent=false --gc-remark-growth 0.5 --gc-preclean-passes 3 --gc-return-age 5 input");
+        var Command* c = CommandTest::accepts("zam build --gc-markers 4 --gc-concurrent=false --gc-remark-growth 0.5 --gc-preclean-passes 3 --gc-return-age 5 --gc-card-size 128B input");
         Assert::[int]Equal(4, c.gcMarkers);
         Assert::False(c.gcConcurrent, "gc is concurrent");
         Assert::[flt]Equal(0.5, c.gcRemarkGrowth);
         Assert::[int]Equal(3, c.gcPrecleanPasses);
         Assert::[int]Equal(5, c.gcReturnAge);
+        Assert::[int]Equal(128, c.gcCardSize);
         CommandTest::rejects("zam build -g 1.5 input", "gc trigger ratio must be within (0, 1]: 1.5");
         CommandTest::rejects("zam build -g 0 input", "gc trigger ratio must be within (0, 1]: 0");
         CommandTest::rejects("zam build --gc-markers -1 input", "gc markers must be within [0, 64]: -1");
@@ -211,6 +213,9 @@ public namespace CommandTest {
         CommandTest::rejects("zam build --gc-remark-growth 0 input", "gc remark growth must be positive: 0");
         CommandTest::rejects("zam build --gc-preclean-passes 17 input", "gc preclean passes must be within [0, 16]: 17");
         CommandTest::rejects("zam build --gc-return-age 0 input", "gc return age must be positive: 0");
+        CommandTest::rejects("zam build --gc-card-size 32B input", "gc card size must be a power of two within [64B, 4KB]: 32B");
+        CommandTest::rejects("zam build --gc-card-size 8KB input", "gc card size must be a power of two within [64B, 4KB]: 8KB");
+        CommandTest::rejects("zam build --gc-card-size 768B input", "gc card size must be a power of two within [64B, 4KB]: 768B");
     }
 
     public fun void(uint, str...) Optimizations = (argC, argV) {
@@ -280,9 +285,9 @@ public namespace CommandTest {
             return;
         }
         var JSON* j = parsed;
-        Assert::[uint]Equal(27U, j.Len());
+        Assert::[uint]Equal(28U, j.Len());
         Assert::[str]Equal("Verb", j.Keys().Get(0U));
-        Assert::[str]Equal("WriteProject", j.Keys().Get(26U));
+        Assert::[str]Equal("WriteProject", j.Keys().Get(27U));
         Assert::[str]Equal("build", j.Get("Verb").0.AsStr());
         Assert::[str]Equal(CommandTest::input("input"), j.Get("InputPath").0.AsStr());
         Assert::[str]Equal("out", j.Get("OutputPath").0.AsStr());
@@ -290,6 +295,7 @@ public namespace CommandTest {
         Assert::[flt]Equal(0.75, j.Get("GCTriggerRatio").0.AsFlt());
         Assert::[int]Equal(524288, j.Get("InitialStackSize").0.AsInt());
         Assert::[int]Equal(68719476736, j.Get("MaxHeapSize").0.AsInt());
+        Assert::[int]Equal(512, j.Get("GCCardSize").0.AsInt());
         Assert::[str]Equal("2", j.Get("Optimization").0.AsStr());
         Assert::[uint]Equal(0U, j.Get("RunArgs").0.Len());
         Assert::[str]Equal("aarch64-macos", j.Get("Target").0.Get("Name").0.AsStr());

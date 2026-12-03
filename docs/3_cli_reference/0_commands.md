@@ -80,6 +80,7 @@ Also baked into the program. See [Garbage Collection](../4_memory_and_runtime/1_
 | `--gc-remark-growth` | `1` | > 0 | fraction of its size the heap may grow by while marking alongside the program before the remark is forced |
 | `--gc-preclean-passes` | `2` | 0–16 | passes over the cards dirtied while marking alongside the program, before the remark |
 | `--gc-return-age` | `3` | ≥ 1 | collections a run of free pages waits before its memory is given back to the system |
+| `--gc-card-size` | `512B` | power of two, `64B`–`4KB` | bytes of heap one card of the write barrier covers |
 
 ## test
 `zam test` takes test files, directories holding them, and directories written with a trailing `/...` to include every directory beneath them; the current directory by default.

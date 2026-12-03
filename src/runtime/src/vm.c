@@ -29,7 +29,7 @@ static void resetThreshold(ZamVM *vm) {
 // postImageLoad sets up what the image carries: the heap counters, the
 // statics, the native table and the main thread.
 static void postImageLoad(ZamVM *vm) {
-    zam_heap_init(&vm->heap, vm->image.maxHeapSize, vm->image.gcReturnAge);
+    zam_heap_init(&vm->heap, vm->image.maxHeapSize, vm->image.gcReturnAge, vm->image.gcCardBytes);
     vm->gcTriggerRatio = vm->image.gcTriggerRatio;
     vm->heapByteCount = vm->image.initialHeapSize;
     vm->nurseryByteCount = vm->image.nurserySize;
@@ -149,11 +149,13 @@ void zam_vm_free(ZamVM *vm) {
 
     free(vm->natives);
     free(vm->statics);
+    free(vm->compiledIndex);
     free(vm->markableDecls);
     free(vm->customMarkDecls);
     free(vm->customDeleteDecls);
     free(vm->shared);
     free(vm->youngSpans);
+    free(vm->youngPages);
     free(vm->heldCards);
     free(vm->retrace);
     pthread_mutex_destroy(&vm->collectionLock);
@@ -187,8 +189,39 @@ uint8_t *zam_vm_static(ZamVM *vm, uint64_t slot) {
     return vm->statics + zam_image_static_offset(&vm->image, slot);
 }
 
+static uint64_t compiledSlot(ZamTypeShort shortID, uint64_t mask) {
+    return ((uint64_t)shortID * 0x9E3779B97F4A7C15ULL >> 32) & mask;
+}
+
+void zam_vm_set_compiled_classes(ZamVM *vm, const ZamCompiledClass *classes, uint64_t count) {
+    vm->compiledClasses = classes;
+    vm->compiledClassCount = count;
+    uint64_t slots = 16;
+    while (slots < count * 2)
+        slots *= 2;
+    vm->compiledMask = slots - 1;
+    vm->compiledIndex = zam_alloc(slots * sizeof *vm->compiledIndex);
+    memset(vm->compiledIndex, 0, slots * sizeof *vm->compiledIndex);
+    for (uint64_t index = 0; index < count; index++) {
+        uint64_t slot = compiledSlot(classes[index].shortID, vm->compiledMask);
+        while (vm->compiledIndex[slot] != 0)
+            slot = (slot + 1) & vm->compiledMask;
+        vm->compiledIndex[slot] = (uint32_t)(index + 1);
+    }
+}
+
 const ZamCompiledClass *zam_vm_compiled_class(const ZamVM *vm, ZamTypeShort shortID) {
     const ZamCompiledClass *classes = vm->compiledClasses;
+    if (vm->compiledIndex != NULL) {
+        for (uint64_t slot = compiledSlot(shortID, vm->compiledMask);;
+             slot = (slot + 1) & vm->compiledMask) {
+            uint32_t at = vm->compiledIndex[slot];
+            if (at == 0)
+                return NULL;
+            if (classes[at - 1].shortID == shortID)
+                return &classes[at - 1];
+        }
+    }
     uint64_t low = 0, high = vm->compiledClassCount;
     while (low < high) {
         uint64_t mid = low + (high - low) / 2;

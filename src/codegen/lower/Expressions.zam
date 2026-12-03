@@ -635,6 +635,9 @@ class Expressions {
                     return this.unsupported("hashing " + t.Text());
                 }
                 var Value* v = this.Of(x.operand);
+                if(this.kindOf(t) == Kind::String) {
+                    return this.p.Call(this.b, "zamrt_str_hash", ArrList::[Value*]New(1U, this.b.Cast("inttoptr", v, IrType::Ptr())));
+                }
                 return this.p.Call(this.b, "zamrt_hash", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(t), this.WordsOf(v, t)));
             }
             case (TokenKind::At)
@@ -688,6 +691,9 @@ class Expressions {
         var Type* rt = this.typeOf(r);
         var Value* left = this.Of(l);
         var Value* right = this.Of(r);
+        if(this.kindOf(lt) == Kind::String && this.kindOf(rt) == Kind::String) {
+            return this.stringComparison(x, left, right);
+        }
         var ArrList[Value*]* args = ArrList::[Value*]New(5U, this.e.threadValue(), this.p.TypeID(lt), this.WordsOf(left, lt), this.p.TypeID(rt), this.WordsOf(right, rt));
         if(x.operator == TokenKind::EqualEqual || x.operator == TokenKind::BangEqual) {
             var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_eq", args), Value::Uint(IrType::Int(8U), 0U));
@@ -696,7 +702,24 @@ class Expressions {
             }
             return this.zext(equal);
         }
-        var Value* order = this.p.Call(this.b, "zamrt_cmp", args);
+        return this.ordered(x, this.p.Call(this.b, "zamrt_cmp", args));
+    }
+
+    // stringComparison compares the strings left and right by their bytes
+    fun Value*(ast.Expr.NAry*, Value*, Value*) stringComparison = (x, left, right) {
+        var ArrList[Value*]* args = ArrList::[Value*]New(2U, this.b.Cast("inttoptr", left, IrType::Ptr()), this.b.Cast("inttoptr", right, IrType::Ptr()));
+        if(x.operator == TokenKind::EqualEqual || x.operator == TokenKind::BangEqual) {
+            var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_str_eq", args), Value::Uint(IrType::Int(8U), 0U));
+            if(x.operator == TokenKind::BangEqual) {
+                equal = this.b.Not(equal);
+            }
+            return this.zext(equal);
+        }
+        return this.ordered(x, this.p.Call(this.b, "zamrt_str_cmp", args));
+    }
+
+    // ordered answers what x's operator makes of order, a comparison's sign
+    fun Value*(ast.Expr.NAry*, Value*) ordered = (x, order) {
         if(x.operator == TokenKind::Spaceship) {
             return order;
         }
@@ -1314,15 +1337,15 @@ class Expressions {
                 return this.unsupported("native " + id + " of " + t.Text() + ", which has no values");
             }
             var IrType* i64 = IrType::Int(64U);
-            var ArrList[Value*]* slots = ArrList::[Value*]New(0U);
+            var ArrList[Value*]* offsets = ArrList::[Value*]New(0U);
             for(var uint i = 0U; i < values.Len(); i++) {
-                slots.AddLast(Program::Word(this.p.statics.FieldSlot(values.Get(i))));
+                offsets.AddLast(Program::Word(this.p.statics.Offsets().Get(this.p.statics.FieldSlot(values.Get(i)))));
             }
-            var Module.Global* table = this.p.module.AddGlobal(d.name.value{str} + ".slots." + this.p.Unnamed(){str}, IrType::Array(slots.Len(), i64), Value::Array(i64, slots));
+            var Module.Global* table = this.p.module.AddGlobal(d.name.value{str} + ".offsets." + this.p.Unnamed(){str}, IrType::Array(offsets.Len(), i64), Value::Array(i64, offsets));
             table.constant = true;
             table.linkage = "private";
             var Value* at = this.b.Gep(i64, table.Ref(), ArrList::[Value*]New(1U, this.enumOrdinal(args.Get(0U), members, stride)), true);
-            var Value* address = this.p.Call(this.b, "zamrt_static", ArrList::[Value*]New(2U, this.e.threadValue(), this.b.Load(i64, at, false, 0U)));
+            var Value* address = this.b.Gep(IrType::Int(8U), this.e.Statics(), ArrList::[Value*]New(1U, this.b.Load(i64, at, false, 0U)), true);
             this.b.Store(this.b.Cast("ptrtoint", address, i64), out, false, 0U);
         } else {
             var uint size = this.p.layout.FieldInfo(t).0;

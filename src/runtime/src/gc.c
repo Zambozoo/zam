@@ -128,11 +128,15 @@ static void trace(ZamThread *collector, void *object) {
         if (!zam_type_is_class(image, header->shortID))
             return;
 
+        uint64_t count = header->elementCount;
+        if (count == 1) {
+            call(collector, (ZamWord)(uintptr_t)object, ZAMOBJECT_SLOT_MARK);
+            return;
+        }
        ZamTypeID element = {.shortID = header->shortID};
         if (mark->kind == ZAMOBJECT_TAILED_INSTANCE)
             element.tailLength = zam_object_tail_length_of(object);
         uint64_t stride = zam_type_bytes(image, element);
-        uint64_t count = header->elementCount;
         for (uint64_t index = 0; index < count; index++)
             call(collector,
                  (ZamWord)(uintptr_t)((uint8_t *)object + index * stride),
@@ -583,6 +587,24 @@ static void addSpans(ZamVM *vm, const ZamObjectList *list) {
     }
 }
 
+// stampYoungPages records which pages of the heap the spans lie on.
+static void stampYoungPages(ZamVM *vm) {
+    uint64_t pageCount = vm->heap.byteCount / ZAMHEAP_PAGE_BYTES + 1;
+    if (vm->youngPages == NULL || ++vm->youngEpoch == 0) {
+        if (vm->youngPages == NULL)
+            vm->youngPages = zam_alloc(pageCount * sizeof *vm->youngPages);
+        memset(vm->youngPages, 0, pageCount * sizeof *vm->youngPages);
+        vm->youngEpoch = 1;
+    }
+    uintptr_t base = (uintptr_t)vm->heap.base;
+    for (uint64_t index = 0; index < vm->youngSpanCount; index++) {
+        const uintptr_t *span = vm->youngSpans + index * 2;
+        uint64_t last = (span[1] - 1 - base) / ZAMHEAP_PAGE_BYTES;
+        for (uint64_t page = (span[0] - base) / ZAMHEAP_PAGE_BYTES; page <= last; page++)
+            vm->youngPages[page] = vm->youngEpoch;
+    }
+}
+
 // collectYoungSpans lays the young generation out by address, so a word can be
 // asked which young allocation, if any, it points into.
 static void collectYoungSpans(ZamVM *vm) {
@@ -592,6 +614,7 @@ static void collectYoungSpans(ZamVM *vm) {
     if (vm->youngSpanCount > 0)
         qsort(vm->youngSpans, vm->youngSpanCount, 2 * sizeof *vm->youngSpans,
               compareSpans);
+    stampYoungPages(vm);
 }
 
 // collectFreshSpans is collectYoungSpans over the fresh lists alone.
@@ -604,10 +627,15 @@ static void collectFreshSpans(ZamVM *vm) {
     if (vm->youngSpanCount > 0)
         qsort(vm->youngSpans, vm->youngSpanCount, 2 * sizeof *vm->youngSpans,
               compareSpans);
+    stampYoungPages(vm);
 }
 
 // youngAllocationOf is the young allocation a word points into, or NULL.
 static void *youngAllocationOf(const ZamVM *vm, ZamWord word) {
+    uint64_t offset = (uintptr_t)word - (uintptr_t)vm->heap.base;
+    if (vm->youngPages == NULL || offset >= vm->heap.byteCount ||
+        vm->youngPages[offset / ZAMHEAP_PAGE_BYTES] != vm->youngEpoch)
+        return NULL;
     uint64_t low = 0;
     uint64_t high = vm->youngSpanCount;
     while (low < high) {
@@ -638,7 +666,7 @@ __attribute__((no_sanitize("address")))
 static void markCards(void *context, const uint8_t *start, const uint8_t *end) {
     ZamThread *collector = context;
     ZamVM *vm = collector->vm;
-    vm->current.cards += (uint64_t)(end - start) / ZAMHEAP_CARD_BYTES;
+    vm->current.cards += (uint64_t)(end - start) / zam_heap_card_bytes(&vm->heap);
     for (const uint8_t *at = start; at < end; at += ZAMWORD_BYTES) {
         ZamWord word = *(const ZamWord *)at;
         if (!zam_heap_contains(&vm->heap, (const void *)(uintptr_t)word))
@@ -648,7 +676,7 @@ static void markCards(void *context, const uint8_t *start, const uint8_t *end) {
             continue;
         reach(collector, (ZamWord)(uintptr_t)object);
 
-        uint8_t *card = (uint8_t *)((uintptr_t)at & ~(uintptr_t)(ZAMHEAP_CARD_BYTES - 1));
+        uint8_t *card = (uint8_t *)((uintptr_t)at & ~(uintptr_t)(zam_heap_card_bytes(&vm->heap) - 1));
         if (vm->heldCardCount != 0 && vm->heldCards[vm->heldCardCount - 1] == card)
             continue;
         if (vm->heldCardCount == vm->heldCardCapacity) {
@@ -775,6 +803,7 @@ static bool tracesCustom(ZamVM *vm, void *object) {
 static void retraceCustom(ZamThread *collector) {
    ZamVM *vm = collector->vm;
     const ZamOldList lists[] = {ZAMOLD_MARKS, ZAMOLD_BOTH};
+    vm->retracing = true;
     for (size_t list = 0; list < sizeof lists / sizeof *lists; list++)
         for (void *object = vm->old[lists[list]].head; object != NULL;
              object = zam_list_next(object))
@@ -782,6 +811,7 @@ static void retraceCustom(ZamThread *collector) {
                 trace(collector, object);
                 vm->current.retraced++;
             }
+    vm->retracing = false;
 }
 
 // markHeld marks everything a thread or a static holds, without tracing it.
@@ -1238,7 +1268,7 @@ static void markEveryCard(void *context, const uint8_t *start,
                           const uint8_t *end) {
    ZamThread *collector = context;
     collector->vm->current.cards +=
-        (uint64_t)(end - start) / ZAMHEAP_CARD_BYTES;
+        (uint64_t)(end - start) / zam_heap_card_bytes(&collector->vm->heap);
     for (const uint8_t *at = start; at < end; at += ZAMWORD_BYTES)
         reach(collector, *(const ZamWord *)at);
 }
@@ -1426,6 +1456,19 @@ void zam_gc_sweep_concurrently(ZamThread *marker) {
 void zam_gc_mark_value(ZamThread *thread, ZamWord location, ZamTypeID type) {
     if (zam_gc_collecting(thread))
         markValue(thread, location, type);
+}
+
+// A run in the heap whose elements run no Mark of the program's own holds its
+// references as words on its cards. An old Mark run again by a minor collection
+// runs after every dirty card has been scanned, and a clean card holds nothing
+// young, so walking such a run there reaches nothing the cards did not.
+void zam_gc_mark_run(ZamThread *thread, void *run, ZamTypeID type) {
+    if (!zam_gc_collecting(thread))
+        return;
+    ZamVM *vm = thread->vm;
+    if (vm->retracing && zam_heap_contains(&vm->heap, run) && !marksCustom(vm, type))
+        return;
+    markValue(thread, (ZamWord)(uintptr_t)run, type);
 }
 
 void zam_gc_mark_members(ZamThread *thread, ZamWord instance) {
