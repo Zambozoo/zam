@@ -1,5 +1,4 @@
 import {
-    "../../lang/System.zam";
     "../../lang/Arr.zam";
     "../../lang/Struct.zam";
     "../list/ArrList.zam";
@@ -49,11 +48,19 @@ public class HashTrieMap[A, B] {
         }
     }
 
-    private static fun[A, B] void(Node[A, B]*) freeTree = (n) {
-        if(n.children != null) {
-            n.children.EachValue(HashTrieMap::[A, B]freeTree);
-            n.children.Delete();
+    // clear frees every node below n
+    private static fun[A, B] void(Node[A, B]*) clear = (n) {
+        var HashMap[A, Node[A, B]*]* children = n.children;
+        if(children == null) {
+            return;
         }
+        children.EachValue(HashTrieMap::[A, B]clear);
+        n.children = null;
+        children.EachValue(HashTrieMap::[A, B]release);
+        children.Delete();
+    }
+
+    private static fun[A, B] void(Node[A, B]*) release = (n) {
         free(n.edge);
         free(n);
     }
@@ -146,10 +153,7 @@ public class HashTrieMap[A, B] {
             joined[n.edgeLen + i] = c.edge[i];
         }
         var A* old = c.edge;
-        System.GC::Block();
-        c.edge = joined;
-        c.edgeLen = total;
-        System.GC::Unblock();
+        c.edge, c.edgeLen = joined, total;
         free(old);
         this.setChild(parent, joined[0], c);
         free(n.edge);
@@ -244,10 +248,7 @@ public class HashTrieMap[A, B] {
                 var A* rest = this.copyRun(c.edge, p, c.edgeLen - p);
                 this.setChild(mid, rest[0], c);
                 var A* old = c.edge;
-                System.GC::Block();
-                c.edge = rest;
-                c.edgeLen = c.edgeLen - p;
-                System.GC::Unblock();
+                c.edge, c.edgeLen = rest, c.edgeLen - p;
                 free(old);
                 this.setChild(n, key[i], mid);
                 c = mid;
@@ -339,17 +340,16 @@ public class HashTrieMap[A, B] {
         return s + "}";
     }
 
-    // Delete detaches the trie and frees it with collection blocked: the child
-    // maps are collected objects only the detached nodes still name.
+    // Delete frees the trie from its leaves up
     public fun void() Delete = () {
         var Node[A, B]* n = this.root;
-        this.root = null;
-        this.len = 0U;
-        if(n != null) {
-            System.GC::Block();
-            HashTrieMap::[A, B]freeTree(n);
-            System.GC::Unblock();
+        if(n == null) {
+            return;
         }
+        HashTrieMap::[A, B]clear(n);
+        this.root, this.len = null, 0U;
+        free(n.edge);
+        free(n);
     }
 
     public fun void() Mark = () {

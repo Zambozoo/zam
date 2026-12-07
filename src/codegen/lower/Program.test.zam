@@ -271,6 +271,27 @@ public namespace ProgramTest {
         }
     }
 
+    public fun void(uint, str...) AssignmentStores = (argC, argV) {
+        var Module* m = ProgramTest::lowered("    class Cell {\n        var str name;\n        var any box;\n    }\n" +
+            "    static var Cell* only = new(Cell);\n" +
+            "    static fun Cell*() cell = () {\n        return Main::only;\n    }\n" +
+            "    static fun void() stores = () {\n" +
+            "        Main::cell().name, Main::cell().box = \"x\", 5;\n" +
+            "    }\n" +
+            "    static fun void(uint, str...) main = (argC, argV) {\n        Main::stores();\n    }\n");
+        var str text = m.Text();
+        Assert::True(!Strs::Contains(text, "Main.stores: "), text);
+        var str body = Strs::Slice(text, Strs::Index(text, "define internal void @Main.stores(").0, Strs::ByteLen(text));
+        body = Strs::Slice(body, 0U, Strs::Index(body, "\n}\n").0);
+        var uint first, bool ok = Strs::Index(body, "@zamrt_record_write(");
+        if(!Assert::True(ok, body)) {
+            return;
+        }
+        Assert::True(Strs::Contains(body, "@zamrt_any_box("), body);
+        var str stores = Strs::Slice(body, first, Strs::ByteLen(body));
+        Assert::False(Strs::Contains(stores, "@Main.cell(") || Strs::Contains(stores, "@zamrt_any_box(") || Strs::Contains(stores, "@zamrt_safepoint("), stores);
+    }
+
     public fun void(uint, str...) Aggregates = (argC, argV) {
         var Module* m = ProgramTest::lowered("    struct Point {\n        var int x;\n        var str name;\n    }\n" +
             "    enum Shade {\n        Light,\n        Dark;\n    }\n" +

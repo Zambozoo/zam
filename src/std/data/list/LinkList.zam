@@ -116,10 +116,7 @@ public class LinkList[A] {
             return;
         }
         n.xor = this.head{uint};
-        System.GC::Block();
-        this.head.xor = this.head.xor ^ n{uint};
-        this.head = n;
-        System.GC::Unblock();
+        this.head.xor, this.head = this.head.xor ^ n{uint}, n;
         this.len++;
     }
 
@@ -133,10 +130,7 @@ public class LinkList[A] {
             return;
         }
         n.xor = this.tail{uint};
-        System.GC::Block();
-        this.tail.xor = this.tail.xor ^ n{uint};
-        this.tail = n;
-        System.GC::Unblock();
+        this.tail.xor, this.tail = this.tail.xor ^ n{uint}, n;
         this.len++;
     }
 
@@ -160,10 +154,7 @@ public class LinkList[A] {
         var Node[A]* n = new(Node[A]);
         n.val = v;
         n.xor = prev{uint} ^ cur{uint};
-        System.GC::Block();
-        prev.xor = prev.xor ^ cur{uint} ^ n{uint};
-        cur.xor = cur.xor ^ prev{uint} ^ n{uint};
-        System.GC::Unblock();
+        prev.xor, cur.xor = prev.xor ^ cur{uint} ^ n{uint}, cur.xor ^ prev{uint} ^ n{uint};
         this.len++;
     }
     
@@ -179,10 +170,7 @@ public class LinkList[A] {
             this.tail = null;
         } else {
             var Node[A]* newHead = (oldHead.xor){void*}{Node[A]*};
-            System.GC::Block();
-            this.head = newHead;
-            newHead.xor = newHead.xor ^ oldHead{uint};
-            System.GC::Unblock();
+            this.head, newHead.xor = newHead, newHead.xor ^ oldHead{uint};
         }
 
         this.len--;
@@ -202,10 +190,7 @@ public class LinkList[A] {
             this.tail = null;
         } else {
             var Node[A]* newTail = (oldTail.xor){void*}{Node[A]*};
-            System.GC::Block();
-            this.tail = newTail;
-            newTail.xor = newTail.xor ^ oldTail{uint};
-            System.GC::Unblock();
+            this.tail, newTail.xor = newTail, newTail.xor ^ oldTail{uint};
         }
 
         this.len--;
@@ -232,10 +217,7 @@ public class LinkList[A] {
         var Node[A]* next = (prev{uint} ^ cur.xor){void*}{Node[A]*};
         var A old = cur.val;
 
-        System.GC::Block();
-        prev.xor = prev.xor ^ cur{uint} ^ next{uint};
-        next.xor = next.xor ^ cur{uint} ^ prev{uint};
-        System.GC::Unblock();
+        prev.xor, next.xor = prev.xor ^ cur{uint} ^ next{uint}, next.xor ^ cur{uint} ^ prev{uint};
 
         this.len--;
         free(cur);

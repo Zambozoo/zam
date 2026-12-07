@@ -1,5 +1,4 @@
 import {
-    "../../lang/System.zam";
     "../../lang/Arr.zam";
     "../../lang/Struct.zam";
     "../list/ArrList.zam";
@@ -49,11 +48,19 @@ public class TreeTrieMap[A, B] {
         }
     }
 
-    private static fun[A, B] void(Node[A, B]*) freeTree = (n) {
-        if(n.children != null) {
-            n.children.EachValue(TreeTrieMap::[A, B]freeTree);
-            n.children.Delete();
+    // clear frees every node below n
+    private static fun[A, B] void(Node[A, B]*) clear = (n) {
+        var TreeMap[A, Node[A, B]*]* children = n.children;
+        if(children == null) {
+            return;
         }
+        children.EachValue(TreeTrieMap::[A, B]clear);
+        n.children = null;
+        children.EachValue(TreeTrieMap::[A, B]release);
+        children.Delete();
+    }
+
+    private static fun[A, B] void(Node[A, B]*) release = (n) {
         free(n.edge);
         free(n);
     }
@@ -87,16 +94,11 @@ public class TreeTrieMap[A, B] {
         return p.0;
     }
 
-    // setChild and the removal of a child run with collection blocked: Mark
-    // reaches the trie's nodes through the child maps, and a tree map rotating
-    // has nodes only its own pins can reach.
     private fun void(Node[A, B]*, A, Node[A, B]*) setChild = (n, a, c) {
         if(n.children == null) {
             n.children = TreeMap::[A, Node[A, B]*]New(0U);
         }
-        System.GC::Block();
         n.children.Put(a, c);
-        System.GC::Unblock();
     }
 
     private fun uint(Node[A, B]*) childCount = (n) {
@@ -151,10 +153,7 @@ public class TreeTrieMap[A, B] {
             joined[n.edgeLen + i] = c.edge[i];
         }
         var A* old = c.edge;
-        System.GC::Block();
-        c.edge = joined;
-        c.edgeLen = total;
-        System.GC::Unblock();
+        c.edge, c.edgeLen = joined, total;
         free(old);
         this.setChild(parent, joined[0], c);
         free(n.edge);
@@ -213,8 +212,7 @@ public class TreeTrieMap[A, B] {
         return p;
     }
 
-    // Put sets the value of key, reporting whether the key is new. A new node
-    // and a node split off an edge are pinned while they are linked in.
+    // Put sets the value of key, reporting whether the key is new
     public fun bool(uint, A*, B) Put = (len, key, v) {
         var Node[A, B]* n = this.root;
         var uint i = 0U;
@@ -249,10 +247,7 @@ public class TreeTrieMap[A, B] {
                 var A* rest = this.copyRun(c.edge, p, c.edgeLen - p);
                 this.setChild(mid, rest[0], c);
                 var A* old = c.edge;
-                System.GC::Block();
-                c.edge = rest;
-                c.edgeLen = c.edgeLen - p;
-                System.GC::Unblock();
+                c.edge, c.edgeLen = rest, c.edgeLen - p;
                 free(old);
                 this.setChild(n, key[i], mid);
                 c = mid;
@@ -296,9 +291,7 @@ public class TreeTrieMap[A, B] {
         }
 
         if(this.childCount(n) == 0U) {
-            System.GC::Block();
             parent.children.Remove(n.edge[0]);
-            System.GC::Unblock();
             free(n.edge);
             free(n);
             n = parent;
@@ -346,17 +339,16 @@ public class TreeTrieMap[A, B] {
         return s + "}";
     }
 
-    // Delete detaches the trie and frees it with collection blocked: the child
-    // maps are collected objects only the detached nodes still name.
+    // Delete frees the trie from its leaves up
     public fun void() Delete = () {
         var Node[A, B]* n = this.root;
-        this.root = null;
-        this.len = 0U;
-        if(n != null) {
-            System.GC::Block();
-            TreeTrieMap::[A, B]freeTree(n);
-            System.GC::Unblock();
+        if(n == null) {
+            return;
         }
+        TreeTrieMap::[A, B]clear(n);
+        this.root, this.len = null, 0U;
+        free(n.edge);
+        free(n);
     }
 
     public fun void() Mark = () {

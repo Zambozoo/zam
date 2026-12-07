@@ -1,5 +1,4 @@
 import {
-    "../../lang/System.zam";
     "../../lang/Arr.zam";
     "../../lang/Struct.zam";
     "../list/ArrList.zam";
@@ -45,11 +44,19 @@ public class HashTrieSet[A] {
         }
     }
 
-    private static fun[A] void(Node[A]*) freeTree = (n) {
-        if(n.children != null) {
-            n.children.EachValue(HashTrieSet::[A]freeTree);
-            n.children.Delete();
+    // clear frees every node below n
+    private static fun[A] void(Node[A]*) clear = (n) {
+        var HashMap[A, Node[A]*]* children = n.children;
+        if(children == null) {
+            return;
         }
+        children.EachValue(HashTrieSet::[A]clear);
+        n.children = null;
+        children.EachValue(HashTrieSet::[A]release);
+        children.Delete();
+    }
+
+    private static fun[A] void(Node[A]*) release = (n) {
         free(n.edge);
         free(n);
     }
@@ -129,8 +136,7 @@ public class HashTrieSet[A] {
     }
 
     // mergeDown replaces n, which ends no key and has one child, with that
-    // child under the child's edge extended by n's. A detached node's child
-    // map is left to the collector, which may already have reclaimed it.
+    // child under the child's edge extended by n's.
     private fun void(Node[A]*, Node[A]*) mergeDown = (parent, n) {
         var Node[A]* c = n.children.Arr().Get(0U).1;
         var uint total = n.edgeLen + c.edgeLen;
@@ -142,10 +148,7 @@ public class HashTrieSet[A] {
             joined[n.edgeLen + i] = c.edge[i];
         }
         var A* old = c.edge;
-        System.GC::Block();
-        c.edge = joined;
-        c.edgeLen = total;
-        System.GC::Unblock();
+        c.edge, c.edgeLen = joined, total;
         free(old);
         this.setChild(parent, joined[0], c);
         free(n.edge);
@@ -225,10 +228,7 @@ public class HashTrieSet[A] {
                 var A* rest = this.copyRun(c.edge, p, c.edgeLen - p);
                 this.setChild(mid, rest[0], c);
                 var A* old = c.edge;
-                System.GC::Block();
-                c.edge = rest;
-                c.edgeLen = c.edgeLen - p;
-                System.GC::Unblock();
+                c.edge, c.edgeLen = rest, c.edgeLen - p;
                 free(old);
                 this.setChild(n, key[i], mid);
                 c = mid;
@@ -314,17 +314,16 @@ public class HashTrieSet[A] {
         return s + "}";
     }
 
-    // Delete detaches the trie and frees it with collection blocked: the child
-    // maps are collected objects only the detached nodes still name.
+    // Delete frees the trie from its leaves up
     public fun void() Delete = () {
         var Node[A]* n = this.root;
-        this.root = null;
-        this.len = 0U;
-        if(n != null) {
-            System.GC::Block();
-            HashTrieSet::[A]freeTree(n);
-            System.GC::Unblock();
+        if(n == null) {
+            return;
         }
+        HashTrieSet::[A]clear(n);
+        this.root, this.len = null, 0U;
+        free(n.edge);
+        free(n);
     }
 
     public fun void() Mark = () {

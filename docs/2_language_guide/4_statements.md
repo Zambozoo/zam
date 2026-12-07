@@ -18,7 +18,7 @@ cell.value, _ = Main::count();
 a, b = b, a; // swaps a and b
 ```
 
-The tuple is worked out whole before anything is assigned, then the targets are worked out and assigned left to right.
+The tuple is worked out whole first. Then each target is worked out, left to right, and only then is anything assigned, left to right. A target is worked out before any assignment it follows, so `i, a[i] = 1, 2` sets the element the old `i` names. Nothing that can stop the program for a collection runs between the assignments, so a `Mark` sees all of them or none (see [Garbage Collection](../4_memory_and_runtime/1_garbage_collection.md)).
 
 Like a single `=`, it is an expression answering what it assigned: a tuple of each element as its target holds it, or as it was for `_`.
 ```

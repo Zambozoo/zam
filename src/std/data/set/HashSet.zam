@@ -11,8 +11,7 @@ public class HashSet[A] {
 
     static var uint$ minCap = 8U;
     static var uint$ wordBits = 64U;
-    // fibonacci is 2^64 divided by the golden ratio, which spreads hashes over
-    // the high bits a slot index is taken from.
+    // fibonacci is 2^64 divided by the golden ratio, which spreads hashes over the high bits a slot index is taken from.
     static var uint$ fibonacci = 11400714819323198485U;
     // A rehash is due once more than loadNum/loadDen of the slots are used.
     static var uint$ loadNum = 3U;
@@ -68,10 +67,7 @@ public class HashSet[A] {
         return this.cap;
     }
 
-    // rehash moves every element into fresh arrays, which are filled while the
-    // old ones are still the set's, so the collector reaches every element
-    // throughout, and installed once they are full, with collection blocked
-    // so that Mark never reads the old arrays against the new capacity.
+    // rehash moves every element into fresh arrays
     private fun void() rehash = () {
         var uint newCap = HashSet::minCap;
         for(; newCap < (this.len + 1U) * 2U;) {
@@ -95,13 +91,7 @@ public class HashSet[A] {
         }
         var A* oldVals = this.vals;
         var byte* oldStates = this.states;
-        System.GC::Block();
-        this.vals = vals;
-        this.states = states;
-        this.cap = newCap;
-        System.GC::Unblock();
-        this.shift = shift;
-        this.used = this.len;
+        this.vals, this.states, this.cap, this.shift, this.used = vals, states, newCap, shift, this.len;
         free(oldVals);
         free(oldStates);
     }
@@ -183,16 +173,11 @@ public class HashSet[A] {
         return s + "}";
     }
 
-    // The set is emptied before its arrays are freed, so Mark never reads
-    // them freed.
+    // The set is emptied before its arrays are freed, so Mark never reads them freed.
     public fun void() Delete = () {
         var A* vals = this.vals;
         var byte* states = this.states;
-        this.cap = 0U;
-        this.len = 0U;
-        this.used = 0U;
-        this.vals = null;
-        this.states = null;
+        this.vals, this.states, this.cap, this.len, this.used = null, null, 0U, 0U, 0U;
         free(vals);
         free(states);
     }

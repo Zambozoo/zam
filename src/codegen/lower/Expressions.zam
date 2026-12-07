@@ -2023,7 +2023,7 @@ class Expressions {
         return base;
     }
 
-    // assign stores each element of the tuple x assigns into its target, every element read before any is stored, answering the tuple stored
+    // assign stores each element of the tuple x assigns into its target, answering the tuple stored. Every element is read, then every target worked out and every element converted, before any is stored, so that nothing able to poll runs between the stores and a collection sees all of them or none
     fun Value*(ast.Expr.Assign*) assign = (x) {
         var Type* t = Program::stripConst(this.typeOf(x.value));
         var Type* r = Program::stripConst(this.typeOf(x));
@@ -2044,20 +2044,28 @@ class Expressions {
         }
         var Value* base = this.e.slot(this.e.Temp(to));
         var ArrList[uint]* assigned = this.p.layout.Tuple(to).2;
+        var ArrList[Value*]* converted = ArrList::[Value*]New(0U);
+        var ArrList[Place*]* targets = ArrList::[Place*]New(0U);
         for(var uint i = 0U; i < x.targets.Len() && this.e.reason == ""; i++) {
-            var Value* converted = this.convert(values.Get(i), from.types.Get(i), to.types.Get(i));
+            converted.AddLast(this.convert(values.Get(i), from.types.Get(i), to.types.Get(i)));
+            var Place* target = null;
             if(x.targets.Get(i) != null) {
-                var Place* target = this.place(x.targets.Get(i));
+                target = this.place(x.targets.Get(i));
                 if(target == null) {
                     return Program::Word(0U);
                 }
-                this.store(target, converted);
+            }
+            targets.AddLast(target);
+        }
+        for(var uint i = 0U; i < targets.Len() && this.e.reason == ""; i++) {
+            if(targets.Get(i) != null) {
+                this.store(targets.Get(i), converted.Get(i));
             }
             var Place* pl = new(Place);
             pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(assigned.Get(i))), true);
             pl.ty = to.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
-            this.store(pl, converted);
+            this.store(pl, converted.Get(i));
         }
         return base;
     }
