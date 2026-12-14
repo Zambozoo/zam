@@ -4,8 +4,9 @@
 # downloaded from $ZAM_RELEASES_URL, or zam's releases, checked against the
 # SHA-256 pinned for it, and kept in zam's cache. The release is the one for
 # the architecture zig targets, as the compiler's host is, which on Windows on
-# Arm is not the x86 Git Bash runs as. It needs zig, curl, and unzip on Windows,
-# whose release is a zip.
+# Arm is not the x86 Git Bash runs as. It needs zig and curl, and on Windows,
+# whose release is a zip, unzip or the tar.exe Windows ships, which reads zips
+# where Git Bash's own tar does not.
 #
 # usage: build/seed.sh
 set -euo pipefail
@@ -76,11 +77,18 @@ fi
 
 mkdir -p "$staging/seed"
 if [[ $extension == zip ]]; then
-    if ! command -v unzip >/dev/null; then
-        echo "seed: unzip is needed to extract $archive" >&2
+    bsdtar=
+    if [[ -n ${SYSTEMROOT:-} ]] && command -v cygpath >/dev/null; then
+        bsdtar=$(cygpath -u "$SYSTEMROOT")/System32/tar.exe
+    fi
+    if command -v unzip >/dev/null; then
+        unzip -q "$staging/$archive" -d "$staging/seed"
+    elif [[ -n $bsdtar && -x $bsdtar ]]; then
+        "$bsdtar" -xf "$(cygpath -w "$staging/$archive")" -C "$(cygpath -w "$staging/seed")"
+    else
+        echo "seed: unzip or Windows' tar.exe is needed to extract $archive" >&2
         exit 1
     fi
-    unzip -q "$staging/$archive" -d "$staging/seed"
 else
     tar -xzf "$staging/$archive" -C "$staging/seed"
 fi

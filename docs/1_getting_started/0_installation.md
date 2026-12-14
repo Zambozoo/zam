@@ -22,7 +22,7 @@ Zam builds itself from this repository: the release `build/seed.txt` pins is dow
 
 Make sure you have the following installed:
 * `zig`
-* `bash` and `curl`, and `unzip` on Windows
+* `bash` and `curl`, and on Windows `unzip` or the `tar.exe` Windows 10 and later ship
 * `task`
 
 Then fetch and build.
