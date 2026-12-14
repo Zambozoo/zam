@@ -47,6 +47,16 @@
         "path": "./syntaxes/zam.tmLanguage.json"
       }
     ],
+    "semanticTokenScopes": [
+      {
+        "language": "zam",
+        "scopes": {
+          "type": [
+            "storage.type.zam"
+          ]
+        }
+      }
+    ],
     "configuration": {
       "title": "Zam",
       "properties": {

@@ -1,6 +1,7 @@
 #include "vm.h"
 
 #include "gc.h"
+#include "run.h"
 #include "zamrt.h"
 
 
@@ -150,6 +151,7 @@ void zam_vm_free(ZamVM *vm) {
     free(vm->natives);
     free(vm->statics);
     free(vm->compiledIndex);
+    zam_type_free_stamp_plans(&vm->image);
     free(vm->markableDecls);
     free(vm->customMarkDecls);
     free(vm->customDeleteDecls);
@@ -208,6 +210,11 @@ void zam_vm_set_compiled_classes(ZamVM *vm, const ZamCompiledClass *classes, uin
             slot = (slot + 1) & vm->compiledMask;
         vm->compiledIndex[slot] = (uint32_t)(index + 1);
     }
+    ZamTypeShort *shortIDs = zam_alloc((count == 0 ? 1 : count) * sizeof *shortIDs);
+    for (uint64_t index = 0; index < count; index++)
+        shortIDs[index] = classes[index].shortID;
+    zam_type_plan_stamps(&vm->image, shortIDs, count);
+    free(shortIDs);
 }
 
 const ZamCompiledClass *zam_vm_compiled_class(const ZamVM *vm, ZamTypeShort shortID) {

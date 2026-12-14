@@ -41,10 +41,28 @@ public class References <: ast.Walker* {
         public var Type* signature;
     }
 
+    // Naming is what kind of type a name written in a file names
+    public enum Naming : int {
+        Namespace(0),
+        Class(1),
+        Struct(2),
+        Enum(3),
+        Interface(4),
+        Param(5);
+    }
+
+    // Named is a name written in a file that names a type, a namespace or a generic parameter
+    public class Named {
+        public var Token* name;
+        public var References.Naming naming;
+    }
+
     var Model* model;
     var Members* members;
     // byFile holds each file's references by the offset their names begin at
     var HashMap[Source*, HashMap[uint, References.Reference*]*]* byFile;
+    // named holds each file's names of types, namespaces and generic parameters by the offset they begin at
+    var HashMap[Source*, HashMap[uint, References.Named*]*]* named;
     // aliases maps every type written as an alias onto the alias
     var HashMap[ast.Type.Reference*, ast.Decl.Alias*]* aliases;
     var Source* source;
@@ -57,6 +75,7 @@ public class References <: ast.Walker* {
         r.model = m;
         r.members = Members::New(m);
         r.byFile = HashMap::[Source*, HashMap[uint, References.Reference*]*]New(0U);
+        r.named = HashMap::[Source*, HashMap[uint, References.Named*]*]New(0U);
         r.aliases = HashMap::[ast.Type.Reference*, ast.Decl.Alias*]New(0U);
         var ArrList[Model.Use*]* uses = m.Uses();
         for(var uint i = 0U; i < uses.Len(); i++) {
@@ -99,6 +118,15 @@ public class References <: ast.Walker* {
         return refs;
     }
 
+    // NamedIn answers the names of types, namespaces and generic parameters written in a file, by the offset each begins at
+    public fun HashMap[uint, References.Named*]*(Source*) NamedIn = (source) {
+        var HashMap[uint, References.Named*]* names, bool ok = this.named.Get(source);
+        if(!ok) {
+            return HashMap::[uint, References.Named*]New(0U);
+        }
+        return names;
+    }
+
     // TargetOf answers where a field or declaration is declared
     public fun References.Target*(ast.Field*) TargetOf = (f) {
         var ast.Decl* d = f{ast.Decl*};
@@ -131,6 +159,80 @@ public class References <: ast.Walker* {
         r.target = target;
         r.signature = t;
         names.Put(tok.offset, r);
+    }
+
+    // name records that the name written at tok in the file being walked names a type, namespace or generic parameter of naming
+    fun void(Token*, References.Naming) name = (tok, naming) {
+        if(tok == null) {
+            return;
+        }
+        var HashMap[uint, References.Named*]* names, bool ok = this.named.Get(this.source);
+        if(!ok) {
+            names = HashMap::[uint, References.Named*]New(0U);
+            this.named.Put(this.source, names);
+        }
+        var References.Named* n = new(References.Named);
+        n.name = tok;
+        n.naming = naming;
+        names.Put(tok.offset, n);
+    }
+
+    // generics records the name of each generic parameter of gs, which may be null
+    fun void(ArrList[ast.Generic*]*) generics = (gs) {
+        if(gs == null) {
+            return;
+        }
+        for(var uint i = 0U; i < gs.Len(); i++) {
+            this.name(gs.Get(i).name, References.Naming::Param);
+        }
+    }
+
+    // namingOf answers what kind of type d names, unless it names none
+    static fun (References.Naming, bool)(ast.Decl*) namingOf = (d) {
+        switch(d.kind) {
+            case (ast.Field.Kind::Namespace)
+                return (References.Naming::Namespace, true);
+            case (ast.Field.Kind::Class, ast.Field.Kind::Abstract)
+                return (References.Naming::Class, true);
+            case (ast.Field.Kind::Struct)
+                return (References.Naming::Struct, true);
+            case (ast.Field.Kind::Enum)
+                return (References.Naming::Enum, true);
+            case (ast.Field.Kind::Interface)
+                return (References.Naming::Interface, true);
+        }
+        return (References.Naming::Namespace, false);
+    }
+
+    // typeNames records each name of the type reference t, which resolves to resolved, as what it names: the last the type itself, and each before it the declaration enclosing the next, or a namespace where none does by that name
+    fun void(ast.Type.Reference*, Type*) typeNames = (t, resolved) {
+        if(resolved != null && resolved.kind == Type.Kind::Generic) {
+            resolved = resolved{Type.Generic*}.inner;
+        }
+        var uint last = t.ids.Len() - 1U;
+        var ast.Decl* d = null;
+        if(resolved != null && resolved.kind == Type.Kind::Named) {
+            d = resolved{Type.Named*}.decl;
+            var References.Naming naming, bool ok = References::namingOf(d);
+            if(ok) {
+                this.name(t.ids.Get(last), naming);
+            }
+        } else if(resolved != null && resolved.kind == Type.Kind::Param) {
+            this.name(t.ids.Get(last), References.Naming::Param);
+        }
+        for(var uint i = last; i > 0U; i--) {
+            var Token* id = t.ids.Get(i - 1U);
+            if(d != null) {
+                d = this.model.Outer(d);
+            }
+            if(d != null && d.name != null && d.name.value{str} == id.value{str}) {
+                var References.Naming naming, bool ok = References::namingOf(d);
+                this.name(id, ok ? naming : References.Naming::Namespace);
+            } else {
+                d = null;
+                this.name(id, References.Naming::Namespace);
+            }
+        }
     }
 
     // own records the name of f as referring to f itself, of type t
@@ -193,6 +295,11 @@ public class References <: ast.Walker* {
         var ast.Decl* outer = this.decl;
         this.decl = d;
         this.own(d, null);
+        var References.Naming naming, bool ok = References::namingOf(d);
+        if(ok) {
+            this.name(d.name, naming);
+        }
+        this.generics(d.generics);
         super.VisitDecl(d);
         this.decl = outer;
     }
@@ -206,6 +313,7 @@ public class References <: ast.Walker* {
         var Type* t = this.model.TypeOf(f.signature);
         this.own(f, t);
         this.parameters(f.parameters, t);
+        this.generics(f.generics);
         super.VisitFieldMethod(f);
     }
 
@@ -252,6 +360,7 @@ public class References <: ast.Walker* {
             return;
         }
         var Token* last = t.ids.Get(t.ids.Len() - 1U);
+        this.typeNames(t, this.model.TypeOf(t));
         var ast.Decl.Alias* named, bool ok = this.aliases.Get(t);
         if(ok) {
             this.add(last, this.TargetOf(named), null);

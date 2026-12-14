@@ -1,12 +1,14 @@
 import {
     std("codec/format/JSON.zam");
     std("data/list/ArrList.zam");
+    std("data/map/HashMap.zam");
+    "../semantic/References.zam";
     "../syntax/Lexer.zam";
     "../syntax/TokenKind.zam";
     "Text.zam";
 }
 
-// Tokens colors a document by its tokens alone
+// Tokens colors a document by its tokens, and each name of a type as the type it names
 public namespace Tokens {
     // Kind is a semantic token's type, its index in the legend initialize announces
     public enum Kind : int {
@@ -16,7 +18,13 @@ public namespace Tokens {
         String(3),
         Number(4),
         Operator(5),
-        Comment(6);
+        Comment(6),
+        Namespace(7),
+        Class(8),
+        Struct(9),
+        Enum(10),
+        Interface(11),
+        TypeParameter(12);
     }
 
     // Span is a run of a document's characters that is one semantic token
@@ -34,8 +42,8 @@ public namespace Tokens {
         }
     }
 
-    // Semantic answers the semantic tokens of source in the protocol's relative form
-    public fun JSON*(str) Semantic = (source) {
+    // Semantic answers the semantic tokens of source in the protocol's relative form, coloring the names of types names records by their offsets as what they name; names may be null
+    public fun JSON*(str, HashMap[uint, References.Named*]*) Semantic = (source, names) {
         var Text* t = Text::New(source);
         var ArrList[Tokens.Span*]* spans = ArrList::[Tokens.Span*]New(0U);
         var uint previous = 0U;
@@ -43,6 +51,9 @@ public namespace Tokens {
         for(var Lexer.Lexed* tok = it.Next(); tok != null; tok = it.Next()) {
             Tokens::comments(spans, t, previous, tok.token.offset);
             var Tokens.Kind kind, bool ok = Tokens::classify(tok.token.kind);
+            if(ok && kind == Tokens.Kind::Variable && names != null) {
+                kind = Tokens::named(names, tok, kind);
+            }
             if(ok) {
                 spans.AddLast(Tokens.Span::New(tok.token.offset, tok.end, kind));
             }
@@ -74,6 +85,27 @@ public namespace Tokens {
             return (Tokens.Kind::Operator, true);
         }
         return (Tokens.Kind::Keyword, false);
+    }
+
+    // named answers what the identifier tok names as named records it, or otherwise kind; a name recorded where the document now holds another, as an analysis of an earlier edit leaves it, is not taken
+    fun Tokens.Kind(HashMap[uint, References.Named*]*, Lexer.Lexed*, Tokens.Kind) named = (names, tok, kind) {
+        var References.Named* n, bool ok = names.Get(tok.token.offset);
+        if(!ok || n.name.value{str} != tok.token.value{str}) {
+            return kind;
+        }
+        switch(n.naming) {
+            case (References.Naming::Namespace)
+                return Tokens.Kind::Namespace;
+            case (References.Naming::Class)
+                return Tokens.Kind::Class;
+            case (References.Naming::Struct)
+                return Tokens.Kind::Struct;
+            case (References.Naming::Enum)
+                return Tokens.Kind::Enum;
+            case (References.Naming::Interface)
+                return Tokens.Kind::Interface;
+        }
+        return Tokens.Kind::TypeParameter;
     }
 
     // comments adds a comment span for each line of t between from and to that is not only whitespace

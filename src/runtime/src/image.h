@@ -147,6 +147,12 @@ typedef struct ZamImage {
     const ZamWord *staticRoots;
     uint64_t staticRootCount;
 
+    // stampPlans is an open-addressed table of stampMask + 1 plans, one for
+    // each class the program compiled, a plan with a short id of zero standing
+    // for none: what zam_type_plan_stamps works out once so that a fresh value
+    // is stamped without reading its type's members.
+    struct ZamStampPlan *stampPlans;
+    uint64_t stampMask;
 } ZamImage;
 
 // zam_image_load takes an image whose bytes sit in memory, as the compiler

@@ -33,6 +33,14 @@ void zam_thread_join(ZamThread *thread, ZamThread *target);
 // zam_value_words is how many operand words a value of the type stands on.
 uint64_t zam_value_words(const ZamImage *image, ZamTypeID type);
 
+// zam_type_plan_stamps works out, for each of the count classes at shortIDs,
+// which of its members are values laid inline that a fresh value of it has to
+// stamp, so that stamping one reads that plan rather than every member.
+void zam_type_plan_stamps(ZamImage *image, const ZamTypeShort *shortIDs, uint64_t count);
+
+// zam_type_free_stamp_plans releases what zam_type_plan_stamps worked out.
+void zam_type_free_stamp_plans(ZamImage *image);
+
 // zam_type_stamp writes the headers of a fresh, zeroed run of elementCount
 // values of the type at object, as new would. A markable run is stamped as
 // contained by whatever lies backDistance before it, or by nothing when the

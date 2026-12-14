@@ -359,7 +359,8 @@ uint8_t *zam_vm_static(ZamVM *vm, uint64_t slot);
 const ZamCompiledClass *zam_vm_compiled_class(const ZamVM *vm, ZamTypeShort shortID);
 
 // zam_vm_set_compiled_classes gives the VM the count compiled classes at
-// classes, sorted by short id, indexed for zam_vm_compiled_class.
+// classes, sorted by short id, indexed for zam_vm_compiled_class, and plans how
+// a fresh value of each is stamped.
 void zam_vm_set_compiled_classes(ZamVM *vm, const ZamCompiledClass *classes, uint64_t count);
 
 // zam_vm_compiled_method is the compiled body of the methodIndex'th method of

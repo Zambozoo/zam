@@ -62,7 +62,7 @@ public namespace ServerTest {
         Assert::[str]Equal("{\"id\":1,\"error\":{\"code\":-32600,\"message\":\"server not initialized\"},\"jsonrpc\":\"2.0\"}",
             ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"textDocument/hover\",\"params\":{}}").Str());
         var JSON* initialized = ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"capabilities\":{}}}");
-        Assert::[str]Equal("{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1,\"save\":true},\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"keyword\",\"type\",\"variable\",\"string\",\"number\",\"operator\",\"comment\"],\"tokenModifiers\":[]},\"full\":true}},\"serverInfo\":{\"name\":\"zam\"}}",
+        Assert::[str]Equal("{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1,\"save\":true},\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"keyword\",\"type\",\"variable\",\"string\",\"number\",\"operator\",\"comment\",\"namespace\",\"class\",\"struct\",\"enum\",\"interface\",\"typeParameter\"],\"tokenModifiers\":[]},\"full\":true}},\"serverInfo\":{\"name\":\"zam\"}}",
             initialized.Get("result").0.Str());
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}");
         Assert::[str]Equal("{\"id\":\"a\",\"error\":{\"code\":-32601,\"message\":\"method not supported: zam/unknown\"},\"jsonrpc\":\"2.0\"}",
@@ -201,6 +201,57 @@ public namespace ServerTest {
         Assert::[uint]Equal(2U, ServerTest::located(client, responses, "textDocument/references", uri, 4U, 16U, ",\"context\":{\"includeDeclaration\":false}").Len());
         Assert::[str]Equal("{\"uri\":" + Strs::Quote(otherURI) + ",\"range\":" + ServerTest::range(0U, 10U, 0U, 15U) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 0U, 10U, "").Str());
         Assert::True(ServerTest::located(client, responses, "textDocument/definition", uri, 1U, 0U, "").IsNull(), "an empty line names something");
+
+        Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
+        wait(served);
+        client.Close();
+        back.Close();
+    }
+
+    // tokenAt answers the type of the semantic token data begins at line and character, or -1 for none
+    private fun int(JSON*, uint, uint) tokenAt = (data, line, character) {
+        var uint l = 0U;
+        var uint c = 0U;
+        for(var uint i = 0U; i + 4U < data.Len(); i = i + 5U) {
+            var uint dl = data.At(i).AsInt(){uint};
+            if(dl > 0U) {
+                c = 0U;
+            }
+            l = l + dl;
+            c = c + data.At(i + 1U).AsInt(){uint};
+            if(l == line && c == character) {
+                return data.At(i + 3U).AsInt();
+            }
+        }
+        return -1;
+    }
+
+    public fun void(uint, str...) Types = (argC, argV) {
+        var str dir = FS::ToSlash(FS::MakeTempDir(FS::TempDir(), "types-").0);
+        defer FS::RemoveAll(dir);
+        FS::WriteFile(Paths::Join(dir, "zam.yml"), "name: types\n");
+        var str main = "namespace Main {\n    struct Point {\n        var int x;\n    }\n\n    class Box[A] {\n        var A item;\n        var Point at;\n    }\n\n    static fun Main.Box[int]*() make = () {\n        return new(Main.Box[int]);\n    }\n}\n";
+        var str uri = Uris::URI(Paths::Join(dir, "Main.zam"));
+        var Pipe* client = Pipe::New().0;
+        var Pipe* back = Pipe::New().0;
+        var Server* s = Server::New(LocalSources::New(System::Env("ZAM_STD").0), LocalPackages::New(Paths::Join(dir, "pkg")), Duration::Milliseconds(0));
+        var thread[Err*] served = async(s.Serve(client.Reader(), back.Writer()));
+        var Messages.Reader* responses = Messages.Reader::New(back.Reader());
+        ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"capabilities\":{\"workspace\":{\"semanticTokens\":{\"refreshSupport\":true}}}}}");
+        Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Strs::Quote(uri) + ",\"languageId\":\"zam\",\"version\":1,\"text\":" + Strs::Quote(main) + "}}}");
+        Assert::[str]Equal("[]", ServerTest::published(responses, uri).Get("diagnostics").0.Str());
+        var JSON* refresh = ServerTest::next(responses);
+        Assert::[str]Equal("workspace/semanticTokens/refresh", refresh.Get("method").0.AsStr());
+
+        var JSON* data = ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/semanticTokens/full\",\"params\":{\"textDocument\":{\"uri\":" + Strs::Quote(uri) + "}}}").Get("result").0.Get("data").0;
+        var Arr[uint]* lines = Arr::[uint]New(10U, 0U, 1U, 2U, 5U, 5U, 6U, 7U, 10U, 10U, 11U);
+        var Arr[uint]* characters = Arr::[uint]New(10U, 10U, 11U, 12U, 10U, 14U, 12U, 12U, 15U, 20U, 24U);
+        var Arr[int]* kinds = Arr::[int]New(10U, 7, 9, 1, 8, 12, 12, 9, 7, 8, 8);
+        for(var uint i = 0U; i < lines.Len(); i++) {
+            Assert::[int]Equal(kinds.Get(i), ServerTest::tokenAt(data, lines.Get(i), characters.Get(i)));
+        }
+        Assert::[int]Equal(2, ServerTest::tokenAt(data, 6U, 14U));
+        Assert::[int]Equal(7, ServerTest::tokenAt(data, 11U, 19U));
 
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
         wait(served);

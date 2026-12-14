@@ -1371,26 +1371,121 @@ static void stampContained(const ZamImage *image, uint8_t *value,
     stampArrayTail(image, value, type, elementCount);
 }
 
+// ZamStampMember is a member a fresh value stamps: the offset of the value laid
+// there past its container's header, its type, and how many lie in a row.
+typedef struct ZamStampMember {
+    uint64_t offset;
+    ZamTypeID type;
+    uint64_t elementCount;
+} ZamStampMember;
+
+typedef struct ZamStampPlan {
+    ZamTypeShort shortID;
+    uint64_t count;
+    ZamStampMember *members;
+} ZamStampPlan;
+
+static uint64_t stampSlot(ZamTypeShort shortID, uint64_t mask) {
+    return ((uint64_t)shortID * 0x9E3779B97F4A7C15ULL >> 32) & mask;
+}
+
+// stampPlanOf is the plan worked out for the class shortID, or NULL where none
+// was.
+static const ZamStampPlan *stampPlanOf(const ZamImage *image, ZamTypeShort shortID) {
+    if (image->stampPlans == NULL)
+        return NULL;
+    for (uint64_t slot = stampSlot(shortID, image->stampMask);;
+         slot = (slot + 1) & image->stampMask) {
+        const ZamStampPlan *plan = &image->stampPlans[slot];
+        if (plan->shortID == shortID)
+            return plan;
+        if (plan->shortID == 0)
+            return NULL;
+    }
+}
+
+// memberElement is the type of one value of the index'th member of shortID,
+// writing how many lie there in a row and its offset past the header. The
+// length the record carries is how many elements lie at the member, and it is
+// set aside rather than dropped: the type answered names one of them, which is
+// what a header is written from, and the count is what the front element then
+// answers for the run with.
+static ZamTypeID memberElement(const ZamImage *image, ZamTypeShort shortID,
+                               uint64_t index, uint64_t *elementCount,
+                               uint64_t *offset) {
+    ZamMemberDefinition member = zam_type_member(image, shortID, index);
+    ZamTypeID memberType = zam_member_type(&member);
+    *elementCount = memberType.arrayLength == 0 ? 1 : memberType.arrayLength;
+    *offset = member.offset;
+    memberType.arrayLength = 0;
+    return memberType;
+}
+
+void zam_type_plan_stamps(ZamImage *image, const ZamTypeShort *shortIDs, uint64_t count) {
+    uint64_t slots = 16;
+    while (slots < count * 2)
+        slots *= 2;
+    image->stampMask = slots - 1;
+    image->stampPlans = zam_alloc(slots * sizeof *image->stampPlans);
+    memset(image->stampPlans, 0, slots * sizeof *image->stampPlans);
+    for (uint64_t index = 0; index < count; index++) {
+        ZamTypeShort shortID = shortIDs[index];
+        uint64_t slot = stampSlot(shortID, image->stampMask);
+        while (image->stampPlans[slot].shortID != 0)
+            slot = (slot + 1) & image->stampMask;
+        ZamStampPlan *plan = &image->stampPlans[slot];
+        uint64_t memberCount = zam_type_member_count(image, shortID);
+        for (uint64_t at = 0; at < memberCount; at++) {
+            uint64_t elementCount, offset;
+            ZamTypeID memberType = memberElement(image, shortID, at, &elementCount, &offset);
+            // Only a markable value has a header to write. A struct and an enum
+            // carry none, a primitive is its bytes, and everything held as a
+            // reference is one word naming something with a header of its own.
+            if (!isMarkableInstance(image, memberType))
+                continue;
+            plan->members = zam_realloc(plan->members, (plan->count + 1) * sizeof *plan->members);
+            plan->members[plan->count++] = (ZamStampMember){offset, memberType, elementCount};
+        }
+        plan->shortID = shortID;
+    }
+}
+
+void zam_type_free_stamp_plans(ZamImage *image) {
+    if (image->stampPlans == NULL)
+        return;
+    for (uint64_t slot = 0; slot <= image->stampMask; slot++)
+        free(image->stampPlans[slot].members);
+    free(image->stampPlans);
+    image->stampPlans = NULL;
+}
+
 static void stampInlineMembers(const ZamImage *image, uint8_t *value,
                               ZamTypeID type) {
+    const ZamStampPlan *plan = stampPlanOf(image, type.shortID);
+    if (plan != NULL && plan->count == 0)
+        return;
     // Read off the value rather than worked out from the id, for the reason
     // memberHeaderBytes does the same: the member offsets are net of whatever
     // header the value actually turned out to carry.
     uint64_t headerBytes =
         zam_object_header_bytes(zam_mark_kind_of(value));
+    if (plan != NULL) {
+        // The container's mark word is at the container's own start, so how
+        // far back a member's value lies from it is the member's offset.
+        for (uint64_t index = 0; index < plan->count; index++) {
+            const ZamStampMember *member = &plan->members[index];
+            uint64_t offset = headerBytes + member->offset;
+            stampContained(image, value + offset, member->type, offset,
+                           member->elementCount);
+        }
+        return;
+    }
 
     uint64_t count = zam_type_member_count(image, type.shortID);
     for (uint64_t index = 0; index < count; index++) {
-        ZamMemberDefinition member =
-            zam_type_member(image, type.shortID, index);
-       ZamTypeID memberType = zam_member_type(&member);
-        // The length the record carries is how many elements lie at the member,
-        // and it is set aside rather than dropped: the type below names one of
-        // them, which is what a header is written from, and the count is what
-        // the front element then answers for the run with.
-        uint64_t elementCount =
-            memberType.arrayLength == 0 ? 1 : memberType.arrayLength;
-        memberType.arrayLength = 0;
+        uint64_t elementCount, memberOffset;
+        ZamTypeID memberType = memberElement(image, type.shortID, index,
+                                             &elementCount, &memberOffset);
 
         // Only a markable value has a header to write. A struct and an enum
         // carry none, a primitive is its bytes, and everything held as a
@@ -1400,7 +1495,7 @@ static void stampInlineMembers(const ZamImage *image, uint8_t *value,
 
         // The container's mark word is at the container's own start, so how far
         // back it lies from the member is exactly the member's offset within it.
-        uint64_t offset = headerBytes + member.offset;
+        uint64_t offset = headerBytes + memberOffset;
         stampContained(image, value + offset, memberType, offset, elementCount);
     }
 }

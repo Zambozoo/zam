@@ -40,7 +40,7 @@ public class Server {
     public static var str$ TestsMethod = "zam/tests";
 
     // Legend is the kinds of token semantic tokens are colored as, by their index
-    public static var Arr[str]*$ Legend = Arr::[str]New(7U, "keyword", "type", "variable", "string", "number", "operator", "comment");
+    public static var Arr[str]*$ Legend = Arr::[str]New(13U, "keyword", "type", "variable", "string", "number", "operator", "comment", "namespace", "class", "struct", "enum", "interface", "typeParameter");
 
     // Failure is why a request failed, as a JSON-RPC error says
     public class Failure {
@@ -84,6 +84,10 @@ public class Server {
     var Mutex* analyzing;
     // pending counts the checks scheduled and not yet done, which Serve waits for before it returns
     var WaitGroup* pending;
+    // refreshable says the client takes a request to ask for semantic tokens again, which a check sends once it is done
+    var bool refreshable;
+    // refreshes counts those requests, which numbers them
+    var uint refreshes;
 
     // New answers a server reading the documents the editor has not opened from sources and their dependencies
     public static fun Server*(SourceProvider*, ProjectParser.PackageProvider*, Duration) New = (sources, packages, delay) {
@@ -186,6 +190,9 @@ public class Server {
             return (null, Server.Failure::New(Server.Code::InvalidRequest, "server not initialized"));
         } else if(method == "initialize") {
             this.initialized = true;
+            var JSON* tokens = Server::member(Server::member(Server::member(params, "capabilities"), "workspace"), "semanticTokens");
+            var JSON* refresh = Server::member(tokens, "refreshSupport");
+            this.refreshable = refresh != null && refresh.Kind() == JSON.Kind::Bool && refresh.AsBool();
             return (Server::capabilities(), null);
         } else if(method == "initialized" || method == "shutdown" || method == "$/setTrace") {
             return (JSON::Null(), null);
@@ -325,12 +332,21 @@ public class Server {
             params.Set("diagnostics", a.Diagnostics);
             this.Notify("textDocument/publishDiagnostics", params);
         }
+        if(this.refreshable && uris.Len() > 0U) {
+            this.refreshes++;
+            var JSON* r = JSON::NewObject();
+            r.Set("jsonrpc", JSON::NewStr("2.0"));
+            r.Set("id", JSON::NewStr("refresh-" + this.refreshes{str}));
+            r.Set("method", JSON::NewStr("workspace/semanticTokens/refresh"));
+            this.write(r);
+        }
     }
 
-    // semanticTokens answers the semantic tokens of an open document, or none for one that is not open
+    // semanticTokens answers the semantic tokens of an open document, coloring the names of types as the last check of it resolved them, or none for a document that is not open
     fun (JSON*, Server.Failure*)(JSON*) semanticTokens = (document) {
         this.lock.Lock();
         var Server.Document* d, bool ok = this.documents.Get(Server::text(document, "uri"));
+        var (Analysis*, bool) a = this.analyses.Get(Server::text(document, "uri"));
         this.lock.Unlock();
         var JSON* result = JSON::NewObject();
         if(!ok) {
@@ -341,7 +357,14 @@ public class Server {
         if(err != null) {
             return (null, Server.Failure::New(Server.Code::InvalidRequest, err.Err()));
         }
-        result.Set("data", Tokens::Semantic(source));
+        var HashMap[uint, References.Named*]* names = null;
+        if(a.1 && a.0.References() != null) {
+            var (Source*, bool) checked = a.0.Program.sources.Get(d.path);
+            if(checked.1) {
+                names = a.0.References().NamedIn(checked.0);
+            }
+        }
+        result.Set("data", Tokens::Semantic(source, names));
         return (result, null);
     }
 
