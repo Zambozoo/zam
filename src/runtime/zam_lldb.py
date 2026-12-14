@@ -1,8 +1,11 @@
 """lldb formatters for programs zam compiles natively.
 
 DWARF describes classes, structs, tuples and enums itself; these cover what it
-cannot: the text of a str, what an any holds, and the function a closure runs.
+cannot: the text of a str, what an any holds, the function a closure runs, and
+the value of a flt8, which DWARF has no float encoding for.
 """
+
+import struct
 
 import lldb
 
@@ -161,11 +164,18 @@ def closure_summary(valobj, internal_dict):
     return name + " (" + str(captures) + " captures)"
 
 
+def flt8_summary(valobj, internal_dict):
+    # An E5M2 byte is the high byte of the binary16 it widens to exactly.
+    bits = valobj.GetValueAsUnsigned() & 0xFF
+    return "%g" % struct.unpack("<e", struct.pack("<H", bits << 8))[0]
+
+
 def __lldb_init_module(debugger, internal_dict):
     module = __name__
     debugger.HandleCommand("type summary add -w zam -F " + module + ".str_summary str")
     debugger.HandleCommand("type synthetic add -w zam -l " + module + ".AnyProvider any")
     debugger.HandleCommand("type summary add -w zam -F " + module + ".any_summary any")
+    debugger.HandleCommand("type summary add -w zam -F " + module + ".flt8_summary flt8")
     debugger.HandleCommand(
         "type summary add -w zam -F " + module + ".closure_summary -x '^[^(].*\\(.*\\)$'")
     debugger.HandleCommand("type category enable zam")

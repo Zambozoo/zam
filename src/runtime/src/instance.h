@@ -83,6 +83,25 @@ _Static_assert(sizeof(ZamFloat) == ZAMFLOAT_BYTES,
 uint64_t zam_primitive_bytes(ZamPrimitive primitive);
 uint64_t zam_primitive_align(ZamPrimitive primitive);
 
+// zam_primitive_bits answers how many bits a sized number holds, or 0 for a
+// primitive that is not one: the 64-bit int, uint, flt and pst are not sized.
+uint64_t zam_primitive_bits(ZamPrimitive primitive);
+
+// zam_primitive_canonical answers the 64-bit member of the family a sized
+// number belongs to, rewriting *word, the value as it lies zero-extended, as
+// that member holds it: an integer extended by its sign, a float widened to a
+// double, a posit moved to the top bits. Any other primitive answers itself.
+ZamPrimitive zam_primitive_canonical(ZamPrimitive primitive, ZamWord *word);
+
+// zam_float16_to_double widens IEEE binary16 bits exactly.
+double zam_float16_to_double(uint16_t bits);
+
+// zam_float8_to_double widens OCP E5M2 bits, the high byte of a binary16,
+// exactly, and zam_float8_from_double rounds a double to them, to nearest with
+// ties to even, overflowing to infinity.
+double zam_float8_to_double(uint8_t bits);
+uint8_t zam_float8_from_double(double value);
+
 // zam_align_up is the rule every layout in the system is built on, and is here
 // because the tail of an instance begins at one of these and the runtime is the
 // side that finds it.

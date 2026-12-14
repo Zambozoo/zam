@@ -1,6 +1,10 @@
 // Limits of uint and operations on its bits
 public namespace Uints {
     public var uint$ Max = 18446744073709551615U;
+    // Max8, Max16 and Max32 are the most an unsigned 8, 16 and 32 bits hold
+    public var uint$ Max8 = 255U;
+    public var uint$ Max16 = 65535U;
+    public var uint$ Max32 = 4294967295U;
 
     // Ones counts the set bits of x.
     public static fun uint(uint) Ones = (x) {

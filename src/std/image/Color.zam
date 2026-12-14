@@ -1,0 +1,72 @@
+import {
+    "../lang/Uints.zam";
+}
+
+// Color is a color in 16 bits a channel, its alpha not multiplied into the
+// others
+public struct Color {
+    // narrow is how far a 16-bit channel is shifted down to 8 bits
+    static var uint$ narrow = 8U;
+    // The Rec. 601 luma weights in 16-bit fixed point, which sum to 2^16, the
+    // half by which a sum is rounded, and the shift that drops the fraction.
+    static var uint$ lumaRed = 19595U;
+    static var uint$ lumaGreen = 38470U;
+    static var uint$ lumaBlue = 7471U;
+    static var uint$ lumaHalf = 32768U;
+    static var uint$ lumaShift = 16U;
+
+    public var uint r;
+    public var uint g;
+    public var uint b;
+    public var uint a;
+
+    // New answers the color of 16-bit channels, each held to Uints::Max16
+    public static fun Color(uint, uint, uint, uint) New = (r, g, b, a) {
+        var Color c;
+        c.r = Color::clamp(r, Uints::Max16);
+        c.g = Color::clamp(g, Uints::Max16);
+        c.b = Color::clamp(b, Uints::Max16);
+        c.a = Color::clamp(a, Uints::Max16);
+        return c;
+    }
+
+    // Of8 answers the color of 8-bit channels, each widened to 16 bits
+    public static fun Color(uint, uint, uint, uint) Of8 = (r, g, b, a) {
+        return Color::New(Color::Widen(r), Color::Widen(g), Color::Widen(b), Color::Widen(a));
+    }
+
+    // Gray answers the opaque gray of a 16-bit level
+    public static fun Color(uint) Gray = (level) {
+        var uint l = Color::clamp(level, Uints::Max16);
+        return Color::New(l, l, l, Uints::Max16);
+    }
+
+    // Luma answers the color's luma in 16 bits, by the Rec. 601 weights
+    public fun uint() Luma = () {
+        return (Color::lumaRed * this.r + Color::lumaGreen * this.g + Color::lumaBlue * this.b + Color::lumaHalf) >> Color::lumaShift;
+    }
+
+    // Widen answers an 8-bit channel, held to Uints::Max8, in 16 bits
+    public static fun uint(uint) Widen = (channel) {
+        return Color::clamp(channel, Uints::Max8) * Color::widen();
+    }
+
+    // Narrow answers a 16-bit channel in 8 bits, so that narrowing what Widen
+    // answers gives the channel back
+    public static fun uint(uint) Narrow = (channel) {
+        return Color::clamp(channel, Uints::Max16) >> Color::narrow;
+    }
+
+    // widen answers what an 8-bit channel is multiplied by to span 16 bits, so
+    // that Uints::Max8 becomes Uints::Max16
+    private static fun uint() widen = () {
+        return Uints::Max16 / Uints::Max8;
+    }
+
+    private static fun uint(uint, uint) clamp = (v, most) {
+        if(v > most) {
+            return most;
+        }
+        return v;
+    }
+}

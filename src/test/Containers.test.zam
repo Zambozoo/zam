@@ -1,0 +1,240 @@
+import {
+    std("data/list/ArrList.zam");
+    std("data/list/LinkList.zam");
+    std("data/map/HashMap.zam");
+    std("data/map/TreeMap.zam");
+    std("data/set/HashSet.zam");
+    std("data/trie/HashTrieMap.zam");
+    std("data/trie/HashTrieSet.zam");
+    std("data/trie/TreeTrieMap.zam");
+    std("data/trie/TreeTrieSet.zam");
+    std("lang/Strs.zam");
+    std("lang/System.zam");
+    std("test/Assert.zam");
+}
+
+// ContainersTest fills and empties the containers while collections run between
+// and within their edits, each value a fresh string only the container holds, so
+// that a reference a collection misses frees a value the test then reads.
+public namespace ContainersTest {
+    static var uint$ count = 3000U;
+
+    private fun str(str, uint) fresh = (prefix, i) {
+        return prefix + i{str};
+    }
+
+    // key answers the digits of i as a run of one-character strings, so keys
+    // share prefixes and a trie splits and merges its edges.
+    private fun (uint, str*)(uint) key = (i) {
+        var str digits = i{str};
+        var uint n = Strs::ByteLen(digits);
+        var str* run = new(str, n);
+        for(var uint j = 0U; j < n; j++) {
+            run[j] = Strs::Slice(digits, j, j + 1U);
+        }
+        return (n, run);
+    }
+
+    private fun void(uint) collect = (i) {
+        if(i % 101U == 0U) {
+            System.GC::Minor();
+        }
+        if(i % 997U == 0U) {
+            System.GC::Major();
+        }
+    }
+
+    public fun void(uint, str...) HashMapKeeps = (argC, argV) {
+        var HashMap[str, str]* m = HashMap::[str, str]New(0U);
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            m.Put(ContainersTest::fresh("k", i), ContainersTest::fresh("v", i));
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 2U) {
+            m.Remove(ContainersTest::fresh("k", i));
+            ContainersTest::collect(i);
+        }
+        System.GC::Major();
+        Assert::[uint]Equal(ContainersTest::count / 2U, m.Len());
+        for(var uint i = 1U; i < ContainersTest::count; i = i + 2U) {
+            var (str, bool) got = m.Get(ContainersTest::fresh("k", i));
+            Assert::True(got.1 && got.0 == ContainersTest::fresh("v", i), got.0);
+        }
+        m.Delete();
+        System.GC::Major();
+        Assert::[uint]Equal(0U, m.Len());
+    }
+
+    public fun void(uint, str...) HashSetKeeps = (argC, argV) {
+        var HashSet[str]* s = HashSet::[str]New(0U);
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            s.Add(ContainersTest::fresh("e", i));
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 3U) {
+            s.Remove(ContainersTest::fresh("e", i));
+        }
+        System.GC::Major();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            Assert::[bool]Equal(i % 3U != 0U, s.Contains(ContainersTest::fresh("e", i)));
+        }
+        s.Delete();
+        System.GC::Major();
+    }
+
+    public fun void(uint, str...) TreeMapKeeps = (argC, argV) {
+        var TreeMap[str, str]* m = TreeMap::[str, str]New(0U);
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            m.Put(ContainersTest::fresh("k", i), ContainersTest::fresh("v", i));
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 2U) {
+            m.Remove(ContainersTest::fresh("k", i));
+            ContainersTest::collect(i);
+        }
+        System.GC::Major();
+        Assert::[uint]Equal(ContainersTest::count / 2U, m.Len());
+        for(var uint i = 1U; i < ContainersTest::count; i = i + 2U) {
+            var (str, bool) got = m.Get(ContainersTest::fresh("k", i));
+            Assert::True(got.1 && got.0 == ContainersTest::fresh("v", i), got.0);
+        }
+        m.Delete();
+        System.GC::Major();
+    }
+
+    public fun void(uint, str...) LinkListKeeps = (argC, argV) {
+        var LinkList[str]* l = LinkList::[str]New(0U);
+        var ArrList[str]* want = ArrList::[str]New(0U);
+        for(var uint i = 0U; i < 600U; i++) {
+            var str v = ContainersTest::fresh("n", i);
+            if(i % 3U == 0U) {
+                l.AddFirst(v);
+                want.AddFirst(v);
+            } else if(i % 3U == 1U) {
+                l.AddLast(v);
+                want.AddLast(v);
+            } else {
+                var uint at = want.Len() / 2U;
+                l.Add(at, v);
+                want.Add(at, v);
+            }
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < 200U; i++) {
+            if(i % 3U == 0U) {
+                Assert::[str]Equal(want.RemoveFirst(), l.RemoveFirst());
+            } else if(i % 3U == 1U) {
+                Assert::[str]Equal(want.RemoveLast(), l.RemoveLast());
+            } else {
+                var uint at = want.Len() / 2U;
+                Assert::[str]Equal(want.Remove(at), l.Remove(at));
+            }
+            ContainersTest::collect(i);
+        }
+        System.GC::Major();
+        Assert::[uint]Equal(want.Len(), l.Len());
+        for(var uint i = 0U; i < want.Len(); i++) {
+            Assert::[str]Equal(want.Get(i), l.Get(i));
+        }
+        l.Delete();
+        System.GC::Major();
+    }
+
+    public fun void(uint, str...) TreeTrieMapKeeps = (argC, argV) {
+        var TreeTrieMap[str, str]* t = new(TreeTrieMap[str, str]);
+        t.Init();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Put(k.0, k.1, ContainersTest::fresh("v", i));
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 3U) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Remove(k.0, k.1);
+            ContainersTest::collect(i);
+        }
+        System.GC::Major();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            var (str, bool) got = t.Get(k.0, k.1);
+            Assert::[bool]Equal(i % 3U != 0U, got.1);
+            if(got.1) {
+                Assert::[str]Equal(ContainersTest::fresh("v", i), got.0);
+            }
+        }
+        t.Delete();
+        System.GC::Major();
+        Assert::[uint]Equal(0U, t.Len());
+    }
+
+    public fun void(uint, str...) HashTrieMapKeeps = (argC, argV) {
+        var HashTrieMap[str, str]* t = new(HashTrieMap[str, str]);
+        t.Init();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Put(k.0, k.1, ContainersTest::fresh("v", i));
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 3U) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Remove(k.0, k.1);
+            ContainersTest::collect(i);
+        }
+        System.GC::Major();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            var (str, bool) got = t.Get(k.0, k.1);
+            Assert::[bool]Equal(i % 3U != 0U, got.1);
+            if(got.1) {
+                Assert::[str]Equal(ContainersTest::fresh("v", i), got.0);
+            }
+        }
+        t.Delete();
+        System.GC::Major();
+        Assert::[uint]Equal(0U, t.Len());
+    }
+
+    public fun void(uint, str...) TreeTrieSetKeeps = (argC, argV) {
+        var TreeTrieSet[str]* t = new(TreeTrieSet[str]);
+        t.Init();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Add(k.0, k.1);
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 3U) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Remove(k.0, k.1);
+        }
+        System.GC::Major();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            Assert::[bool]Equal(i % 3U != 0U, t.Contains(k.0, k.1));
+        }
+        t.Delete();
+        System.GC::Major();
+        Assert::[uint]Equal(0U, t.Len());
+    }
+
+    public fun void(uint, str...) HashTrieSetKeeps = (argC, argV) {
+        var HashTrieSet[str]* t = new(HashTrieSet[str]);
+        t.Init();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Add(k.0, k.1);
+            ContainersTest::collect(i);
+        }
+        for(var uint i = 0U; i < ContainersTest::count; i = i + 3U) {
+            var (uint, str*) k = ContainersTest::key(i);
+            t.Remove(k.0, k.1);
+        }
+        System.GC::Major();
+        for(var uint i = 0U; i < ContainersTest::count; i++) {
+            var (uint, str*) k = ContainersTest::key(i);
+            Assert::[bool]Equal(i % 3U != 0U, t.Contains(k.0, k.1));
+        }
+        t.Delete();
+        System.GC::Major();
+        Assert::[uint]Equal(0U, t.Len());
+    }
+}

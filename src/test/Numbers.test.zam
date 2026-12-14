@@ -1,0 +1,177 @@
+import {
+    std("test/Assert.zam");
+}
+
+// NumbersTest runs the sized numbers as a program does: arithmetic wrapping or
+// rounding to each width, conversions, and the runtime's text, equality and
+// order of values laid out at their own width.
+public namespace NumbersTest {
+    struct Every {
+        var int8 i8;
+        var int16 i16;
+        var int32 i32;
+        var uint16 u16;
+        var uint32 u32;
+        var flt8 f8;
+        var flt16 f16;
+        var flt32 f32;
+        var pst8 p8;
+        var pst16 p16;
+        var pst32 p32;
+    }
+
+    enum Level : int16 {
+        Low(-300),
+        High(300);
+    }
+
+    private fun str(int8) name = (n) {
+        switch(n) {
+            case (-1) return "minus";
+            case (0, 1) return "small";
+        }
+        return "other";
+    }
+
+    private fun flt16(flt16) halve = (h) {
+        return h / 2.0;
+    }
+
+    private fun int8(int8, int8) sum = (a, b) {
+        return a + b;
+    }
+
+    public fun void(uint, str...) Calls = (argC, argV) {
+        Assert::[str]Equal("0.0499878", NumbersTest::halve(0.1){str});
+        Assert::[str]Equal("-126", NumbersTest::sum(127, 3){str});
+        var pst16(pst16) twice = lambda pst16(pst16): (p) {
+            return p + p;
+        };
+        Assert::[str]Equal("1.5", twice(0.75p){str});
+        var thread[flt16] later = async(NumbersTest::halve(3.0));
+        Assert::[str]Equal("1.5", wait(later){str});
+    }
+
+    public fun void(uint, str...) Wrapping = (argC, argV) {
+        var int8 x = 127;
+        x++;
+        Assert::[str]Equal("-128", x{str});
+        var int8 y = -128;
+        y = y - 1;
+        Assert::[str]Equal("127", y{str});
+        var int8 z = -128;
+        z = z / -1;
+        Assert::[str]Equal("-128", z{str});
+        var uint16 u = 65535;
+        u++;
+        Assert::[str]Equal("0", u{str});
+        u--;
+        Assert::[str]Equal("65535", u{str});
+        var int32 m = 65536;
+        m = m * m;
+        Assert::[str]Equal("0", m{str});
+        var int32 p = 2147483647;
+        p++;
+        Assert::[str]Equal("-2147483648", p{str});
+        var uint16 s = 1;
+        s = s << 16;
+        Assert::[str]Equal("0", s{str});
+        var uint32 w = 4294967295;
+        w = w + 2;
+        Assert::[str]Equal("1", w{str});
+    }
+
+    public fun void(uint, str...) Conversions = (argC, argV) {
+        var int big = 300;
+        Assert::[str]Equal("44", big{int8}{str});
+        var int8 minus = -1;
+        Assert::[str]Equal("65535", minus{uint16}{str});
+        var int wide = 70000;
+        Assert::[str]Equal("4464", wide{uint16}{str});
+        var int16 widened = minus;
+        var int all = widened;
+        Assert::[str]Equal("-1", all{str});
+        var flt16 h = 2.75;
+        Assert::[str]Equal("2", h{int8}{str});
+        Assert::[str]Equal("2.75", h{pst8}{str});
+        Assert::[str]Equal("2", h{pst8}{int}{str});
+    }
+
+    public fun void(uint, str...) Floats = (argC, argV) {
+        var flt16 h = 0.1;
+        Assert::[str]Equal("0.0999756", h{str});
+        Assert::True(h == 0.1, "a flt16 differs from the literal it was given");
+        Assert::False(h{flt} == 0.1, "a flt16 keeps a double's precision");
+        var flt16 big = 65504.0;
+        big = big * 2.0;
+        Assert::[str]Equal("inf", big{str});
+        var flt32 t = 0.1;
+        Assert::False(t{flt} == 0.1, "a flt32 keeps a double's precision");
+        var flt8 e = 0.1;
+        Assert::[str]Equal("0.09375", e{str});
+        var flt8 tie = 1.125;
+        Assert::[str]Equal("1", tie{str});
+        var flt8 most = 57344.0;
+        most = most * 2.0;
+        Assert::[str]Equal("inf", most{str});
+    }
+
+    public fun void(uint, str...) Posits = (argC, argV) {
+        var pst8 one = 1p;
+        Assert::[str]Equal("1", one{str});
+        var pst8 huge = 100000000p;
+        Assert::[str]Equal("1.67772e+07", huge{str});
+        var pst8 tiny = 0.000000000001p;
+        Assert::[str]Equal("5.96046e-08", tiny{str});
+        var pst16 sum = 1p;
+        sum = sum + 0.5p;
+        Assert::[str]Equal("1.5", sum{str});
+        Assert::[str]Equal("-1", (-one){str});
+    }
+
+    public fun void(uint, str...) Memory = (argC, argV) {
+        var Every e;
+        e.i8 = -7;
+        e.i16 = -300;
+        e.i32 = -70000;
+        e.u16 = 60000;
+        e.u32 = 4000000000;
+        e.f8 = 1.5;
+        e.f16 = 0.1;
+        e.f32 = 0.25;
+        e.p8 = 2p;
+        e.p16 = 0.75p;
+        e.p32 = 3.5p;
+        Assert::[str]Equal("-7 -300 -70000 60000 4000000000", e.i8{str} + " " + e.i16{str} + " " + e.i32{str} + " " + e.u16{str} + " " + e.u32{str});
+        Assert::[str]Equal("1.5 0.0999756 0.25 2 0.75 3.5", e.f8{str} + " " + e.f16{str} + " " + e.f32{str} + " " + e.p8{str} + " " + e.p16{str} + " " + e.p32{str});
+        var int16* run = new(int16, 3U);
+        run[1U] = -2;
+        run[2U] = run[1U] * 3;
+        Assert::[str]Equal("-6", run[2U]{str});
+        free(run);
+    }
+
+    public fun void(uint, str...) Runtime = (argC, argV) {
+        var (int8, flt16) a = (-5, 1.5);
+        var (int8, flt16) b = (-5, 1.5);
+        var (int8, flt16) c = (3, 1.5);
+        Assert::True(a == b, "equal tuples of sized numbers differ");
+        Assert::True(a < c, "a negative int8 orders above a positive one");
+        Assert::[str]Equal("(-5, 1.5)", a{str});
+        var flt16 h = 0.1;
+        var any boxed = h;
+        Assert::True(boxed{flt16} == h, "a flt16 boxed and unboxed changes");
+        var int hashed = #h;
+        Assert::True(hashed == #h, "a flt16 hashes two ways");
+    }
+
+    public fun void(uint, str...) Enums = (argC, argV) {
+        var int16 low = NumbersTest.Level::Low{int16};
+        Assert::[str]Equal("-300", low{str});
+        Assert::[str]Equal("300", NumbersTest.Level::High{int16}{str});
+        var int8 minus = -1;
+        var int8 one = 1;
+        var int8 big = 100;
+        Assert::[str]Equal("minus small other", NumbersTest::name(minus) + " " + NumbersTest::name(one) + " " + NumbersTest::name(big));
+    }
+}

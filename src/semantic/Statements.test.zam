@@ -85,4 +85,22 @@ public namespace StatementsTest {
             "break cannot leave a deferred statement", "[5:42]",
             "return without a value in a method returning int", "[7:27]");
     }
+
+    public fun void(uint, str...) SizedNumbers = (argC, argV) {
+        StatementsTest::reports(
+            "    fun void() Widen = () { var int8 a = 1; var int16 b = a; var int c = b; var uint8 d = 200; var uint16 e = d; var uint f = e; var flt16 g = 1.5; var flt h = g; var pst8 i = 1p; var pst j = i; var int16 k = a + b; var int8 l = a + 1; var int32 m = a * b + 3; var flt32 n = g * 2.0; var int o = 5U; }\n" +
+            "    fun void() Casts = () { var int x = 300; var int8 a = x{int8}; var uint16 b = a{uint16}; var flt8 c = b{flt8}; var pst16 d = c{pst16}; var int e = d{int}; }\n" +
+            "    fun void() Narrow = () { var int a = 1; var int8 b = a; }\n" +
+            "    fun void() Range = () { var int8 b = 128; var uint8 c = -1; var int8 d = -128; }\n" +
+            "    fun void() Families = () { var int8 a = 1; var uint16 b = a; var int c = 1; var flt d = c; }\n" +
+            "    fun void() Mixed = () { var int8 a = 1; var uint8 b = 1; var int x = a + b; }\n" +
+            "    fun void() Floats = () { var flt8 a = 57344.0; var flt8 b = 60000.0; var flt16 c = 0.1; }\n", 14U,
+            "variable expression is not a subtype of int8", "[4:58]",
+            "variable expression is not a subtype of int8", "[5:42]",
+            "variable expression is not a subtype of byte", "[5:61]",
+            "variable expression is not a subtype of uint16", "[6:63]",
+            "variable expression is not a subtype of flt", "[6:93]",
+            "operands of add must all be int8, got byte", "[7:74]",
+            "variable expression is not a subtype of flt8", "[8:65]");
+    }
 }

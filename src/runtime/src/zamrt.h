@@ -387,6 +387,10 @@ void zamrt_call_native(ZamThread *thread, uint64_t index, ZamWord *args, uint64_
 // zamrt_static is the address of the static slot slot.
 uint8_t *zamrt_static(ZamThread *thread, uint64_t slot);
 
+// zamrt_flt8_round answers the double whose bits are bits rounded to OCP E5M2,
+// as the double that E5M2 value is.
+uint64_t zamrt_flt8_round(uint64_t bits);
+
 // zamrt_statics is where the static region begins, which a slot lies at its
 // offset into.
 uint8_t *zamrt_statics(ZamThread *thread);

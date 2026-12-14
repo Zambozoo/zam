@@ -715,6 +715,16 @@ static bool equalValues(ZamThread *thread, ZamTypeID leftType,
     }
 
    ZamPrimitive kind = primitiveOf(image, leftType);
+    // A sized number is compared as the 64-bit member of its family holds it.
+    if (kind == primitiveOf(image, rightType) && zam_primitive_bits(kind) != 0) {
+        ZamWord left = wordOfValue(thread, image, leftType, leftLocation);
+        ZamWord right = wordOfValue(thread, image, rightType, rightLocation);
+        ZamPrimitive canonical = zam_primitive_canonical(kind, &left);
+        zam_primitive_canonical(kind, &right);
+        if (canonical == ZAMPRIMITIVE_FLOAT)
+            return floatOf(left) == floatOf(right);
+        return left == right;
+    }
     if (kind == primitiveOf(image, rightType)) {
         switch (kind) {
         case ZAMPRIMITIVE_BOOL:
@@ -893,7 +903,18 @@ static ZamInt valuesOrderAt(const ZamImage *image, ZamTypeID leftType,
     uint64_t leftWords = valueWordsOf(image, leftType);
 
    ZamPrimitive kind = primitiveOf(image, leftType);
-    if (kind == primitiveOf(image, rightType)) {
+    bool same = kind == primitiveOf(image, rightType);
+    // A sized number is ordered as the 64-bit member of its family holds it.
+    ZamWord sizedLeft, sizedRight;
+    if (same && zam_primitive_bits(kind) != 0) {
+        sizedLeft = *left;
+        sizedRight = *right;
+        zam_primitive_canonical(kind, &sizedRight);
+        kind = zam_primitive_canonical(kind, &sizedLeft);
+        left = &sizedLeft;
+        right = &sizedRight;
+    }
+    if (same) {
         switch (kind) {
         // Each order is asked as both strict comparisons rather than as a
         // subtraction, which is what keeps a pair far apart from wrapping into
@@ -1846,6 +1867,8 @@ static ZamWord valueHash(ZamThread *thread, ZamTypeID type, ZamWord location) {
 // primitiveText writes the text of a primitive word to text, answering its
 // length, or zero for a primitive with no text of its own.
 static int primitiveText(ZamPrimitive primitive, ZamWord word, char text[64]) {
+    // A sized number is written as the 64-bit member of its family holds it.
+    primitive = zam_primitive_canonical(primitive, &word);
     switch (primitive) {
     case ZAMPRIMITIVE_BOOL:
         return snprintf(text, 64, word ? "true" : "false");
@@ -1965,7 +1988,7 @@ static ZamString *valueStrOf(ZamThread *thread, ZamTypeID type, ZamWord location
     }
     if (primitive != ZAMPRIMITIVE_COUNT) {
         char text[64];
-        int length = primitiveText(primitive, wordAt(thread, location), text);
+        int length = primitiveText(primitive, wordOfValue(thread, image, type, location), text);
         if (length > 0) {
             ZamString *string = newString(thread, (uint64_t)length);
             memcpy(string->bytes, text, (size_t)length);

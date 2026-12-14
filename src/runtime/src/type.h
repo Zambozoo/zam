@@ -73,6 +73,19 @@ typedef enum ZamPrimitive {
     ZAMPRIMITIVE_UINT = 9,
     // A 64-bit posit, held as its bits. See posit.h.
     ZAMPRIMITIVE_POSIT = 10,
+    // The sized numbers, laid out at their own width: integers two's
+    // complement, floats IEEE binary32 and binary16 and OCP E5M2, posits es 2.
+    ZAMPRIMITIVE_INT8 = 11,
+    ZAMPRIMITIVE_INT16 = 12,
+    ZAMPRIMITIVE_INT32 = 13,
+    ZAMPRIMITIVE_UINT16 = 14,
+    ZAMPRIMITIVE_UINT32 = 15,
+    ZAMPRIMITIVE_FLOAT8 = 16,
+    ZAMPRIMITIVE_FLOAT16 = 17,
+    ZAMPRIMITIVE_FLOAT32 = 18,
+    ZAMPRIMITIVE_POSIT8 = 19,
+    ZAMPRIMITIVE_POSIT16 = 20,
+    ZAMPRIMITIVE_POSIT32 = 21,
 
     // ZAMPRIMITIVE_COUNT is where the declared types begin. Everything below
     // it is a primitive and points at no definition; everything from it up

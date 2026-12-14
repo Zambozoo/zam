@@ -5,6 +5,7 @@ import {
     ast = "../syntax/ast/*";
     "Members.zam";
     "Model.zam";
+    "Numbers.zam";
     "Type.zam";
 }
 
@@ -95,7 +96,12 @@ public class Subtyping {
                 return true;
             }
         }
-        return this.above(target, sub) || this.Equal(sub, target);
+        return this.above(target, sub) || this.Equal(sub, target) || Subtyping::widens(sub, target);
+    }
+
+    // widens reports whether sub and target are numbers of one family and every value of sub is one of target
+    static fun bool(Type*, Type*) widens = (sub, target) {
+        return sub.kind == Type.Kind::Primitive && target.kind == Type.Kind::Primitive && Numbers::Widens(sub{Type.Primitive*}.keyword, target{Type.Primitive*}.keyword);
     }
 
     // IsEnum reports whether t is an enum, or a parameter bounded to enums

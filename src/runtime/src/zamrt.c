@@ -665,6 +665,14 @@ uint8_t *zamrt_static(ZamThread *thread, uint64_t slot) {
     return zam_vm_static(thread->vm, slot);
 }
 
+uint64_t zamrt_flt8_round(uint64_t bits) {
+    double value;
+    memcpy(&value, &bits, sizeof value);
+    double rounded = zam_float8_to_double(zam_float8_from_double(value));
+    memcpy(&bits, &rounded, sizeof bits);
+    return bits;
+}
+
 uint8_t *zamrt_statics(ZamThread *thread) {
     return thread->vm->statics;
 }

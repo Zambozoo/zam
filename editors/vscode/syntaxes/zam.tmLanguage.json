@@ -38,7 +38,7 @@
     },
     "types": {
       "name": "storage.type.zam",
-      "match": "\\b(?:any|bool|byte|char|flt|int|pst|str|thread|uint|void)\\b"
+      "match": "\\b(?:any|bool|byte|char|(?:flt|int|pst|uint)(?:8|16|32|64)?|str|thread|void)\\b"
     },
     "constants": {
       "name": "constant.language.zam",

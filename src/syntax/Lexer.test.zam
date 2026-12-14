@@ -49,6 +49,11 @@ public namespace LexerTest {
         LexerTest::lexes("intx int inter _ _a a_1", "0 IDENTIFIER \"intx\"|5 int|9 IDENTIFIER \"inter\"|15 UNDERSCORE|17 IDENTIFIER \"_a\"|20 IDENTIFIER \"a_1\"");
     }
 
+    public fun void(uint, str...) SizedNumbers = (argC, argV) {
+        LexerTest::lexes("int8 int16 int32 int64 uint8 uint16 uint32 uint64 flt8 flt16 flt32 flt64 pst8 pst16 pst32 pst64 int6 uint128",
+            "0 int8|5 int16|11 int32|17 int|23 byte|29 uint16|36 uint32|43 uint|50 flt8|55 flt16|61 flt32|67 flt|73 pst8|78 pst16|84 pst32|90 pst|96 IDENTIFIER \"int6\"|101 IDENTIFIER \"uint128\"");
+    }
+
     public fun void(uint, str...) Symbols = (argC, argV) {
         LexerTest::lexes(">>>=<=>...<:", "0 >>>|3 =|4 <=>|7 ...|10 <:");
         LexerTest::lexes("a /", "0 IDENTIFIER \"a\"|2 /");
