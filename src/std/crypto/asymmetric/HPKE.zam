@@ -58,10 +58,10 @@ public namespace HPKE {
         var (HPKE.Sealed*, Err*) out;
         out.0 = null;
         out.1 = null;
-        var uint encH = 0U;
-        var uint encN = 0U;
-        var uint ctH = 0U;
-        var uint ctN = 0U;
+        var uint encH = 0;
+        var uint encN = 0;
+        var uint ctH = 0;
+        var uint ctN = 0;
         var str errStr;
         native(STD_HPKE_SEAL){void(int, int, int, uint, byte*, uint, byte*, uint, byte*, uint, uint*, uint*, uint*, uint*, str*)}(suite.kem{int}, suite.kdf{int}, suite.cipher{int}, key.handle, info, infoLen, aad, aadLen, b, n, &encH, &encN, &ctH, &ctN, &errStr);
         if(errStr != null) {
@@ -84,8 +84,8 @@ public namespace HPKE {
             out.1 = StrErr::New("HPKE needs a private key to open");
             return out;
         }
-        var uint h = 0U;
-        var uint len = 0U;
+        var uint h = 0;
+        var uint len = 0;
         var str errStr;
         native(STD_HPKE_OPEN){void(int, int, int, uint, byte*, uint, byte*, uint, byte*, uint, byte*, uint, uint*, uint*, str*)}(suite.kem{int}, suite.kdf{int}, suite.cipher{int}, key.handle, sealed.enc.Arr(), sealed.enc.Len(), info, infoLen, aad, aadLen, sealed.ciphertext.Arr(), sealed.ciphertext.Len(), &h, &len, &errStr);
         return Key::take(h, len, errStr);

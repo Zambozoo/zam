@@ -3,13 +3,13 @@ import "../lang/System.zam";
 // Rand draws from a per-thread generator seeded by the OS. It is not suitable
 // for cryptography.
 public namespace Rand {
-    static var uint$ surrogateLo = 55296U;
-    static var uint$ surrogateHi = 57343U;
-    static var uint$ maxChar = 1114111U;
+    static var uint$ surrogateLo = 55296;
+    static var uint$ surrogateHi = 57343;
+    static var uint$ maxChar = 1114111;
 
     // Byte returns a uniformly random byte.
     public fun byte() Byte = () {
-        return (Rand::Uint() >> 56U){byte};
+        return (Rand::Uint() >> 56){byte};
     }
 
     // ByteRange returns a uniformly random byte in [min, max].
@@ -38,15 +38,15 @@ public namespace Rand {
         if(end > Rand::surrogateHi) {
             end = Rand::surrogateHi;
         }
-        var uint gap = 0U;
+        var uint gap = 0;
         if(start <= end) {
-            gap = end - start + 1U;
+            gap = end - start + 1;
         }
-        if(gap == hi - lo + 1U) {
+        if(gap == hi - lo + 1) {
             System::Panic("Rand.CharRange: range holds only surrogates");
         }
         var uint c = Rand::UintRange(lo, hi - gap);
-        if(gap > 0U && c >= start) {
+        if(gap > 0 && c >= start) {
             c = c + gap;
         }
         return c{char};
@@ -64,11 +64,11 @@ public namespace Rand {
         if(min > max) {
             System::Panic("Rand.UintRange: min is greater than max");
         }
-        var uint span = max - min + 1U;
-        if(span == 0U) {
+        var uint span = max - min + 1;
+        if(span == 0) {
             return Rand::Uint();
         }
-        var uint threshold = (0U - span) % span;
+        var uint threshold = (0 - span) % span;
         var uint r = Rand::Uint();
         for(; r < threshold;) {
             r = Rand::Uint();
@@ -86,7 +86,7 @@ public namespace Rand {
         if(min > max) {
             System::Panic("Rand.IntRange: min is greater than max");
         }
-        return (min{uint} + Rand::UintRange(0U, max{uint} - min{uint})){int};
+        return (min{uint} + Rand::UintRange(0, max{uint} - min{uint})){int};
     }
 
     // Flt returns a uniformly random flt in [0, 1).
@@ -113,6 +113,6 @@ public namespace Rand {
 
     // Bool returns true or false with equal odds.
     public fun bool() Bool = () {
-        return (Rand::Uint() >> 63U) == 1U;
+        return (Rand::Uint() >> 63) == 1;
     }
 }

@@ -6,7 +6,7 @@ import {
 
 // BLAKE2s, of any length from 1 to 32 bytes
 public namespace BLAKE2S {
-    public var uint$ MaxSize = 32U;
+    public var uint$ MaxSize = 32;
 
     // New starts a BLAKE2s digest size bytes long.
     public static fun (Digest*, Err*)(uint) New = (size) {
@@ -15,6 +15,6 @@ public namespace BLAKE2S {
 
     // Sum returns the 32-byte BLAKE2s digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum = (b, n) {
-        return Digest::Of(Digest.Kind::BLAKE2S, 0U, b, n);
+        return Digest::Of(Digest.Kind::BLAKE2S, 0, b, n);
     }
 }

@@ -21,9 +21,20 @@ public class Layout {
         public var HashMap[str, uint]* offsets;
         // fields is the instance members and methods in layout order
         public var ArrList[Members.Field*]* fields;
+        // bits is where each bit field lies within the unit its offset names, by name
+        public var HashMap[str, Bits*]* bits;
     }
 
-    public static var uint$ Word = 8U;
+    // Bits is a bit field's place in the unit of bytes it shares with others
+    public class Bits {
+        public var uint unit;
+        public var uint offset;
+        public var uint width;
+    }
+
+    public static var uint$ Word = 8;
+    static var uint$ byteBits = 8;
+    static var uint$ wordBits = 64;
 
     var Model* model;
     var Members* members;
@@ -33,7 +44,7 @@ public class Layout {
         var Layout* l = new(Layout);
         l.model = m;
         l.members = Members::New(m);
-        l.shapes = HashMap::[str, Shape*]New(0U);
+        l.shapes = HashMap::[str, Shape*]New(0);
         return l;
     }
 
@@ -48,20 +59,32 @@ public class Layout {
             return found;
         }
         var Shape* shape = new(Shape);
-        shape.offsets = HashMap::[str, uint]New(0U);
+        shape.offsets = HashMap::[str, uint]New(0);
+        shape.bits = HashMap::[str, Bits*]New(0);
         shape.fields = this.members.Layout(t);
         var ast.Decl* d = Members::DeclOf(t);
         var uint header = Layout::Header(d);
-        var uint offset = 0U;
-        shape.align = 1U;
-        if(header != 0U) {
+        var uint offset = 0;
+        shape.align = 1;
+        if(header != 0) {
             offset = header;
             shape.align = Layout::Word;
         }
         var bool tailed = false;
-        for(var uint i = 0U; i < shape.fields.Len(); i++) {
+        var bool overlaid = Members::IsUnion(d);
+        for(var uint i = 0; i < shape.fields.Len(); i++) {
             var Members.Field* f = shape.fields.Get(i);
             if(f.IsMethod()) {
+                continue;
+            }
+            if(overlaid) {
+                offset = Layout::max(offset, this.overlay(shape, f));
+                continue;
+            }
+            if(Members::IsBitField(f.field)) {
+                if(!shape.bits.Contains(f.name)) {
+                    offset = Layout::pack(shape, f.owner, offset, header);
+                }
                 continue;
             }
             var Type* ft = f.signature;
@@ -87,6 +110,84 @@ public class Layout {
         }
         this.shapes.Put(key, shape);
         return shape;
+    }
+
+    // pack lays out every bit field owner declares from offset, widest first, each into the first unit of bits it fits, and answers the offset past them
+    static fun uint(Shape*, ast.Decl*, uint, uint) pack = (shape, owner, offset, header) {
+        var ArrList[Members.Field*]* fields = ArrList::[Members.Field*]New(0);
+        for(var uint i = 0; i < shape.fields.Len(); i++) {
+            var Members.Field* f = shape.fields.Get(i);
+            if(f.owner == owner && Members::IsBitField(f.field)) {
+                var uint at = fields.Len();
+                for(; at > 0 && Layout::width(fields.Get(at - 1)) < Layout::width(f); at--) {
+                }
+                fields.Add(at, f);
+            }
+        }
+        var ArrList[uint]* used = ArrList::[uint]New(0);
+        var ArrList[Bits*]* placed = ArrList::[Bits*]New(0);
+        var ArrList[uint]* units = ArrList::[uint]New(0);
+        for(var uint i = 0; i < fields.Len(); i++) {
+            var uint width = Layout::width(fields.Get(i));
+            var uint unit = 0;
+            for(; unit < used.Len() && used.Get(unit) + width > Layout::wordBits; unit++) {
+            }
+            if(unit == used.Len()) {
+                used.AddLast(0);
+            }
+            var Bits* b = new(Bits);
+            b.offset = used.Get(unit);
+            b.width = width;
+            used.Set(unit, b.offset + width);
+            placed.AddLast(b);
+            units.AddLast(unit);
+        }
+        var ArrList[uint]* starts = ArrList::[uint]New(0);
+        var ArrList[uint]* sizes = ArrList::[uint]New(0);
+        for(var uint u = 0; u < used.Len(); u++) {
+            var uint bytes = Layout::unitBytes(used.Get(u));
+            shape.align = Layout::max(shape.align, bytes);
+            offset = Layout::AlignUp(offset, bytes);
+            starts.AddLast(offset);
+            sizes.AddLast(bytes);
+            offset = offset + bytes;
+        }
+        for(var uint i = 0; i < fields.Len(); i++) {
+            var Bits* b = placed.Get(i);
+            b.unit = sizes.Get(units.Get(i));
+            shape.offsets.Put(fields.Get(i).name, starts.Get(units.Get(i)) - header);
+            shape.bits.Put(fields.Get(i).name, b);
+        }
+        return offset;
+    }
+
+    // overlay lays the union member f out at the union's start, answering how many bytes it takes
+    fun uint(Shape*, Members.Field*) overlay = (shape, f) {
+        shape.offsets.Put(f.name, 0);
+        if(Members::IsBitField(f.field)) {
+            var Bits* b = new(Bits);
+            b.width = Layout::width(f);
+            b.unit = Layout::unitBytes(b.width);
+            shape.bits.Put(f.name, b);
+            shape.align = Layout::max(shape.align, b.unit);
+            return b.unit;
+        }
+        var (uint, uint) info = this.FieldInfo(f.signature);
+        shape.align = Layout::max(shape.align, info.1);
+        return info.0;
+    }
+
+    // unitBytes answers the fewest bytes, 1, 2, 4 or 8, that hold bits bits
+    static fun uint(uint) unitBytes = (bits) {
+        var uint bytes = 1;
+        for(; bytes * Layout::byteBits < bits; bytes = bytes * 2) {
+        }
+        return bytes;
+    }
+
+    // width answers how many bits the bit field f is declared with
+    static fun uint(Members.Field*) width = (f) {
+        return f.field{ast.Field.Member*}.width.value{uint};
     }
 
     // FieldInfo answers the size and alignment a member of t is held inline with
@@ -134,10 +235,10 @@ public class Layout {
 
     // Tuple answers the size, alignment and element offsets of a tuple
     public fun (uint, uint, ArrList[uint]*)(Type.Tuple*) Tuple = (t) {
-        var uint offset = 0U;
-        var uint align = 1U;
-        var ArrList[uint]* offsets = ArrList::[uint]New(0U);
-        for(var uint i = 0U; i < t.types.Len(); i++) {
+        var uint offset = 0;
+        var uint align = 1;
+        var ArrList[uint]* offsets = ArrList::[uint]New(0);
+        for(var uint i = 0; i < t.types.Len(); i++) {
             var (uint, uint) info = this.FieldInfo(t.types.Get(i));
             align = Layout::max(align, info.1);
             offset = Layout::AlignUp(offset, info.1);
@@ -161,28 +262,28 @@ public class Layout {
         switch(d.kind) {
             case (ast.Field.Kind::Class, ast.Field.Kind::Abstract) {
                 if(d{ast.Decl.Object*}.tailed) {
-                    return 3U * Layout::Word;
+                    return 3 * Layout::Word;
                 }
-                return 2U * Layout::Word;
+                return 2 * Layout::Word;
             }
             case (ast.Field.Kind::Struct) {
                 if(d{ast.Decl.Struct*}.tailed) {
                     return Layout::Word;
                 }
-                return 0U;
+                return 0;
             }
             case (ast.Field.Kind::Enum)
                 return Layout::Word;
         }
-        return 0U;
+        return 0;
     }
 
     // AlignUp answers offset rounded up to a multiple of align
     public static fun uint(uint, uint) AlignUp = (offset, align) {
-        if(align == 0U) {
+        if(align == 0) {
             return offset;
         }
-        return (offset + align - 1U) / align * align;
+        return (offset + align - 1) / align * align;
     }
 
     // unbounded reports whether t is an unsized array or tail
@@ -193,17 +294,17 @@ public class Layout {
     static fun (uint, uint)(TokenKind) primitive = (keyword) {
         switch(keyword) {
             case (TokenKind::Void)
-                return (0U, 1U);
+                return (0, 1);
             case (TokenKind::Bool, TokenKind::Byte, TokenKind::Int8, TokenKind::Float8, TokenKind::Posit8)
-                return (1U, 1U);
+                return (1, 1);
             case (TokenKind::Int16, TokenKind::Uint16, TokenKind::Float16, TokenKind::Posit16)
-                return (2U, 2U);
+                return (2, 2);
             case (TokenKind::Int32, TokenKind::Uint32, TokenKind::Float32, TokenKind::Posit32)
-                return (4U, 4U);
+                return (4, 4);
             case (TokenKind::Char)
-                return (4U, 4U);
+                return (4, 4);
             case (TokenKind::Type)
-                return (3U * Layout::Word, Layout::Word);
+                return (3 * Layout::Word, Layout::Word);
         }
         return (Layout::Word, Layout::Word);
     }

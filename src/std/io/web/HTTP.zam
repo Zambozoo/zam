@@ -26,7 +26,7 @@ public class HTTP {
     public class Headers <: HashMap[str, ArrList[str]*]* {
         public static fun HTTP.Headers*() New = () {
             var HTTP.Headers* h = new(HTTP.Headers);
-            h.Init(0U);
+            h.Init(0);
             return h;
         }
 
@@ -34,12 +34,12 @@ public class HTTP {
         // natives hand them over.
         public static fun HTTP.Headers*(str) FromJoined = (joined) {
             var HTTP.Headers* h = HTTP.Headers::New();
-            if(Strs::ByteLen(joined) == 0U) {
+            if(Strs::ByteLen(joined) == 0) {
                 return h;
             }
             var Arr[str]* parts = Strs::Split(joined, 0{byte});
-            for(var uint i = 0U; i + 1U < parts.Len(); i = i + 2U) {
-                h.Add(parts.Get(i), parts.Get(i + 1U));
+            for(var uint i = 0; i + 1 < parts.Len(); i = i + 2) {
+                h.Add(parts.Get(i), parts.Get(i + 1));
             }
             return h;
         }
@@ -47,9 +47,9 @@ public class HTTP {
         // Fold folds ASCII letters to lower case, as names are compared.
         public static fun str(str) Fold = (name) {
             var (byte*, uint) p = Strs::ToBytes(name);
-            var byte* lower = new(byte, p.1 + 1U);
+            var byte* lower = new(byte, p.1 + 1);
             defer free(lower);
-            for(var uint i = 0U; i < p.1; i++) {
+            for(var uint i = 0; i < p.1; i++) {
                 var int c = p.0[i]{int};
                 if(c >= 'A'{int} && c <= 'Z'{int}) {
                     c = c + 32;
@@ -79,7 +79,7 @@ public class HTTP {
         public fun void(str, str) Add = (name, value) {
             var (ArrList[str]*, bool) e = this.Get(name);
             if(!e.1) {
-                e.0 = ArrList::[str]New(0U);
+                e.0 = ArrList::[str]New(0);
                 this.Put(name, e.0);
             }
             e.0.AddLast(value);
@@ -87,7 +87,7 @@ public class HTTP {
 
         // Set replaces every value of name with one.
         public fun void(str, str) Set = (name, value) {
-            this.Put(name, ArrList::[str]New(1U, value));
+            this.Put(name, ArrList::[str]New(1, value));
         }
 
         // Value returns the first value of name, and false when there is none.
@@ -106,7 +106,7 @@ public class HTTP {
         public fun Arr[str]*(str) Values = (name) {
             var (ArrList[str]*, bool) e = this.Get(name);
             if(!e.1) {
-                return Arr::[str]New(0U, new(str, 0U)...);
+                return Arr::[str]New(0, new(str, 0)...);
             }
             return e.0.Arr();
         }
@@ -120,9 +120,9 @@ public class HTTP {
         public fun str(str, str) Join = (between, after) {
             var Arr[(str, ArrList[str]*)]* all = this.Arr();
             var str s = "";
-            for(var uint i = 0U; i < all.Len(); i++) {
+            for(var uint i = 0; i < all.Len(); i++) {
                 var (str, ArrList[str]*) e = all.Get(i);
-                for(var uint j = 0U; j < e.1.Len(); j++) {
+                for(var uint j = 0; j < e.1.Len(); j++) {
                     s = s + e.0 + between + e.1.Get(j) + after;
                 }
             }
@@ -132,10 +132,10 @@ public class HTTP {
         // Lines joins "name: value" lines with NUL bytes, as the natives take
         // them.
         public fun str() Lines = () {
-            var byte* zero = new(byte, 1U);
+            var byte* zero = new(byte, 1);
             defer free(zero);
             zero[0] = 0{byte};
-            return this.Join(": ", Strs::FromBytes(zero, 1U));
+            return this.Join(": ", Strs::FromBytes(zero, 1));
         }
     }
 
@@ -168,7 +168,7 @@ public class HTTP {
             c.sock = sock;
             c.headers = HTTP.Headers::New();
             native(STD_HTTP_CONN_NEW){void(bool, uint*)}(response, &(c.parser));
-            c.chunk = new(byte, 16384U);
+            c.chunk = new(byte, 16384);
             c.state = 0;
             c.hijacked = false;
             return c;
@@ -186,11 +186,11 @@ public class HTTP {
         }
 
         private fun Err*() fill = () {
-            var (uint, Err*) p = this.stream.Read(this.chunk, 16384U);
+            var (uint, Err*) p = this.stream.Read(this.chunk, 16384);
             if(p.1 != null) {
                 return p.1;
             }
-            if(p.0 == 0U) {
+            if(p.0 == 0) {
                 return this.feed(-1);
             }
             return this.feed(p.0{int});
@@ -225,7 +225,7 @@ public class HTTP {
             out.1 = null;
             for {
                 native(STD_HTTP_BODY){void(uint, byte*, uint, uint*)}(this.parser, buffer, count, &(out.0));
-                if(out.0 > 0U || (this.state & 2) != 0) {
+                if(out.0 > 0 || (this.state & 2) != 0) {
                     return out;
                 }
                 out.1 = this.fill();
@@ -244,11 +244,11 @@ public class HTTP {
         // Drain reads and drops the rest of the body, at most limit bytes of
         // it, reporting whether it reached the end.
         public fun bool(uint) Drain = (limit) {
-            var byte* b = new(byte, 16384U);
+            var byte* b = new(byte, 16384);
             defer free(b);
-            var uint seen = 0U;
+            var uint seen = 0;
             for(; !this.Done() && seen <= limit;) {
-                var (uint, Err*) p = this.ReadBody(b, 16384U);
+                var (uint, Err*) p = this.ReadBody(b, 16384);
                 if(p.1 != null) {
                     break;
                 }
@@ -274,9 +274,9 @@ public class HTTP {
         }
 
         public fun void() Delete = () {
-            if(this.parser != 0U) {
+            if(this.parser != 0) {
                 native(STD_HTTP_CONN_FREE){void(uint)}(this.parser);
-                this.parser = 0U;
+                this.parser = 0;
                 free(this.chunk);
                 this.chunk = null;
             }
@@ -301,7 +301,7 @@ public class HTTP {
 
         public fun (uint, Err*)(byte*, uint) Read = (buffer, count) {
             var (uint, Err*) out;
-            out.0 = 0U;
+            out.0 = 0;
             out.1 = null;
             if(this.closed) {
                 out.1 = StrErr::New("request body is closed");
@@ -319,7 +319,7 @@ public class HTTP {
 
         public fun (uint, Err*)(byte*, uint) Write = (buffer, count) {
             var (uint, Err*) out;
-            out.0 = 0U;
+            out.0 = 0;
             out.1 = StrErr::New("request body is read-only");
             return out;
         }
@@ -358,7 +358,7 @@ public class HTTP {
             var HTTP.Transfer* t = new(HTTP.Transfer);
             native(STD_HTTP_OPEN){void(str, str, str, int, bool, int, uint*)}(r.method, r.url, r.headers.Lines(), r.timeoutMs{int}, r.followRedirects, length, &(t.handle));
             t.upload = r.body;
-            t.chunk = new(byte, 16384U);
+            t.chunk = new(byte, 16384);
             t.done = false;
             t.err = null;
             return t;
@@ -400,9 +400,9 @@ public class HTTP {
                 if((state & 1) == 0) {
                     return state;
                 }
-                var uint n = 0U;
+                var uint n = 0;
                 if(this.upload != null) {
-                    var (uint, Err*) p = this.upload.Read(this.chunk, 16384U);
+                    var (uint, Err*) p = this.upload.Read(this.chunk, 16384);
                     if(p.1 != null) {
                         this.err = p.1;
                         this.done = true;
@@ -417,15 +417,15 @@ public class HTTP {
 
         public fun (uint, Err*)(byte*, uint) Read = (buffer, count) {
             var (uint, Err*) out;
-            out.0 = 0U;
+            out.0 = 0;
             out.1 = null;
-            if(this.handle == 0U) {
+            if(this.handle == 0) {
                 out.1 = StrErr::New("response body is closed");
                 return out;
             }
             for {
                 native(STD_HTTP_TAKE){void(uint, byte*, uint, uint*)}(this.handle, buffer, count, &(out.0));
-                if(out.0 > 0U) {
+                if(out.0 > 0) {
                     return out;
                 }
                 if(this.done) {
@@ -439,16 +439,16 @@ public class HTTP {
 
         public fun (uint, Err*)(byte*, uint) Write = (buffer, count) {
             var (uint, Err*) out;
-            out.0 = 0U;
+            out.0 = 0;
             out.1 = StrErr::New("response body is read-only");
             return out;
         }
 
         // Close ends the transfer, whether or not it is done.
         public fun Err*() Close = () {
-            if(this.handle != 0U) {
+            if(this.handle != 0) {
                 native(STD_HTTP_FREE){void(uint)}(this.handle);
-                this.handle = 0U;
+                this.handle = 0;
                 free(this.chunk);
                 this.chunk = null;
             }
@@ -486,7 +486,7 @@ public class HTTP {
             r.headers = HTTP.Headers::New();
             r.body = null;
             r.length = -1;
-            r.timeoutMs = 0U;
+            r.timeoutMs = 0;
             r.followRedirects = true;
             r.conn = null;
             return r;
@@ -530,7 +530,7 @@ public class HTTP {
             if(this.conn == null) {
                 return null;
             }
-            this.conn.Drain(1048576U);
+            this.conn.Drain(1048576);
             this.conn.Hijack();
             return this.conn;
         }
@@ -544,8 +544,8 @@ public class HTTP {
         public fun Arr[(str, str)]*() QueryValues = () {
             var Arr[str]* parts = Strs::Split(this.url, '?'{int}{byte});
             var str q = "";
-            for(var uint i = 1U; i < parts.Len(); i++) {
-                if(i > 1U) {
+            for(var uint i = 1; i < parts.Len(); i++) {
+                if(i > 1) {
                     q = q + "?";
                 }
                 q = q + parts.Get(i);
@@ -644,31 +644,31 @@ public class HTTP {
 
     // StatusText returns the reason phrase of a status code.
     public static fun str(uint) StatusText = (status) {
-        if(status == 100U) { return "Continue"; }
-        if(status == 101U) { return "Switching Protocols"; }
-        if(status == 200U) { return "OK"; }
-        if(status == 201U) { return "Created"; }
-        if(status == 202U) { return "Accepted"; }
-        if(status == 204U) { return "No Content"; }
-        if(status == 301U) { return "Moved Permanently"; }
-        if(status == 302U) { return "Found"; }
-        if(status == 303U) { return "See Other"; }
-        if(status == 304U) { return "Not Modified"; }
-        if(status == 307U) { return "Temporary Redirect"; }
-        if(status == 308U) { return "Permanent Redirect"; }
-        if(status == 400U) { return "Bad Request"; }
-        if(status == 401U) { return "Unauthorized"; }
-        if(status == 403U) { return "Forbidden"; }
-        if(status == 404U) { return "Not Found"; }
-        if(status == 405U) { return "Method Not Allowed"; }
-        if(status == 409U) { return "Conflict"; }
-        if(status == 413U) { return "Content Too Large"; }
-        if(status == 426U) { return "Upgrade Required"; }
-        if(status == 429U) { return "Too Many Requests"; }
-        if(status == 500U) { return "Internal Server Error"; }
-        if(status == 501U) { return "Not Implemented"; }
-        if(status == 502U) { return "Bad Gateway"; }
-        if(status == 503U) { return "Service Unavailable"; }
+        if(status == 100) { return "Continue"; }
+        if(status == 101) { return "Switching Protocols"; }
+        if(status == 200) { return "OK"; }
+        if(status == 201) { return "Created"; }
+        if(status == 202) { return "Accepted"; }
+        if(status == 204) { return "No Content"; }
+        if(status == 301) { return "Moved Permanently"; }
+        if(status == 302) { return "Found"; }
+        if(status == 303) { return "See Other"; }
+        if(status == 304) { return "Not Modified"; }
+        if(status == 307) { return "Temporary Redirect"; }
+        if(status == 308) { return "Permanent Redirect"; }
+        if(status == 400) { return "Bad Request"; }
+        if(status == 401) { return "Unauthorized"; }
+        if(status == 403) { return "Forbidden"; }
+        if(status == 404) { return "Not Found"; }
+        if(status == 405) { return "Method Not Allowed"; }
+        if(status == 409) { return "Conflict"; }
+        if(status == 413) { return "Content Too Large"; }
+        if(status == 426) { return "Upgrade Required"; }
+        if(status == 429) { return "Too Many Requests"; }
+        if(status == 500) { return "Internal Server Error"; }
+        if(status == 501) { return "Not Implemented"; }
+        if(status == 502) { return "Bad Gateway"; }
+        if(status == 503) { return "Service Unavailable"; }
         return "Status " + status{str};
     }
 
@@ -730,22 +730,22 @@ public class HTTP {
         private static fun str(uint) hex = (n) {
             var str digits = "0123456789abcdef";
             var (byte*, uint) d = Strs::ToBytes(digits);
-            var byte* b = new(byte, 16U);
+            var byte* b = new(byte, 16);
             defer free(b);
-            var uint i = 16U;
+            var uint i = 16;
             for {
                 i--;
-                b[i] = d.0[n % 16U];
-                n = n / 16U;
-                if(n == 0U) {
+                b[i] = d.0[n % 16];
+                n = n / 16;
+                if(n == 0) {
                     break;
                 }
             }
-            return Strs::FromBytes(b + i, 16U - i);
+            return Strs::FromBytes(b + i, 16 - i);
         }
 
         private static fun bool(Stream*, Buffer*) flush = (s, out) {
-            if(out.Len() == 0U) {
+            if(out.Len() == 0) {
                 return true;
             }
             var Err* e = Streams::WriteStr(s, out.Str());
@@ -761,8 +761,8 @@ public class HTTP {
             if(body == null) {
                 length = 0;
             }
-            var bool informational = resp.status < 200U || resp.status == 204U;
-            var bool none = head || informational || resp.status == 304U;
+            var bool informational = resp.status < 200 || resp.status == 204;
+            var bool none = head || informational || resp.status == 304;
             var bool chunked = false;
             if(length < 0 && !none) {
                 if(version >= 11) {
@@ -789,7 +789,7 @@ public class HTTP {
             out.WriteStr("\r\n");
             var bool ok = true;
             if(!none && body != null) {
-                var byte* chunk = new(byte, 16384U);
+                var byte* chunk = new(byte, 16384);
                 var int left = length;
                 for(; ok;) {
                     var int want = 16384;
@@ -802,7 +802,7 @@ public class HTTP {
                         }
                     }
                     var (uint, Err*) p = body.Read(chunk, want{uint});
-                    if(p.1 != null || p.0 == 0U) {
+                    if(p.1 != null || p.0 == 0) {
                         ok = p.1 == null && left <= 0;
                         break;
                     }
@@ -814,7 +814,7 @@ public class HTTP {
                         out.WriteStr("\r\n");
                     }
                     left = left - p.0{int};
-                    if(chunked || out.Len() >= 16384U) {
+                    if(chunked || out.Len() >= 16384) {
                         ok = HTTP.Server::flush(s, out);
                     }
                 }
@@ -851,7 +851,7 @@ public class HTTP {
             for {
                 var (bool, Err*) next = c.Next();
                 if(next.1 != null) {
-                    this.respond(s, HTTP.Response::New(400U, next.1.Err() + "\n"), false, false, 11);
+                    this.respond(s, HTTP.Response::New(400, next.1.Err() + "\n"), false, false, 11);
                     break;
                 }
                 if(!next.0) {
@@ -865,10 +865,10 @@ public class HTTP {
                     return served;
                 }
                 if(resp == null) {
-                    resp = HTTP.Response::New(500U, "");
+                    resp = HTTP.Response::New(500, "");
                 }
                 var bool keepAlive = c.keepAlive && !c.upgrade;
-                if(!c.Done() && (body.Waiting() || !c.Drain(1048576U))) {
+                if(!c.Done() && (body.Waiting() || !c.Drain(1048576))) {
                     keepAlive = false;
                 }
                 body.Close();

@@ -32,7 +32,7 @@ public class Value {
     }
 
     public static fun Value*(flt) Double = (v) {
-        return Value::New(IrType::Double(), "0x" + Quote::Hex(Flts::ToBits(v), 16U));
+        return Value::New(IrType::Double(), "0x" + Quote::Hex(Flts::ToBits(v), 16));
     }
 
     public static fun Value*() Null = () {
@@ -54,12 +54,12 @@ public class Value {
 
     // Bytes answers a constant array of the n bytes at b
     public static fun Value*(byte*, uint) Bytes = (b, n) {
-        return Value::New(IrType::Array(n, IrType::Int(8U)), Quote::Bytes(b, n));
+        return Value::New(IrType::Array(n, IrType::Int(8)), Quote::Bytes(b, n));
     }
 
     // Struct answers a constant of the struct t, named or literal, holding values
     public static fun Value*(IrType*, ArrList[Value*]*) Struct = (t, values) {
-        if(values.Len() == 0U) {
+        if(values.Len() == 0) {
             return Value::New(t, "{}");
         }
         return Value::New(t, "{ " + Value::typedList(values) + " }");
@@ -73,16 +73,16 @@ public class Value {
     // Gep answers the constant address the indices reach into base, an element of t
     public static fun Value*(IrType*, Value*, ArrList[Value*]*) Gep = (t, base, indices) {
         var str out = "getelementptr inbounds (" + t.Text() + ", " + base.Typed();
-        for(var uint i = 0U; i < indices.Len(); i++) {
+        for(var uint i = 0; i < indices.Len(); i++) {
             out = out + ", " + indices.Get(i).Typed();
         }
         return Value::New(IrType::Ptr(), out + ")");
     }
 
     static fun str(ArrList[Value*]*) typedList = (values) {
-        var ArrList[str]* parts = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < values.Len(); i++) {
-            if(i > 0U) {
+        var ArrList[str]* parts = ArrList::[str]New(0);
+        for(var uint i = 0; i < values.Len(); i++) {
+            if(i > 0) {
                 parts.AddLast(", ");
             }
             parts.AddLast(values.Get(i).Typed());

@@ -11,10 +11,10 @@ import {
 public namespace AliasUse {
     // Run checks every alias use in the program m models recorded while its aliases were expanded
     public fun ArrList[Err*]*(Model*) Run = (m) {
-        var ArrList[Err*]* errs = ArrList::[Err*]New(0U);
+        var ArrList[Err*]* errs = ArrList::[Err*]New(0);
         var Subtyping* subtyping = Subtyping::New(m);
         var ArrList[Model.Use*]* uses = m.Uses();
-        for(var uint i = 0U; i < uses.Len(); i++) {
+        for(var uint i = 0; i < uses.Len(); i++) {
             var Model.Use* u = uses.Get(i);
             var str name = u.named.name.value{str};
             if(!Access::From(m, u.decl, u.named.modifiers, u.named)) {

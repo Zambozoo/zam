@@ -12,19 +12,19 @@ import {
 
 public namespace AccessTest {
     public fun void(uint, str...) From = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(12U,
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(12,
             "/p/Main.zam", "import \"Peer.zam\";\nimport \"sub/Far.zam\";\nimport std(\"lang/A.zam\");\nimport std(\"lang/B.zam\");\nimport std(\"io/C.zam\");\npublic namespace Main {\n    class Derived <: Far.Base* {}\n}",
             "/p/Peer.zam", "namespace Peer {}",
             "/p/sub/Far.zam", "public namespace Far {\n    public class Base {}\n}",
             "std://lang/A.zam", "namespace A {}",
             "std://lang/B.zam", "namespace B {}",
             "std://io/C.zam", "namespace C {}"));
-        if(!Assert::[uint]Equal(0U, parsed.1.Len())) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, parsed.1.Len())) {
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        if(!Assert::[uint]Equal(0U, validated.1.Len())) {
-            Assert::Fatal(validated.1.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, validated.1.Len())) {
+            Assert::Fatal(validated.1.Get(0).Err());
         }
         var Model* m = validated.0;
         var ast.Decl* main = parsed.0.main;
@@ -35,7 +35,7 @@ public namespace AccessTest {
         var ast.Decl* a = parsed.0.sources.Get("std://lang/A.zam").0.file.decl;
         var ast.Decl* b = parsed.0.sources.Get("std://lang/B.zam").0.file.decl;
         var ast.Decl* c = parsed.0.sources.Get("std://io/C.zam").0.file.decl;
-        var ast.Modifier.Set none = 0U;
+        var ast.Modifier.Set none = 0;
 
         Assert::True(Access::From(m, derived, ast.Modifier::Private.Bit(), main), "a private field is hidden in its own file");
         Assert::True(Access::From(m, main, ast.Modifier::Public.Bit(), far), "a public field is hidden");

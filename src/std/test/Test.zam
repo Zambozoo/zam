@@ -13,7 +13,7 @@ public namespace Test {
     private var Mutex* lock = Mutex::New();
     private var str name = "";
     private var bool failed = false;
-    private var uint failures = 0U;
+    private var uint failures = 0;
 
     // Begin starts the test called n.
     public fun void(str) Begin = (n) {
@@ -31,7 +31,7 @@ public namespace Test {
         lock.Lock();
         defer lock.Unlock();
         if (failed) {
-            failures = failures + 1U;
+            failures = failures + 1;
             File::StdOut.WriteStr("--- FAIL: " + name + "\n");
         } else {
             File::StdOut.WriteStr("--- PASS: " + name + "\n");
@@ -40,7 +40,7 @@ public namespace Test {
 
     // Finish reports the run, exiting with status 1 if any test failed.
     public fun void() Finish = () {
-        if (failures > 0U) {
+        if (failures > 0) {
             File::StdOut.WriteStr("FAIL\n");
             System::Exit(1);
         }
@@ -61,7 +61,7 @@ public namespace Test {
     // location answers the base name and line of the first call outside this
     // package, followed by a colon and a space, or nothing if none is known.
     private fun str() location = () {
-        for (var uint skip = 0U; true; skip = skip + 1U) {
+        for (var uint skip = 0; true; skip = skip + 1) {
             var (str, uint, bool) caller = System::Caller(skip);
             if (!caller.2) {
                 return "";
@@ -80,7 +80,7 @@ public namespace Test {
         if (p.1 < q.1) {
             return false;
         }
-        for (var uint i = 0U; i < q.1; i = i + 1U) {
+        for (var uint i = 0; i < q.1; i = i + 1) {
             if (p.0[i]{int} != q.0[i]{int}) {
                 return false;
             }
@@ -91,10 +91,10 @@ public namespace Test {
     // base answers the last element of path.
     private fun str(str) base = (path) {
         var (byte*, uint) p = Strs::ToBytes(path);
-        var uint start = 0U;
-        for (var uint i = 0U; i < p.1; i = i + 1U) {
+        var uint start = 0;
+        for (var uint i = 0; i < p.1; i = i + 1) {
             if (p.0[i]{int} == '/'{int} || p.0[i]{int} == '\\'{int}) {
-                start = i + 1U;
+                start = i + 1;
             }
         }
         return Strs::FromBytes(p.0 + start, p.1 - start);

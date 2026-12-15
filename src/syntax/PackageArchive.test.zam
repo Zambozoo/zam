@@ -42,9 +42,9 @@ public namespace PackageArchiveTest {
             Assert::Fatal(err.Err());
         }
         var Arr[Archive.Entry*]* entries, Err* _ = PackageArchive::Entries(archive);
-        Assert::[uint]Equal(2U, entries.Len());
-        Assert::[str]Equal("a.txt", entries.Get(0U).name);
-        Assert::[str]Equal("dir/b.zam", entries.Get(1U).name);
+        Assert::[uint]Equal(2, entries.Len());
+        Assert::[str]Equal("a.txt", entries.Get(0).name);
+        Assert::[str]Equal("dir/b.zam", entries.Get(1).name);
         Assert::[str]Equal("h1:YL8/01d9KbQ/AhPcOnUjtb72xaDbW/Zvdxr2HrQyjTQ=", PackageArchive::Hash(archive).0);
     }
 
@@ -69,15 +69,15 @@ public namespace PackageArchiveTest {
         var str dir = PackageArchiveTest::tree();
         defer PackageArchive::RemoveReadOnly(dir);
         var str escape = Paths::Join(dir, "escape.tar.zst");
-        PackageArchiveTest::written(escape, Arr::[Archive.Entry*]New(1U, Archive.Entry::File("../Escape.zam", Arr::[byte]New(0U))));
+        PackageArchiveTest::written(escape, Arr::[Archive.Entry*]New(1, Archive.Entry::File("../Escape.zam", Arr::[byte]New(0))));
         Assert::[str]Equal("entry \"../Escape.zam\" leaves the archive", PackageArchive::Entries(escape).1.Err());
 
         var str twice = Paths::Join(dir, "twice.tar.zst");
-        PackageArchiveTest::written(twice, Arr::[Archive.Entry*]New(2U, Archive.Entry::File("A.zam", Arr::[byte]New(0U)), Archive.Entry::File("A.zam", Arr::[byte]New(0U))));
+        PackageArchiveTest::written(twice, Arr::[Archive.Entry*]New(2, Archive.Entry::File("A.zam", Arr::[byte]New(0)), Archive.Entry::File("A.zam", Arr::[byte]New(0))));
         Assert::[str]Equal("entry \"A.zam\" appears twice", PackageArchive::Entries(twice).1.Err());
 
         var str directory = Paths::Join(dir, "dir.tar.zst");
-        PackageArchiveTest::written(directory, Arr::[Archive.Entry*]New(1U, Archive.Entry::Dir("d/")));
+        PackageArchiveTest::written(directory, Arr::[Archive.Entry*]New(1, Archive.Entry::Dir("d/")));
         Assert::[str]Equal("entry \"d/\" is not a regular file", PackageArchive::Entries(directory).1.Err());
     }
 }

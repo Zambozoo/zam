@@ -44,8 +44,8 @@ public class FlagSet {
     public static fun FlagSet*(str) New = (name) {
         var FlagSet* fs = new(FlagSet);
         fs.name = name;
-        fs.flags = ArrList::[Flag*]New(0U);
-        fs.args = ArrList::[str]New(0U);
+        fs.flags = ArrList::[Flag*]New(0);
+        fs.args = ArrList::[str]New(0);
         fs.argsLenAtDash = -1;
         return fs;
     }
@@ -96,18 +96,18 @@ public class FlagSet {
 
     // Usages lists the flags, one to a line in the order they were defined
     public fun str() Usages = () {
-        var uint widest = 0U;
-        for(var uint i = 0U; i < this.flags.Len(); i++) {
+        var uint widest = 0;
+        for(var uint i = 0; i < this.flags.Len(); i++) {
             var uint w = Strs::ByteLen(this.flags.Get(i).Left());
             if(w > widest) {
                 widest = w;
             }
         }
         var str out = "";
-        for(var uint i = 0U; i < this.flags.Len(); i++) {
+        for(var uint i = 0; i < this.flags.Len(); i++) {
             var Flag* f = this.flags.Get(i);
             var str left = f.Left();
-            var str pad = Strs::Repeat(" ", widest + 1U - Strs::ByteLen(left));
+            var str pad = Strs::Repeat(" ", widest + 1 - Strs::ByteLen(left));
             out = out + left + " " + pad + " " + f.Right() + "\n";
         }
         return out;
@@ -117,18 +117,18 @@ public class FlagSet {
     public fun (bool, Err*)(Arr[str]*) Parse = (args) {
         this.args.Clear();
         this.argsLenAtDash = -1;
-        var uint i = 0U;
+        var uint i = 0;
         for(; i < args.Len();) {
             var str s = args.Get(i);
             var uint length = Strs::ByteLen(s);
-            if(length < 2U || !Strs::HasPrefix(s, "-")) {
+            if(length < 2 || !Strs::HasPrefix(s, "-")) {
                 this.keep(args, i);
                 return (false, null);
             }
             i++;
             var (uint, bool, Err*)(str, Arr[str]*, uint) f = this.parseShort;
             if(Strs::HasPrefix(s, "--")) {
-                if(length == 2U) {
+                if(length == 2) {
                     this.argsLenAtDash = this.args.Len(){int};
                     this.keep(args, i);
                     return (false, null);
@@ -155,7 +155,7 @@ public class FlagSet {
     // parseLong reads the --s at args[i - 1], answering where the next
     // argument is, whether help was asked for, and what is wrong with it.
     private fun (uint, bool, Err*)(str, Arr[str]*, uint) parseLong = (s, args, i) {
-        var str body = Strs::Slice(s, 2U, Strs::ByteLen(s));
+        var str body = Strs::Slice(s, 2, Strs::ByteLen(s));
         if(Strs::HasPrefix(body, "-") || Strs::HasPrefix(body, "=") || Strs::HasPrefix(body, "#")) {
             return (i, false, Errs::BadFlagSyntax(s));
         }
@@ -164,8 +164,8 @@ public class FlagSet {
         var bool hasValue = false;
         var uint eq, bool ok = Strs::Index(body, "=");
         if(ok) {
-            name = Strs::Slice(body, 0U, eq);
-            value = Strs::Slice(body, eq + 1U, Strs::ByteLen(body));
+            name = Strs::Slice(body, 0, eq);
+            value = Strs::Slice(body, eq + 1, Strs::ByteLen(body));
             hasValue = true;
         }
         var Flag* f = this.lookup(name);
@@ -181,7 +181,7 @@ public class FlagSet {
                 value = true{str};
             } else if(i < args.Len()) {
                 value = args.Get(i);
-                i = i + 1U;
+                i = i + 1;
             } else {
                 return (i, false, Errs::FlagNeedsArgument(name));
             }
@@ -197,10 +197,10 @@ public class FlagSet {
     // shorthands, the last of which may take a value, with the same answers
     // as parseLong.
     private fun (uint, bool, Err*)(str, Arr[str]*, uint) parseShort = (s, args, i) {
-        var str shorts = Strs::Slice(s, 1U, Strs::ByteLen(s));
-        for(; Strs::ByteLen(shorts) > 0U;) {
+        var str shorts = Strs::Slice(s, 1, Strs::ByteLen(s));
+        for(; Strs::ByteLen(shorts) > 0;) {
             var uint length = Strs::ByteLen(shorts);
-            var str c = Strs::Slice(shorts, 0U, 1U);
+            var str c = Strs::Slice(shorts, 0, 1);
             var Flag* f = this.lookupShort(c);
             if(f == null) {
                 if(c == "h") {
@@ -210,18 +210,18 @@ public class FlagSet {
                 }
             }
             var str value = "";
-            if(length > 2U && Strs::Slice(shorts, 1U, 2U) == "=") {
-                value = Strs::Slice(shorts, 2U, length);
+            if(length > 2 && Strs::Slice(shorts, 1, 2) == "=") {
+                value = Strs::Slice(shorts, 2, length);
                 shorts = "";
             } else if(f.kind == Flag::KeywordBool) {
                 value = true{str};
-                shorts = Strs::Slice(shorts, 1U, length);
-            } else if(length > 1U) {
-                value = Strs::Slice(shorts, 1U, length);
+                shorts = Strs::Slice(shorts, 1, length);
+            } else if(length > 1) {
+                value = Strs::Slice(shorts, 1, length);
                 shorts = "";
             } else if(i < args.Len()) {
                 value = args.Get(i);
-                i = i + 1U;
+                i = i + 1;
                 shorts = "";
             } else {
                 return (i, false, Errs::ShorthandNeedsArgument(c, shorts));
@@ -243,7 +243,7 @@ public class FlagSet {
     }
 
     private fun Flag*(str) lookup = (name) {
-        for(var uint i = 0U; i < this.flags.Len(); i++) {
+        for(var uint i = 0; i < this.flags.Len(); i++) {
             if(this.flags.Get(i).name == name) {
                 return this.flags.Get(i);
             }
@@ -252,7 +252,7 @@ public class FlagSet {
     }
 
     private fun Flag*(str) lookupShort = (shorthand) {
-        for(var uint i = 0U; i < this.flags.Len(); i++) {
+        for(var uint i = 0; i < this.flags.Len(); i++) {
             if(this.flags.Get(i).shorthand == shorthand) {
                 return this.flags.Get(i);
             }

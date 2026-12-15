@@ -54,7 +54,7 @@ public class Socket <: File* {
 
         public fun void() Delete = () {
             native(STD_NET_LISTENER_FREE){void(uint)}(this.handle);
-            this.handle = 0U;
+            this.handle = 0;
         }
     }
 

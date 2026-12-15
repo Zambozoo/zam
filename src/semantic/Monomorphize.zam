@@ -42,10 +42,10 @@ public class Monomorphize <: ast.Walker* {
         var Monomorphize* v = new(Monomorphize);
         v.model = m;
         v.subtyping = Subtyping::New(m);
-        v.queue = ArrList::[Work*]New(0U);
+        v.queue = ArrList::[Work*]New(0);
         v.instances = TypeSet::New(v.subtyping);
         v.members = Members::New(m);
-        v.open = HashMap::[ast.Field*, TypeSet*]New(0U);
+        v.open = HashMap::[ast.Field*, TypeSet*]New(0);
         v.functions = TypeSet::New(v.subtyping);
         v.threads = TypeSet::New(v.subtyping);
         v.pointers = TypeSet::New(v.subtyping);
@@ -59,10 +59,10 @@ public class Monomorphize <: ast.Walker* {
         for {
             v.drain();
             var ArrList[Type*]* resolved = m.ResolvedTypes();
-            for(var uint i = 0U; i < resolved.Len(); i++) {
+            for(var uint i = 0; i < resolved.Len(); i++) {
                 v.materialize(resolved.Get(i));
             }
-            if(v.queue.Len() == 0U) {
+            if(v.queue.Len() == 0) {
                 break;
             }
         }
@@ -71,7 +71,7 @@ public class Monomorphize <: ast.Walker* {
 
     // drain walks queued instantiations until none remain
     fun void() drain = () {
-        for(; this.queue.Len() > 0U;) {
+        for(; this.queue.Len() > 0;) {
             var Work* w = this.queue.RemoveLast();
             this.bindings = w.bindings;
             if(w.method != null) {
@@ -87,7 +87,7 @@ public class Monomorphize <: ast.Walker* {
     fun void(ast.Decl*) instance = (d) {
         this.header(d);
         this.receiver(d);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && f.kind != ast.Field.Kind::Value && !ast.Modifier::Static.In(f.modifiers)) {
                 this.VisitField(f);
@@ -98,7 +98,7 @@ public class Monomorphize <: ast.Walker* {
     // header walks d's generic bounds and base
     fun void(ast.Decl*) header = (d) {
         if(d.generics != null) {
-            for(var uint i = 0U; i < d.generics.Len(); i++) {
+            for(var uint i = 0; i < d.generics.Len(); i++) {
                 this.VisitGeneric(d.generics.Get(i));
             }
         }
@@ -126,32 +126,32 @@ public class Monomorphize <: ast.Walker* {
             this.recordOpen(Type.Wrapped::New(null, ast.Type.Wrap::Pointer, self));
         }
         this.header(d);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && (f.kind == ast.Field.Kind::Value || ast.Modifier::Static.In(f.modifiers))) {
                 this.VisitField(f);
             }
         }
         this.receiver(d);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && f.kind != ast.Field.Kind::Value && !ast.Modifier::Static.In(f.modifiers)) {
                 this.VisitField(f);
             }
         }
         if((d.kind == ast.Field.Kind::Struct || d.kind == ast.Field.Kind::Enum) && Monomorphize::writesNoStr(d)) {
-            this.recordGround(Type.Function::New(null, Type.Primitive::New(null, TokenKind::String), ArrList::[Type*]New(0U)));
+            this.recordGround(Type.Function::New(null, Type.Primitive::New(null, TokenKind::String), ArrList::[Type*]New(0)));
         }
         if((d.kind == ast.Field.Kind::Class || d.kind == ast.Field.Kind::Abstract) && this.recordingOpen()) {
             var ArrList[Members.Field*]* fields = this.members.AllFields(this.members.SelfType(d));
-            for(var uint i = 0U; i < fields.Len(); i++) {
+            for(var uint i = 0; i < fields.Len(); i++) {
                 if(fields.Get(i).owner != d) {
                     this.recordOpen(fields.Get(i).signature);
                 }
             }
         }
         this.target = null;
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 this.VisitDecl(nested);
@@ -195,10 +195,10 @@ public class Monomorphize <: ast.Walker* {
         if(types == null) {
             return;
         }
-        for(var uint i = 0U; i < types.Len(); i++) {
+        for(var uint i = 0; i < types.Len(); i++) {
             this.recordOpen(types.Get(i));
-            if(i > 0U) {
-                this.recordAddressed(types.Get(i - 1U));
+            if(i > 0) {
+                this.recordAddressed(types.Get(i - 1));
             }
         }
     }
@@ -210,7 +210,7 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun void(ast.Expr.NAry*) VisitExprNAry = (e) {
-        for(var uint i = 0U; i < e.operands.Len(); i++) {
+        for(var uint i = 0; i < e.operands.Len(); i++) {
             this.VisitExpr(e.operands.Get(i));
         }
         this.operation(this.model.ExprType(e));
@@ -229,14 +229,14 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun void(ast.Expr.Tuple*) VisitExprTuple = (e) {
-        for(var uint i = 0U; i < e.elements.Len(); i++) {
+        for(var uint i = 0; i < e.elements.Len(); i++) {
             this.VisitExpr(e.elements.Get(i));
         }
         this.operation(this.model.ExprType(e));
     }
 
     fun void(ast.Expr.Assign*) VisitExprAssign = (e) {
-        for(var uint i = 0U; i < e.targets.Len(); i++) {
+        for(var uint i = 0; i < e.targets.Len(); i++) {
             if(e.targets.Get(i) != null) {
                 this.VisitExpr(e.targets.Get(i));
             }
@@ -247,7 +247,7 @@ public class Monomorphize <: ast.Walker* {
 
     fun void(ast.Expr.Call*) VisitExprCall = (e) {
         this.VisitExpr(e.callee);
-        for(var uint i = 0U; i < e.arguments.Len(); i++) {
+        for(var uint i = 0; i < e.arguments.Len(); i++) {
             this.VisitExpr(e.arguments.Get(i));
         }
         this.operation(this.model.ExprType(e));
@@ -352,7 +352,7 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun void(TypeSet*, ArrList[Type*]*) openWithinAll = (set, ts) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             this.openWithin(set, ts.Get(i));
         }
     }
@@ -413,7 +413,7 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun void(ArrList[Type*]*) groundWithinAll = (ts) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             this.groundWithin(ts.Get(i));
         }
     }
@@ -422,12 +422,12 @@ public class Monomorphize <: ast.Walker* {
     fun void(ast.Expr.Static*) VisitExprStatic = (e) {
         this.VisitType(e.owner);
         this.recordOpen(this.model.ExprType(e));
-        if(e.arguments == null || e.arguments.Len() == 0U) {
+        if(e.arguments == null || e.arguments.Len() == 0) {
             return;
         }
-        var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
         var bool ground = true;
-        for(var uint i = 0U; i < e.arguments.Len(); i++) {
+        for(var uint i = 0; i < e.arguments.Len(); i++) {
             var Type* argument = this.applied(this.model.TypeOf(e.arguments.Get(i)));
             if(argument == null) {
                 return;
@@ -479,7 +479,7 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun void(ArrList[Type*]*) materializeAll = (ts) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             this.materialize(ts.Get(i));
         }
     }
@@ -487,7 +487,7 @@ public class Monomorphize <: ast.Walker* {
     // materializeMethod records and queues method of owner given ground arguments, once
     fun void(ast.Decl*, ast.Field.Method*, ArrList[Type*]*) materializeMethod = (owner, method, arguments) {
         var ArrList[Model.MethodInstance*]* seen = this.model.MethodInstances();
-        for(var uint i = 0U; i < seen.Len(); i++) {
+        for(var uint i = 0; i < seen.Len(); i++) {
             if(seen.Get(i).method == method && this.allEqual(seen.Get(i).arguments, arguments)) {
                 return;
             }
@@ -500,7 +500,7 @@ public class Monomorphize <: ast.Walker* {
     }
 
     fun bool(ArrList[Type*]*, ArrList[Type*]*) allEqual = (xs, ys) {
-        for(var uint i = 0U; i < xs.Len(); i++) {
+        for(var uint i = 0; i < xs.Len(); i++) {
             if(!this.subtyping.Equal(xs.Get(i), ys.Get(i))) {
                 return false;
             }
@@ -518,8 +518,8 @@ public class Monomorphize <: ast.Walker* {
 
     // bind maps each of generics to the argument given for it
     static fun HashMap[ast.Generic*, Type*]*(ArrList[ast.Generic*]*, ArrList[Type*]*) bind = (generics, arguments) {
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-        for(var uint i = 0U; i < generics.Len() && i < arguments.Len(); i++) {
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+        for(var uint i = 0; i < generics.Len() && i < arguments.Len(); i++) {
             bindings.Put(generics.Get(i), arguments.Get(i));
         }
         return bindings;
@@ -527,7 +527,7 @@ public class Monomorphize <: ast.Walker* {
 
     // writesNoStr reports whether d writes no Str, which a struct or enum is then given one of type str() for
     static fun bool(ast.Decl*) writesNoStr = (d) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && f.name.value{str} == "Str") {
                 return false;
@@ -541,7 +541,7 @@ public class Monomorphize <: ast.Walker* {
         if(d == null) {
             return null;
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field.Method* f = d.fields.Get(i){ast.Field.Method*};
             if(f != null && ast.Modifier::Static.In(f.modifiers) && f.name.value{str} == name) {
                 return f;

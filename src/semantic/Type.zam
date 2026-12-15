@@ -64,7 +64,7 @@ public abstract Type {
     }
 
     static fun bool(ArrList[Type*]*) anyParam = (types) {
-        for(var uint i = 0U; i < types.Len(); i++) {
+        for(var uint i = 0; i < types.Len(); i++) {
             if(Type::ContainsParam(types.Get(i))) {
                 return true;
             }
@@ -74,8 +74,8 @@ public abstract Type {
 
     // instantiateAll instantiates each of types
     static fun ArrList[Type*]*(ArrList[Type*]*, HashMap[ast.Generic*, Type*]*, Token*) instantiateAll = (types, bindings, at) {
-        var ArrList[Type*]* copied = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < types.Len(); i++) {
+        var ArrList[Type*]* copied = ArrList::[Type*]New(0);
+        for(var uint i = 0; i < types.Len(); i++) {
             copied.AddLast(types.Get(i).Instantiate(bindings, at));
         }
         return copied;
@@ -84,8 +84,8 @@ public abstract Type {
     // texts writes types as messages name them, separated by commas
     static fun str(ArrList[Type*]*) texts = (types) {
         var str out = "";
-        for(var uint i = 0U; i < types.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < types.Len(); i++) {
+            if(i > 0) {
                 out = out + ", ";
             }
             out = out + types.Get(i).Text();

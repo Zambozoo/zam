@@ -34,13 +34,13 @@ public class Collect {
     // Run walks the program m models, its files in ids' order
     public static fun Collect*(Model*, TypeIds*) Run = (m, ids) {
         var Collect* c = new(Collect);
-        c.natives = ArrList::[str]New(0U);
-        c.nativeSet = HashSet::[str]New(0U);
-        c.literals = ArrList::[str]New(0U);
-        c.literalSet = HashSet::[str]New(0U);
-        c.statements = ArrList::[Statement*]New(0U);
+        c.natives = ArrList::[str]New(0);
+        c.nativeSet = HashSet::[str]New(0);
+        c.literals = ArrList::[str]New(0);
+        c.literalSet = HashSet::[str]New(0);
+        c.statements = ArrList::[Statement*]New(0);
         var ArrList[Source*]* files = ids.Files();
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             var Source* source = files.Get(i);
             c.source = null;
             if(!Path::IsStd(source.path) && !Path::IsTestFile(source.path)) {
@@ -53,15 +53,15 @@ public class Collect {
 
     // Statements answers every statement of the program's own files, those of neither the standard library nor tests, by file, line and column
     public fun ArrList[Statement*]*() Statements = () {
-        var ArrList[Statement*]* sorted = ArrList::[Statement*]New(0U);
-        var HashSet[Token*]* seen = HashSet::[Token*]New(0U);
-        for(var uint i = 0U; i < this.statements.Len(); i++) {
+        var ArrList[Statement*]* sorted = ArrList::[Statement*]New(0);
+        var HashSet[Token*]* seen = HashSet::[Token*]New(0);
+        for(var uint i = 0; i < this.statements.Len(); i++) {
             var Statement* s = this.statements.Get(i);
             if(!seen.Add(s.at)) {
                 continue;
             }
             var uint at = sorted.Len();
-            for(; at > 0U && Collect::after(sorted.Get(at - 1U), s); at--) {}
+            for(; at > 0 && Collect::after(sorted.Get(at - 1), s); at--) {}
             sorted.Add(at, s);
         }
         return sorted;
@@ -106,7 +106,7 @@ public class Collect {
         if(d.kind == ast.Field.Kind::Alias) {
             return;
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && Collect::held(f)) {
                 this.field(f);
@@ -114,20 +114,20 @@ public class Collect {
         }
         var bool strFirst = d.kind == ast.Field.Kind::Struct || d.kind == ast.Field.Kind::Enum;
         if(strFirst) {
-            for(var uint i = 0U; i < d.fields.Len(); i++) {
+            for(var uint i = 0; i < d.fields.Len(); i++) {
                 var ast.Field* f = d.fields.Get(i);
                 if(f{ast.Decl*} == null && !Collect::held(f) && f.name.value{str} == "Str") {
                     this.field(f);
                 }
             }
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && !Collect::held(f) && !(strFirst && f.name.value{str} == "Str")) {
                 this.field(f);
             }
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 this.decl(nested);
@@ -157,7 +157,7 @@ public class Collect {
         switch(s.kind) {
             case (ast.Stmt.Kind::Block) {
                 var ArrList[ast.Stmt*]* statements = s{ast.Stmt.Block*}.statements;
-                for(var uint i = 0U; i < statements.Len(); i++) {
+                for(var uint i = 0; i < statements.Len(); i++) {
                     this.stmt(statements.Get(i));
                 }
             }
@@ -187,10 +187,10 @@ public class Collect {
             case (ast.Stmt.Kind::Switch) {
                 var ast.Stmt.Switch* sw = s{ast.Stmt.Switch*};
                 this.expr(sw.subject);
-                for(var uint i = 0U; i < sw.cases.Len(); i++) {
+                for(var uint i = 0; i < sw.cases.Len(); i++) {
                     this.exprs(sw.cases.Get(i).values);
                 }
-                for(var uint i = 0U; i < sw.cases.Len(); i++) {
+                for(var uint i = 0; i < sw.cases.Len(); i++) {
                     this.stmt(sw.cases.Get(i).body);
                 }
                 this.stmt(sw.otherwise);
@@ -206,7 +206,7 @@ public class Collect {
         if(es == null) {
             return;
         }
-        for(var uint i = 0U; i < es.Len(); i++) {
+        for(var uint i = 0; i < es.Len(); i++) {
             this.expr(es.Get(i));
         }
     }

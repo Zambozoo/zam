@@ -9,58 +9,58 @@ import {
 public namespace Hash {
     var uint$ xxPrime1 = 11400714785074694791U;
     var uint$ xxPrime2 = 14029467366897019727U;
-    var uint$ xxPrime3 = 1609587929392839161U;
+    var uint$ xxPrime3 = 1609587929392839161;
     var uint$ xxPrime4 = 9650029242287828579U;
-    var uint$ xxPrime5 = 2870177450012600261U;
-    var uint$ low32 = 4294967295U;
+    var uint$ xxPrime5 = 2870177450012600261;
+    var uint$ low32 = 4294967295;
 
     // FNV1a returns the 64-bit FNV-1a hash of n bytes at b.
     public static fun uint(byte*, uint) FNV1a = (b, n) {
         var uint h = 14695981039346656037U;
-        for(var uint i = 0U; i < n; i++) {
-            h = (h ^ b[i]{uint}) * 1099511628211U;
+        for(var uint i = 0; i < n; i++) {
+            h = (h ^ b[i]{uint}) * 1099511628211;
         }
         return h;
     }
 
     private static fun uint(byte*, uint) read64 = (b, i) {
-        var uint v = 0U;
-        for(var uint j = 8U; j > 0U; j--) {
-            v = (v << 8U) | b[i + j - 1U]{uint};
+        var uint v = 0;
+        for(var uint j = 8; j > 0; j--) {
+            v = (v << 8) | b[i + j - 1]{uint};
         }
         return v;
     }
 
     private static fun uint(byte*, uint) read32 = (b, i) {
-        return b[i]{uint} | (b[i + 1U]{uint} << 8U) | (b[i + 2U]{uint} << 16U) | (b[i + 3U]{uint} << 24U);
+        return b[i]{uint} | (b[i + 1]{uint} << 8) | (b[i + 2]{uint} << 16) | (b[i + 3]{uint} << 24);
     }
 
     private static fun uint(uint, uint) xxRound = (acc, v) {
         acc = acc + v * Hash::xxPrime2;
-        return Uints::RotateLeft(acc, 31U) * Hash::xxPrime1;
+        return Uints::RotateLeft(acc, 31) * Hash::xxPrime1;
     }
 
     private static fun uint(uint, uint) xxMerge = (acc, v) {
-        acc = acc ^ Hash::xxRound(0U, v);
+        acc = acc ^ Hash::xxRound(0, v);
         return acc * Hash::xxPrime1 + Hash::xxPrime4;
     }
 
     // XXHash64 returns the 64-bit xxHash of n bytes at b under seed.
     public static fun uint(byte*, uint, uint) XXHash64 = (b, n, seed) {
-        var uint i = 0U;
+        var uint i = 0;
         var uint h;
-        if(n >= 32U) {
+        if(n >= 32) {
             var uint v1 = seed + Hash::xxPrime1 + Hash::xxPrime2;
             var uint v2 = seed + Hash::xxPrime2;
             var uint v3 = seed;
             var uint v4 = seed - Hash::xxPrime1;
-            for(; i + 32U <= n; i = i + 32U) {
+            for(; i + 32 <= n; i = i + 32) {
                 v1 = Hash::xxRound(v1, Hash::read64(b, i));
-                v2 = Hash::xxRound(v2, Hash::read64(b, i + 8U));
-                v3 = Hash::xxRound(v3, Hash::read64(b, i + 16U));
-                v4 = Hash::xxRound(v4, Hash::read64(b, i + 24U));
+                v2 = Hash::xxRound(v2, Hash::read64(b, i + 8));
+                v3 = Hash::xxRound(v3, Hash::read64(b, i + 16));
+                v4 = Hash::xxRound(v4, Hash::read64(b, i + 24));
             }
-            h = Uints::RotateLeft(v1, 1U) + Uints::RotateLeft(v2, 7U) + Uints::RotateLeft(v3, 12U) + Uints::RotateLeft(v4, 18U);
+            h = Uints::RotateLeft(v1, 1) + Uints::RotateLeft(v2, 7) + Uints::RotateLeft(v3, 12) + Uints::RotateLeft(v4, 18);
             h = Hash::xxMerge(h, v1);
             h = Hash::xxMerge(h, v2);
             h = Hash::xxMerge(h, v3);
@@ -69,83 +69,83 @@ public namespace Hash {
             h = seed + Hash::xxPrime5;
         }
         h = h + n;
-        for(; i + 8U <= n; i = i + 8U) {
-            h = h ^ Hash::xxRound(0U, Hash::read64(b, i));
-            h = Uints::RotateLeft(h, 27U) * Hash::xxPrime1 + Hash::xxPrime4;
+        for(; i + 8 <= n; i = i + 8) {
+            h = h ^ Hash::xxRound(0, Hash::read64(b, i));
+            h = Uints::RotateLeft(h, 27) * Hash::xxPrime1 + Hash::xxPrime4;
         }
-        if(i + 4U <= n) {
+        if(i + 4 <= n) {
             h = h ^ (Hash::read32(b, i) * Hash::xxPrime1);
-            h = Uints::RotateLeft(h, 23U) * Hash::xxPrime2 + Hash::xxPrime3;
-            i = i + 4U;
+            h = Uints::RotateLeft(h, 23) * Hash::xxPrime2 + Hash::xxPrime3;
+            i = i + 4;
         }
         for(; i < n; i++) {
             h = h ^ (b[i]{uint} * Hash::xxPrime5);
-            h = Uints::RotateLeft(h, 11U) * Hash::xxPrime1;
+            h = Uints::RotateLeft(h, 11) * Hash::xxPrime1;
         }
-        h = h ^ (h >> 33U);
+        h = h ^ (h >> 33);
         h = h * Hash::xxPrime2;
-        h = h ^ (h >> 29U);
+        h = h ^ (h >> 29);
         h = h * Hash::xxPrime3;
-        return h ^ (h >> 32U);
+        return h ^ (h >> 32);
     }
 
     private static fun uint(uint, uint) rotl32 = (x, k) {
-        return ((x << k) | (x >> (32U - k))) & Hash::low32;
+        return ((x << k) | (x >> (32 - k))) & Hash::low32;
     }
 
     private static fun uint(uint) murmurBlock = (k) {
-        k = (k * 3432918353U) & Hash::low32;
-        k = Hash::rotl32(k, 15U);
-        return (k * 461845907U) & Hash::low32;
+        k = (k * 3432918353) & Hash::low32;
+        k = Hash::rotl32(k, 15);
+        return (k * 461845907) & Hash::low32;
     }
 
     // Murmur3 returns the 32-bit MurmurHash3 (x86_32) of n bytes at b under
     // the low 32 bits of seed.
     public static fun uint(byte*, uint, uint) Murmur3 = (b, n, seed) {
         var uint h = seed & Hash::low32;
-        var uint i = 0U;
-        for(; i + 4U <= n; i = i + 4U) {
+        var uint i = 0;
+        for(; i + 4 <= n; i = i + 4) {
             h = h ^ Hash::murmurBlock(Hash::read32(b, i));
-            h = Hash::rotl32(h, 13U);
-            h = (h * 5U + 3864292196U) & Hash::low32;
+            h = Hash::rotl32(h, 13);
+            h = (h * 5 + 3864292196) & Hash::low32;
         }
-        var uint k = 0U;
+        var uint k = 0;
         var uint rest = n - i;
-        if(rest == 3U) {
-            k = k ^ (b[i + 2U]{uint} << 16U);
+        if(rest == 3) {
+            k = k ^ (b[i + 2]{uint} << 16);
         }
-        if(rest >= 2U) {
-            k = k ^ (b[i + 1U]{uint} << 8U);
+        if(rest >= 2) {
+            k = k ^ (b[i + 1]{uint} << 8);
         }
-        if(rest >= 1U) {
+        if(rest >= 1) {
             k = k ^ b[i]{uint};
             h = h ^ Hash::murmurBlock(k);
         }
         h = h ^ (n & Hash::low32);
-        h = h ^ (h >> 16U);
-        h = (h * 2246822507U) & Hash::low32;
-        h = h ^ (h >> 13U);
-        h = (h * 3266489909U) & Hash::low32;
-        return h ^ (h >> 16U);
+        h = h ^ (h >> 16);
+        h = (h * 2246822507) & Hash::low32;
+        h = h ^ (h >> 13);
+        h = (h * 3266489909) & Hash::low32;
+        return h ^ (h >> 16);
     }
 
     // Str returns the XXHash64 of the bytes of s.
     public static fun uint(str) Str = (s) {
         var (byte*, uint) p = Strs::ToBytes(s);
-        return Hash::XXHash64(p.0, p.1, 0U);
+        return Hash::XXHash64(p.0, p.1, 0);
     }
 
     // Mix scrambles the bits of x so that every input bit affects every
     // output bit, mapping distinct inputs to distinct outputs.
     public static fun uint(uint) Mix = (x) {
-        x = (x ^ (x >> 30U)) * 13787848793156543929U;
-        x = (x ^ (x >> 27U)) * 10723151780598845931U;
-        return x ^ (x >> 31U);
+        x = (x ^ (x >> 30)) * 13787848793156543929U;
+        x = (x ^ (x >> 27)) * 10723151780598845931U;
+        return x ^ (x >> 31);
     }
 
     // Combine folds the hash v into the running hash h, depending on order.
     public static fun uint(uint, uint) Combine = (h, v) {
-        return Hash::Mix(h ^ (Hash::Mix(v) + 11400714819323198485U + (h << 6U) + (h >> 2U)));
+        return Hash::Mix(h ^ (Hash::Mix(v) + 11400714819323198485U + (h << 6) + (h >> 2)));
     }
 
     public static fun uint(int) Int = (x) {
@@ -156,7 +156,7 @@ public namespace Hash {
     // hash alike.
     public static fun uint(flt) Flt = (x) {
         if(x == 0.0) {
-            return Hash::Mix(0U);
+            return Hash::Mix(0);
         }
         return Hash::Mix(Flts::ToBits(x));
     }

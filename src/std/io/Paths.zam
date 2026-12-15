@@ -16,18 +16,18 @@ public namespace Paths {
     public static fun str(str) Clean = (p) {
         var str volume = Paths::Volume(p);
         if(volume != "") {
-            return volume + Paths::Clean(Strs::Slice(p, 2U, Strs::ByteLen(p)));
+            return volume + Paths::Clean(Strs::Slice(p, 2, Strs::ByteLen(p)));
         }
         var bool rooted = Strs::HasPrefix(p, "/");
         var Iter[str]* parts = Strs::Splits(p, '/'{byte});
-        var ArrList[str]* kept = ArrList::[str]New(0U);
+        var ArrList[str]* kept = ArrList::[str]New(0);
         for(var (str, bool) next = parts.Next(); next.1; next = parts.Next()) {
             var str part = next.0;
             if(part == "" || part == ".") {
                 continue;
             } else if(part != "..") {
                 kept.AddLast(part);
-            } else if(kept.Len() > 0U && kept.Get(kept.Len() - 1U) != "..") {
+            } else if(kept.Len() > 0 && kept.Get(kept.Len() - 1) != "..") {
                 kept.RemoveLast();
             } else if(!rooted) {
                 kept.AddLast(part);
@@ -35,8 +35,8 @@ public namespace Paths {
         }
 
         var str out = "";
-        for(var uint i = 0U; i < kept.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < kept.Len(); i++) {
+            if(i > 0) {
                 out = out + "/";
             }
             out = out + kept.Get(i);
@@ -70,7 +70,7 @@ public namespace Paths {
         if(!slash.1) {
             return ".";
         }
-        return Paths::Clean(Strs::Slice(p, 0U, slash.0 + 1U));
+        return Paths::Clean(Strs::Slice(p, 0, slash.0 + 1));
     }
 
     // Base returns the last element of p, ignoring trailing slashes: "." for
@@ -82,20 +82,20 @@ public namespace Paths {
         var uint end = Strs::ByteLen(p);
         var (byte*, uint) bytes = Strs::ToBytes(p);
         for {
-            if(end == 0U || bytes.0[end - 1U] != '/'{byte}) {
+            if(end == 0 || bytes.0[end - 1] != '/'{byte}) {
                 break;
             }
             end--;
         }
-        if(end == 0U) {
+        if(end == 0) {
             return "/";
         }
-        var str trimmed = Strs::Slice(p, 0U, end);
+        var str trimmed = Strs::Slice(p, 0, end);
         var (uint, bool) slash = Paths::lastSlash(trimmed);
         if(!slash.1) {
             return trimmed;
         }
-        return Strs::Slice(trimmed, slash.0 + 1U, end);
+        return Strs::Slice(trimmed, slash.0 + 1, end);
     }
 
     // IsAbs reports whether p is rooted, after its volume if it has one.
@@ -108,12 +108,12 @@ public namespace Paths {
     // "" for none.
     public static fun str(str) Volume = (p) {
         var (byte*, uint) bytes = Strs::ToBytes(p);
-        if(bytes.1 < 2U || bytes.0[1U] != ':'{byte}) {
+        if(bytes.1 < 2 || bytes.0[1] != ':'{byte}) {
             return "";
         }
-        var byte letter = bytes.0[0U];
+        var byte letter = bytes.0[0];
         if((letter >= 'a'{byte} && letter <= 'z'{byte}) || (letter >= 'A'{byte} && letter <= 'Z'{byte})) {
-            return Strs::Slice(p, 0U, 2U);
+            return Strs::Slice(p, 0, 2);
         }
         return "";
     }
@@ -137,11 +137,11 @@ public namespace Paths {
     // there is one.
     private static fun (uint, bool)(str) lastSlash = (p) {
         var (byte*, uint) bytes = Strs::ToBytes(p);
-        for(var uint i = bytes.1; i > 0U; i--) {
-            if(bytes.0[i - 1U] == '/'{byte}) {
-                return (i - 1U, true);
+        for(var uint i = bytes.1; i > 0; i--) {
+            if(bytes.0[i - 1] == '/'{byte}) {
+                return (i - 1, true);
             }
         }
-        return (0U, false);
+        return (0, false);
     }
 }

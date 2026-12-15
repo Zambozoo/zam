@@ -24,9 +24,9 @@ public class TreeSet[A] {
     }
 
     public fun void(uint, A...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.root = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i]);
         }
     }
@@ -218,7 +218,7 @@ public class TreeSet[A] {
         }
         i = this.fill(n.left, a, i);
         a[i] = n.val;
-        return this.fill(n.right, a, i + 1U);
+        return this.fill(n.right, a, i + 1);
     }
 
     private static fun[A] void(Node[A]*) markTree = (n) {
@@ -282,14 +282,14 @@ public class TreeSet[A] {
     }
 
     public fun A() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreeSet is empty");
         }
         return this.first().val;
     }
 
     public fun A() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreeSet is empty");
         }
         return this.last().val;
@@ -301,7 +301,7 @@ public class TreeSet[A] {
 
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        this.fill(this.root, a, 0U);
+        this.fill(this.root, a, 0);
         return Arr::[A]New(this.len, a...);
     }
 
@@ -313,10 +313,10 @@ public class TreeSet[A] {
 
     public fun str() Str = () {
         var A* a = new(A, this.len);
-        this.fill(this.root, a, 0U);
+        this.fill(this.root, a, 0);
         var str s = "{";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + a[i]{str};
             spacer = ", ";
         }
@@ -329,7 +329,7 @@ public class TreeSet[A] {
     public fun void() Delete = () {
         var Node[A]* n = this.root;
         this.root = null;
-        this.len = 0U;
+        this.len = 0;
         this.freeAll(n);
     }
 

@@ -19,9 +19,9 @@ public class ImageWriter {
     // magic is the eight bytes every image opens with
     static var str$ magic = "ZAM_LANG";
     // version is the image version, major, minor and patch each in a field of its own
-    static var uint$ version = 0U << 32U | 5U << 16U | 0U;
+    static var uint$ version = 0U << 32 | 6U << 16 | 0;
     // configurationWords is how many words of runtime configuration open the body
-    static var uint$ configurationWords = 11U;
+    static var uint$ configurationWords = 11;
 
     var Model* model;
     var Command* cmd;
@@ -37,43 +37,43 @@ public class ImageWriter {
         w.cmd = cmd;
         w.ids = ids;
         w.layout = Layout::New(m);
-        w.body = ArrList::[byte]New(0U);
+        w.body = ArrList::[byte]New(0);
         w.configuration();
 
-        var ArrList[ArrList[byte]*]* definitions = ArrList::[ArrList[byte]*]New(0U);
-        for(var uint b = 0U; b < 4U; b++) {
+        var ArrList[ArrList[byte]*]* definitions = ArrList::[ArrList[byte]*]New(0);
+        for(var uint b = 0; b < 4; b++) {
             var ArrList[Type*]* types = ids.Interned(b);
-            for(var uint i = 0U; i < types.Len(); i++) {
+            for(var uint i = 0; i < types.Len(); i++) {
                 definitions.AddLast(w.interned(b, types.Get(i)));
             }
         }
         var Collect* collected = Collect::Run(m, ids);
         var Statics* statics = Statics::Lay(m, ids, w.layout, collected);
         var Definitions* declared = Definitions::New(m, ids, w.layout, statics);
-        for(var uint b = 4U; b < 13U; b++) {
+        for(var uint b = 4; b < 13; b++) {
             var ArrList[TypeIds.Entry*]* entries = ids.Entries(b);
-            for(var uint i = 0U; i < entries.Len(); i++) {
+            for(var uint i = 0; i < entries.Len(); i++) {
                 definitions.AddLast(declared.Of(b, entries.Get(i)));
             }
         }
 
         var uint count = ids.Count();
-        var uint offset = ImageWriter::configurationWords * 8U + count * 8U;
-        for(var uint i = 0U; i < TypeIds::Reserved; i++) {
-            ImageWriter::word(w.body, 0U);
+        var uint offset = ImageWriter::configurationWords * 8 + count * 8;
+        for(var uint i = 0; i < TypeIds::Reserved; i++) {
+            ImageWriter::word(w.body, 0);
         }
-        for(var uint i = 0U; i < count - TypeIds::Reserved; i++) {
+        for(var uint i = 0; i < count - TypeIds::Reserved; i++) {
             ImageWriter::word(w.body, offset);
             if(i < definitions.Len()) {
                 offset = offset + definitions.Get(i).Len();
             }
         }
-        for(var uint i = 0U; i < definitions.Len(); i++) {
+        for(var uint i = 0; i < definitions.Len(); i++) {
             ImageWriter::append(w.body, definitions.Get(i));
         }
         var uint staticInstanceMaps = w.body.Len();
         var ArrList[uint]* slots = statics.Offsets();
-        for(var uint i = 0U; i < slots.Len(); i++) {
+        for(var uint i = 0; i < slots.Len(); i++) {
             ImageWriter::word(w.body, slots.Get(i));
         }
         var uint staticImage = w.body.Len();
@@ -81,25 +81,25 @@ public class ImageWriter {
         var uint natives = w.body.Len();
         var ArrList[str]* names = collected.Natives();
         ImageWriter::word(w.body, names.Len());
-        for(var uint i = 0U; i < names.Len(); i++) {
+        for(var uint i = 0; i < names.Len(); i++) {
             Strings::Literal(w.body, names.Get(i));
         }
         var uint staticRoots = w.body.Len();
         var ArrList[Statics.Root*]* roots = statics.Roots();
         ImageWriter::word(w.body, roots.Len());
-        for(var uint i = 0U; i < roots.Len(); i++) {
+        for(var uint i = 0; i < roots.Len(); i++) {
             ImageWriter::word(w.body, roots.Get(i).slot);
             w.typeInstance(w.body, roots.Get(i).bound);
         }
 
-        var ArrList[byte]* image = ArrList::[byte]New(0U);
+        var ArrList[byte]* image = ArrList::[byte]New(0);
         var (byte*, uint) magic = Strs::ToBytes(ImageWriter::magic);
-        for(var uint i = 0U; i < magic.1; i++) {
+        for(var uint i = 0; i < magic.1; i++) {
             image.AddLast(magic.0[i]);
         }
         ImageWriter::word(image, ImageWriter::version);
         ImageWriter::word(image, count);
-        for(var uint b = 0U; b < 13U; b++) {
+        for(var uint b = 0; b < 13; b++) {
             ImageWriter::word(image, ids.Start(b));
         }
         ImageWriter::word(image, staticInstanceMaps);
@@ -119,9 +119,9 @@ public class ImageWriter {
         ImageWriter::word(this.body, this.cmd.nurserySize{uint});
         ImageWriter::word(this.body, this.cmd.maxHeapSize{uint});
         ImageWriter::word(this.body, this.cmd.gcMarkers{uint});
-        var uint concurrent = 0U;
+        var uint concurrent = 0;
         if(this.cmd.gcConcurrent) {
-            concurrent = 1U;
+            concurrent = 1;
         }
         ImageWriter::word(this.body, concurrent);
         ImageWriter::word(this.body, Flts::ToBits(this.cmd.gcRemarkGrowth));
@@ -132,15 +132,15 @@ public class ImageWriter {
 
     // interned answers the definition of t, a type of the thread, function, pointer or tuple bucket numbered b
     fun ArrList[byte]*(uint, Type*) interned = (b, t) {
-        var ArrList[byte]* d = ArrList::[byte]New(0U);
+        var ArrList[byte]* d = ArrList::[byte]New(0);
         switch(b) {
             case (0U, 2U)
                 this.typeInstance(d, t{Type.Wrapped*}.inner);
             case (1U) {
                 var Type.Function* f = t{Type.Function*};
-                ImageWriter::word(d, f.parameters.Len() + 1U);
+                ImageWriter::word(d, f.parameters.Len() + 1);
                 this.typeInstance(d, f.returns);
-                for(var uint i = 0U; i < f.parameters.Len(); i++) {
+                for(var uint i = 0; i < f.parameters.Len(); i++) {
                     this.typeInstance(d, ImageWriter::bound(f.parameters.Get(i)));
                 }
             }
@@ -149,10 +149,10 @@ public class ImageWriter {
                 var (uint, uint, ArrList[uint]*) layout = this.layout.Tuple(tuple);
                 ImageWriter::word(d, layout.0);
                 ImageWriter::word(d, tuple.types.Len());
-                for(var uint i = 0U; i < tuple.types.Len(); i++) {
+                for(var uint i = 0; i < tuple.types.Len(); i++) {
                     this.typeInstance(d, tuple.types.Get(i));
                 }
-                for(var uint i = 0U; i < layout.2.Len(); i++) {
+                for(var uint i = 0; i < layout.2.Len(); i++) {
                     ImageWriter::word(d, layout.2.Get(i));
                 }
             }
@@ -163,7 +163,7 @@ public class ImageWriter {
     // typeInstance writes the three words t is named by
     fun void(ArrList[byte]*, Type*) typeInstance = (d, t) {
         var TypeIds.Instance* i = this.ids.Instance(t);
-        ImageWriter::word(d, (i.typeID << 16U | i.genericID) << 32U);
+        ImageWriter::word(d, (i.typeID << 16 | i.genericID) << 32);
         ImageWriter::word(d, i.arrayLength);
         ImageWriter::word(d, i.tailedLength);
     }
@@ -178,13 +178,13 @@ public class ImageWriter {
 
     // word appends w to d as a little-endian word
     static fun void(ArrList[byte]*, uint) word = (d, w) {
-        for(var uint i = 0U; i < 8U; i++) {
-            d.AddLast((w >> (8U * i) & 255U){byte});
+        for(var uint i = 0; i < 8; i++) {
+            d.AddLast((w >> (8 * i)){byte});
         }
     }
 
     static fun void(ArrList[byte]*, ArrList[byte]*) append = (d, bytes) {
-        for(var uint i = 0U; i < bytes.Len(); i++) {
+        for(var uint i = 0; i < bytes.Len(); i++) {
             d.AddLast(bytes.Get(i));
         }
     }

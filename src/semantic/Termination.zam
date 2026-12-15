@@ -19,7 +19,7 @@ public namespace Termination {
                 if(b.broken) {
                     return true;
                 }
-                for(var uint i = 0U; i < b.statements.Len(); i++) {
+                for(var uint i = 0; i < b.statements.Len(); i++) {
                     if(Termination::Terminates(b.statements.Get(i))) {
                         return true;
                     }
@@ -46,8 +46,8 @@ public namespace Termination {
             return false;
         }
         var ArrList[ast.Stmt*]* bodies = Termination::bodies(s);
-        for(var uint i = 0U; i < bodies.Len(); i++) {
-            if(Termination::breaksOut(bodies.Get(i), ArrList::[str]New(0U)) || !Termination::endsOrFallsThrough(bodies.Get(i))) {
+        for(var uint i = 0; i < bodies.Len(); i++) {
+            if(Termination::breaksOut(bodies.Get(i), ArrList::[str]New(0)) || !Termination::endsOrFallsThrough(bodies.Get(i))) {
                 return false;
             }
         }
@@ -67,7 +67,7 @@ public namespace Termination {
                 if(b.broken) {
                     return true;
                 }
-                for(var uint i = 0U; i < b.statements.Len(); i++) {
+                for(var uint i = 0; i < b.statements.Len(); i++) {
                     if(Termination::endsOrFallsThrough(b.statements.Get(i))) {
                         return true;
                     }
@@ -84,7 +84,7 @@ public namespace Termination {
 
     // loop reports whether control cannot run past a loop
     fun bool(ast.Stmt.For*) loop = (s) {
-        if(Termination::breaksOut(s.body, ArrList::[str]New(0U))) {
+        if(Termination::breaksOut(s.body, ArrList::[str]New(0))) {
             return false;
         } else if(s.condition == null || (s.condition.kind == ast.Expr.Kind::Symbol && s.condition.start.kind == TokenKind::True)) {
             return true;
@@ -101,13 +101,13 @@ public namespace Termination {
             case (ast.Stmt.Kind::Break) {
                 var ast.Stmt.Jump* j = s{ast.Stmt.Jump*};
                 if(j.target == null) {
-                    return inner.Len() == 0U;
+                    return inner.Len() == 0;
                 }
                 return !Termination::holds(inner, j.target.value{str});
             }
             case (ast.Stmt.Kind::Block) {
                 var ast.Stmt.Block* b = s{ast.Stmt.Block*};
-                for(var uint i = 0U; i < b.statements.Len(); i++) {
+                for(var uint i = 0; i < b.statements.Len(); i++) {
                     if(Termination::breaksOut(b.statements.Get(i), inner)) {
                         return true;
                     }
@@ -125,7 +125,7 @@ public namespace Termination {
             case (ast.Stmt.Kind::Switch) {
                 var ArrList[str]* nested = Termination::with(inner, "");
                 var ArrList[ast.Stmt*]* bodies = Termination::bodies(s{ast.Stmt.Switch*});
-                for(var uint i = 0U; i < bodies.Len(); i++) {
+                for(var uint i = 0; i < bodies.Len(); i++) {
                     if(Termination::breaksOut(bodies.Get(i), nested)) {
                         return true;
                     }
@@ -143,8 +143,8 @@ public namespace Termination {
 
     // bodies answers the bodies of a switch's cases, then its else
     fun ArrList[ast.Stmt*]*(ast.Stmt.Switch*) bodies = (s) {
-        var ArrList[ast.Stmt*]* bodies = ArrList::[ast.Stmt*]New(0U);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        var ArrList[ast.Stmt*]* bodies = ArrList::[ast.Stmt*]New(0);
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             bodies.AddLast(s.cases.Get(i).body);
         }
         if(s.otherwise != null) {
@@ -155,8 +155,8 @@ public namespace Termination {
 
     // with answers labels with name added
     fun ArrList[str]*(ArrList[str]*, str) with = (labels, name) {
-        var ArrList[str]* added = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < labels.Len(); i++) {
+        var ArrList[str]* added = ArrList::[str]New(0);
+        for(var uint i = 0; i < labels.Len(); i++) {
             added.AddLast(labels.Get(i));
         }
         added.AddLast(name);
@@ -164,7 +164,7 @@ public namespace Termination {
     }
 
     fun bool(ArrList[str]*, str) holds = (labels, name) {
-        for(var uint i = 0U; i < labels.Len(); i++) {
+        for(var uint i = 0; i < labels.Len(); i++) {
             if(labels.Get(i) == name) {
                 return true;
             }

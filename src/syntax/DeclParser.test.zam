@@ -19,7 +19,7 @@ public namespace DeclParserTest {
         }
         Assert::[str]Equal(want, d.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
-        for(var uint i = 0U; i < p.diagnostics.Len(); i++) {
+        for(var uint i = 0; i < p.diagnostics.Len(); i++) {
             Assert::True(false, p.diagnostics.Get(i).err.Err());
         }
     }
@@ -42,8 +42,8 @@ public namespace DeclParserTest {
             Assert::Fatal(err.Err());
         }
         Assert::[str]Equal(want, d.Str());
-        if(Assert::[uint]Equal(1U, p.diagnostics.Len())) {
-            var str got = p.diagnostics.Get(0U).err.Err();
+        if(Assert::[uint]Equal(1, p.diagnostics.Len())) {
+            var str got = p.diagnostics.Get(0).err.Err();
             Assert::True(Strs::Contains(got, message), got + " does not contain " + message);
         }
     }
@@ -57,6 +57,7 @@ public namespace DeclParserTest {
             "(abstract Shape (fun virtual (fun int) Area) (class static Square <: (* Shape) (fun (fun int) Area () 4)))");
         DeclParserTest::parses("struct Pair[A, B] { var A a; var B b; }", "(struct Pair [A B] (var A a) (var B b))");
         DeclParserTest::parses("struct Bytes~ { var uint n; var byte[~] data; }", "(struct Bytes~ (var uint n) (var ([~] byte) data))");
+        DeclParserTest::parses("union Word[T] { var int i; var T t; static var int$ Count = 0; fun bool() Zero = () true; }", "(union Word [T] (var int i) (var T t) (var static ($ int) Count 0) (fun (fun bool) Zero () true))");
         DeclParserTest::parses("class C { class I {} var int I; }", "(class C (class static I) (var int I))");
     }
 
@@ -97,6 +98,7 @@ public namespace DeclParserTest {
         DeclParserTest::reports("class C { var int x; static fun void() x = () {} }", "(class C (var int x))", "duplicate static field \"x\"");
         DeclParserTest::reports("class Tailless~ {}", "(class Tailless~)", "missing tailed field");
         DeclParserTest::reports("struct TaillessStruct~ {}", "(struct TaillessStruct~)", "missing tailed field");
+        DeclParserTest::reports("union Tailed~ { var byte[~] data; }", "(union Tailed~ (var ([~] byte) data))", "a union cannot be tailed");
         DeclParserTest::reports("class NotLast~ { var int[~] a; var int b; }", "(class NotLast~ (var ([~] int) a))", "tailed field \"a\" is not the last instance member");
         DeclParserTest::reports("class Untailed <: Chars~* {}", "(class Untailed <: (* (~ Chars)))", "\"Untailed\" extends the tailed type \"Chars~\", so it must be tailed itself");
         DeclParserTest::reports("class Member~ <: Chars~* { var int m; }", "(class Member~ <: (* (~ Chars)) (var int m))",

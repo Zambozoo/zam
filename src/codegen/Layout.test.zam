@@ -15,12 +15,12 @@ import {
 
 public namespace LayoutTest {
     private fun Model*(str) validated = (body) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
         return validated.0;
@@ -29,11 +29,11 @@ public namespace LayoutTest {
     public fun void(uint, str...) Primitives = (argC, argV) {
         var Model* m = LayoutTest::validated("");
         var Layout* l = Layout::New(m);
-        Assert::[uint]Equal(1U, l.FieldInfo(Type.Primitive::New(null, TokenKind::Bool)).0);
-        Assert::[uint]Equal(4U, l.FieldInfo(Type.Primitive::New(null, TokenKind::Char)).1);
-        Assert::[uint]Equal(24U, l.FieldInfo(Type.Primitive::New(null, TokenKind::Type)).0);
-        Assert::[uint]Equal(0U, l.FieldInfo(Type.Primitive::New(null, TokenKind::Void)).0);
-        Assert::[uint]Equal(8U, l.FieldInfo(Type.Primitive::New(null, TokenKind::String)).0);
+        Assert::[uint]Equal(1, l.FieldInfo(Type.Primitive::New(null, TokenKind::Bool)).0);
+        Assert::[uint]Equal(4, l.FieldInfo(Type.Primitive::New(null, TokenKind::Char)).1);
+        Assert::[uint]Equal(24, l.FieldInfo(Type.Primitive::New(null, TokenKind::Type)).0);
+        Assert::[uint]Equal(0, l.FieldInfo(Type.Primitive::New(null, TokenKind::Void)).0);
+        Assert::[uint]Equal(8, l.FieldInfo(Type.Primitive::New(null, TokenKind::String)).0);
     }
 
     public fun void(uint, str...) Declarations = (argC, argV) {
@@ -47,32 +47,76 @@ public namespace LayoutTest {
         var Members* members = Members::New(m);
         var ast.Decl* main = m.Program().main;
         var Layout.Shape* padded = l.Of(members.SelfType(m.Nested(main, "Padded")));
-        Assert::[uint]Equal(24U, padded.size);
-        Assert::[uint]Equal(8U, padded.offsets.Get("i").0);
-        Assert::[uint]Equal(16U, padded.offsets.Get("c").0);
+        Assert::[uint]Equal(24, padded.size);
+        Assert::[uint]Equal(8, padded.offsets.Get("i").0);
+        Assert::[uint]Equal(16, padded.offsets.Get("c").0);
         var Layout.Shape* holder = l.Of(members.SelfType(m.Nested(main, "Holder")));
-        Assert::[uint]Equal(48U, holder.size);
-        Assert::[uint]Equal(0U, holder.offsets.Get("flag").0);
-        Assert::[uint]Equal(8U, holder.offsets.Get("inline").0);
-        Assert::[uint]Equal(8U, l.Of(members.SelfType(m.Nested(main, "Code"))).size);
+        Assert::[uint]Equal(48, holder.size);
+        Assert::[uint]Equal(0, holder.offsets.Get("flag").0);
+        Assert::[uint]Equal(8, holder.offsets.Get("inline").0);
+        Assert::[uint]Equal(8, l.Of(members.SelfType(m.Nested(main, "Code"))).size);
         var Layout.Shape* run = l.Of(members.SelfType(m.Nested(main, "Run")));
-        Assert::[uint]Equal(16U, run.size);
-        Assert::[uint]Equal(4U, run.tail);
-        Assert::[uint]Equal(8U, run.offsets.Get("cells").0);
+        Assert::[uint]Equal(16, run.size);
+        Assert::[uint]Equal(4, run.tail);
+        Assert::[uint]Equal(8, run.offsets.Get("cells").0);
         var Layout.Shape* node = l.Of(members.SelfType(m.Nested(main, "Node")));
-        Assert::[uint]Equal(32U, node.size);
-        Assert::[uint]Equal(4U, node.tail);
-        Assert::[uint]Equal(8U, node.offsets.Get("run").0);
+        Assert::[uint]Equal(32, node.size);
+        Assert::[uint]Equal(4, node.tail);
+        Assert::[uint]Equal(8, node.offsets.Get("run").0);
+    }
+
+    public fun void(uint, str...) BitFields = (argC, argV) {
+        var Model* m = LayoutTest::validated(
+            "    struct Packed { var byte b; var uint:3 a; var int i; var uint:60 big; var int:5 c; }\n" +
+            "    abstract Base { var uint:3 x; var int n; }\n" +
+            "    class Sub <: Base* { var uint:2 y; }\n");
+        var Layout* l = Layout::New(m);
+        var Members* members = Members::New(m);
+        var ast.Decl* main = m.Program().main;
+        var Layout.Shape* packed = l.Of(members.SelfType(m.Nested(main, "Packed")));
+        Assert::[uint]Equal(32, packed.size);
+        Assert::[uint]Equal(8, packed.offsets.Get("big").0);
+        Assert::[uint]Equal(0, packed.bits.Get("big").0.offset);
+        Assert::[uint]Equal(8, packed.bits.Get("big").0.unit);
+        Assert::[uint]Equal(8, packed.offsets.Get("a").0);
+        Assert::[uint]Equal(60, packed.bits.Get("a").0.offset);
+        Assert::[uint]Equal(16, packed.offsets.Get("c").0);
+        Assert::[uint]Equal(1, packed.bits.Get("c").0.unit);
+        Assert::[uint]Equal(5, packed.bits.Get("c").0.width);
+        Assert::[uint]Equal(24, packed.offsets.Get("i").0);
+        Assert::False(packed.bits.Contains("i"), "a whole member is laid out as a bit field");
+        var Layout.Shape* base = l.Of(members.SelfType(m.Nested(main, "Base")));
+        var Layout.Shape* sub = l.Of(members.SelfType(m.Nested(main, "Sub")));
+        Assert::[uint]Equal(base.offsets.Get("x").0, sub.offsets.Get("x").0);
+        Assert::[uint]Equal(base.offsets.Get("n").0, sub.offsets.Get("n").0);
+        Assert::True(sub.offsets.Get("y").0 > sub.offsets.Get("n").0, "a subclass's bit field is packed among its base's");
+    }
+
+    public fun void(uint, str...) Unions = (argC, argV) {
+        var Model* m = LayoutTest::validated(
+            "    union Word { var byte b; var (int, char) pair; var uint:12 bits; var char c; }\n" +
+            "    struct Holder { var byte tag; var Word w; }\n");
+        var Layout* l = Layout::New(m);
+        var Members* members = Members::New(m);
+        var ast.Decl* main = m.Program().main;
+        var Layout.Shape* word = l.Of(members.SelfType(m.Nested(main, "Word")));
+        Assert::[uint]Equal(16, word.size);
+        Assert::[uint]Equal(8, word.align);
+        Assert::[uint]Equal(0, word.offsets.Get("pair").0);
+        Assert::[uint]Equal(0, word.offsets.Get("c").0);
+        Assert::[uint]Equal(0, word.offsets.Get("bits").0);
+        Assert::[uint]Equal(2, word.bits.Get("bits").0.unit);
+        Assert::[uint]Equal(8, l.Of(members.SelfType(m.Nested(main, "Holder"))).offsets.Get("w").0);
     }
 
     public fun void(uint, str...) Tuples = (argC, argV) {
         var Model* m = LayoutTest::validated("");
         var Layout* l = Layout::New(m);
-        var (uint, uint, ArrList[uint]*) tuple = l.Tuple(Type.Tuple::New(null, ArrList::[Type*]New(3U, Type.Primitive::New(null, TokenKind::Byte), Type.Primitive::New(null, TokenKind::Char), Type.Primitive::New(null, TokenKind::Int))));
-        Assert::[uint]Equal(16U, tuple.0);
-        Assert::[uint]Equal(8U, tuple.1);
-        Assert::[uint]Equal(0U, tuple.2.Get(0U));
-        Assert::[uint]Equal(4U, tuple.2.Get(1U));
-        Assert::[uint]Equal(8U, tuple.2.Get(2U));
+        var (uint, uint, ArrList[uint]*) tuple = l.Tuple(Type.Tuple::New(null, ArrList::[Type*]New(3, Type.Primitive::New(null, TokenKind::Byte), Type.Primitive::New(null, TokenKind::Char), Type.Primitive::New(null, TokenKind::Int))));
+        Assert::[uint]Equal(16, tuple.0);
+        Assert::[uint]Equal(8, tuple.1);
+        Assert::[uint]Equal(0, tuple.2.Get(0));
+        Assert::[uint]Equal(4, tuple.2.Get(1));
+        Assert::[uint]Equal(8, tuple.2.Get(2));
     }
 }

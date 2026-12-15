@@ -40,7 +40,7 @@ public namespace MapSourcesTest {
         }
 
         public fun (Arr[str]*, Err*)(str) ListCodeFiles = (dir) {
-            var ArrList[str]* children = ArrList::[str]New(0U);
+            var ArrList[str]* children = ArrList::[str]New(0);
             var Iter[(str, str)]* all = this.files.Iter();
             for(var ((str, str), bool) next = all.Next(); next.1; next = all.Next()) {
                 var str path = next.0.0;
@@ -62,7 +62,7 @@ public namespace MapSourcesTest {
             }
             var str dir = Paths::Dir(path);
             for {
-                for(var uint i = 0U; i < Project::FileNames.Len(); i++) {
+                for(var uint i = 0; i < Project::FileNames.Len(); i++) {
                     var str candidate = Paths::Join(dir, Project::FileNames.Get(i));
                     if(this.files.Contains(candidate)) {
                         return (candidate, null);
@@ -100,9 +100,9 @@ public namespace MapSourcesTest {
 
     // Files answers the files of the given paths and texts, alternating
     public fun TreeMap[str, str]*(uint, str...) Files = (n, pairs) {
-        var TreeMap[str, str]* files = TreeMap::[str, str]New(0U);
-        for(var uint i = 0U; i + 1U < n; i = i + 2U) {
-            files.Put(pairs[i], pairs[i + 1U]);
+        var TreeMap[str, str]* files = TreeMap::[str, str]New(0);
+        for(var uint i = 0; i + 1 < n; i = i + 2) {
+            files.Put(pairs[i], pairs[i + 1]);
         }
         return files;
     }
@@ -110,11 +110,11 @@ public namespace MapSourcesTest {
     // Parse parses the program entered at /p/Main.zam in files, without
     // project files
     public fun (ProjectParser.Program*, ArrList[Err*]*)(TreeMap[str, str]*) Parse = (files) {
-        return ProjectParser::New(Sources::New(files), Packages::New(TreeMap::[str, str]New(0U)), 1U, true, false).Parse("/p/Main.zam", Arr::[str]New(0U));
+        return ProjectParser::New(Sources::New(files), Packages::New(TreeMap::[str, str]New(0)), 1, true, false).Parse("/p/Main.zam", Arr::[str]New(0));
     }
 
     public fun void(uint, str...) ProjectFiles = (argC, argV) {
-        var Sources* s = Sources::New(MapSourcesTest::Files(4U, "/p/zam.yml", "", "/p/a/b/X.zam", ""));
+        var Sources* s = Sources::New(MapSourcesTest::Files(4, "/p/zam.yml", "", "/p/a/b/X.zam", ""));
         Assert::[str]Equal("/p/zam.yml", s.ProjectFile("/p/a/b/X.zam").0);
         Assert::[str]Equal("std://zam.yml", s.ProjectFile("std://lang/Obj.zam").0);
         Assert::True(s.ProjectFile("/q/X.zam").1 != null, "a project file is found outside every project");

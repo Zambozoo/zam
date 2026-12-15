@@ -52,16 +52,16 @@ public namespace Resolver {
 
     // Resolve answers the imports of file
     public fun (ArrList[Source.Resolved*]*, ArrList[Parser.Diagnostic*]*)(SourceProvider*, Project*, str, File*, ArrList[Stmt.Block*]*) Resolve = (provider, project, path, file, blocks) {
-        var ArrList[Source.Resolved*]* resolved = ArrList::[Source.Resolved*]New(0U);
-        var ArrList[Parser.Diagnostic*]* diagnostics = ArrList::[Parser.Diagnostic*]New(0U);
+        var ArrList[Source.Resolved*]* resolved = ArrList::[Source.Resolved*]New(0);
+        var ArrList[Parser.Diagnostic*]* diagnostics = ArrList::[Parser.Diagnostic*]New(0);
         Resolver::scope(provider, project, path, file.imports, resolved, diagnostics);
-        for(var uint i = 0U; i < blocks.Len(); i++) {
-            var ArrList[Import*]* imports = ArrList::[Import*]New(0U);
+        for(var uint i = 0; i < blocks.Len(); i++) {
+            var ArrList[Import*]* imports = ArrList::[Import*]New(0);
             var ArrList[Stmt*]* statements = blocks.Get(i).statements;
-            for(var uint j = 0U; j < statements.Len(); j++) {
+            for(var uint j = 0; j < statements.Len(); j++) {
                 var Stmt.Imports* s = statements.Get(j){Stmt.Imports*};
                 if(s != null) {
-                    for(var uint k = 0U; k < s.imports.Len(); k++) {
+                    for(var uint k = 0; k < s.imports.Len(); k++) {
                         imports.AddLast(s.imports.Get(k));
                     }
                 }
@@ -73,16 +73,16 @@ public namespace Resolver {
 
     // scope resolves imports that share one scope into resolved
     fun void(SourceProvider*, Project*, str, ArrList[Import*]*, ArrList[Source.Resolved*]*, ArrList[Parser.Diagnostic*]*) scope = (provider, project, from, imports, resolved, diagnostics) {
-        var ArrList[Bound*]* bound = ArrList::[Bound*]New(0U);
-        for(var uint i = 0U; i < imports.Len(); i++) {
+        var ArrList[Bound*]* bound = ArrList::[Bound*]New(0);
+        for(var uint i = 0; i < imports.Len(); i++) {
             var Import* imported = imports.Get(i);
             var ArrList[str]* paths, Err* err = Resolver::paths(provider, project, from, imported);
             if(err != null) {
                 diagnostics.AddLast(Resolver::diagnostic(err, imported.start));
                 continue;
             }
-            var ArrList[str]* kept = ArrList::[str]New(0U);
-            for(var uint j = 0U; j < paths.Len(); j++) {
+            var ArrList[str]* kept = ArrList::[str]New(0);
+            for(var uint j = 0; j < paths.Len(); j++) {
                 var str path = paths.Get(j);
                 var Bound* b = new(Bound);
                 b.id = Resolver::id(imported, path);
@@ -97,7 +97,7 @@ public namespace Resolver {
                     diagnostics.AddLast(Resolver::diagnostic(Errs::Collides(Resolver::boundName(imported, path), path, other.path), imported.start));
                 }
             }
-            if(kept.Len() > 0U) {
+            if(kept.Len() > 0) {
                 resolved.AddLast(Source.Resolved::New(imported, kept));
             }
         }
@@ -106,7 +106,7 @@ public namespace Resolver {
     // paths answers the paths imported names
     fun (ArrList[str]*, Err*)(SourceProvider*, Project*, str, Import*) paths = (provider, project, from, imported) {
         var str written = imported.path.value{str};
-        var ArrList[str]* paths = ArrList::[str]New(0U);
+        var ArrList[str]* paths = ArrList::[str]New(0);
         if(!imported.IsGlob()) {
             var str path, Err* err = Resolver::path(project, from, imported.pkg, written);
             if(err != null) {
@@ -120,7 +120,7 @@ public namespace Resolver {
 
         var str dir = ".";
         if(written != "*") {
-            dir = Strs::Slice(written, 0U, Strs::ByteLen(written) - 2U);
+            dir = Strs::Slice(written, 0, Strs::ByteLen(written) - 2);
         }
         if(dir == "") {
             dir = ".";
@@ -134,13 +134,13 @@ public namespace Resolver {
         if(err != null) {
             return (null, err);
         }
-        for(var uint i = 0U; i < children.Len(); i++) {
+        for(var uint i = 0; i < children.Len(); i++) {
             var str child = children.Get(i);
             if(!Path::IsTestFile(child) || Path::IsTestFile(from)) {
                 paths.AddLast(child);
             }
         }
-        if(paths.Len() == 0U) {
+        if(paths.Len() == 0) {
             return (null, Errs::NoMatches(written));
         }
         return (paths, null);
@@ -164,7 +164,7 @@ public namespace Resolver {
 
     // colliding answers the name among bound that b would be reached by too, or null for none
     fun Bound*(ArrList[Bound*]*, Bound*) colliding = (bound, b) {
-        for(var uint i = 0U; i < bound.Len(); i++) {
+        for(var uint i = 0; i < bound.Len(); i++) {
             var Bound* other = bound.Get(i);
             if(other.id == b.id && Path::FileName(other.path) == Path::FileName(b.path)) {
                 return other;

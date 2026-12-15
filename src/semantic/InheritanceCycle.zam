@@ -23,9 +23,9 @@ public class InheritanceCycle {
     public static fun ArrList[Err*]*(Model*) Run = (m) {
         var InheritanceCycle* c = new(InheritanceCycle);
         c.model = m;
-        c.errs = ArrList::[Err*]New(0U);
-        c.cycle = HashSet::[ast.Decl*]New(0U);
-        c.visited = HashSet::[ast.Decl*]New(0U);
+        c.errs = ArrList::[Err*]New(0);
+        c.cycle = HashSet::[ast.Decl*]New(0);
+        c.visited = HashSet::[ast.Decl*]New(0);
         var Iter[(str, Source*)]* all = m.Program().sources.Iter();
         for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
             if(next.0.1.file.decl != null) {
@@ -64,8 +64,8 @@ public class InheritanceCycle {
     // nested visits the declarations nested in d
     fun void(ast.Decl*) nested = (d) {
         var HashSet[ast.Decl*]* outer = this.cycle;
-        this.cycle = HashSet::[ast.Decl*]New(0U);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        this.cycle = HashSet::[ast.Decl*]New(0);
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* inner = d.fields.Get(i){ast.Decl*};
             if(inner != null) {
                 this.visit(inner);

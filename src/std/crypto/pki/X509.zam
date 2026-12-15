@@ -30,7 +30,7 @@ public class X509 {
             var X509.Template* t = new(X509.Template);
             t.commonName = commonName;
             t.organization = "";
-            t.dnsNames = Arr::[str]New(0U, new(str, 1U)...);
+            t.dnsNames = Arr::[str]New(0, new(str, 1)...);
             t.ocspURL = "";
             t.notBefore = Time::Now();
             t.notAfter = t.notBefore.Add(Duration::Hours(24 * 365));
@@ -60,7 +60,7 @@ public class X509 {
         c.notBefore = Time::FromUnix(notBefore, 0);
         c.notAfter = Time::FromUnix(notAfter, 0);
         if(names == "") {
-            c.dnsNames = Arr::[str]New(0U, new(str, 1U)...);
+            c.dnsNames = Arr::[str]New(0, new(str, 1)...);
         } else {
             c.dnsNames = Strs::Split(names, '\n'{byte});
         }
@@ -70,11 +70,11 @@ public class X509 {
     // list takes the count certificate handles a native left at list.
     static fun Arr[X509*]*(uint, uint) list = (list, count) {
         var uint n = count;
-        var uint* handles = new(uint, n + 1U);
+        var uint* handles = new(uint, n + 1);
         defer free(handles);
         native(STD_PKI_TAKE){void(uint, uint*, uint)}(list, handles, count);
-        var Arr[X509*]* out = Arr::[X509*]New(n, new(X509*, n + 1U)...);
-        for(var uint i = 0U; i < n; i++) {
+        var Arr[X509*]* out = Arr::[X509*]New(n, new(X509*, n + 1)...);
+        for(var uint i = 0; i < n; i++) {
             out.Set(i, X509::of(handles[i]));
         }
         return out;
@@ -82,12 +82,12 @@ public class X509 {
 
     // handles lays out the handles of certs, which may be null, for a native.
     static fun uint*(Arr[X509*]*) handles = (certs) {
-        var uint n = 0U;
+        var uint n = 0;
         if(certs != null) {
             n = certs.Len();
         }
-        var uint* out = new(uint, n + 1U);
-        for(var uint i = 0U; i < n; i++) {
+        var uint* out = new(uint, n + 1);
+        for(var uint i = 0; i < n; i++) {
             out[i] = certs.Get(i).handle;
         }
         return out;
@@ -95,7 +95,7 @@ public class X509 {
 
     static fun uint(Arr[X509*]*) count = (certs) {
         if(certs == null) {
-            return 0U;
+            return 0;
         }
         return certs.Len();
     }
@@ -105,8 +105,8 @@ public class X509 {
         if(names == null) {
             return out;
         }
-        for(var uint i = 0U; i < names.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < names.Len(); i++) {
+            if(i > 0) {
                 out = out + "\n";
             }
             out = out + names.Get(i);
@@ -118,8 +118,8 @@ public class X509 {
         var (Arr[X509*]*, Err*) out;
         out.0 = null;
         out.1 = null;
-        var uint list = 0U;
-        var uint count = 0U;
+        var uint list = 0;
+        var uint count = 0;
         var str errStr;
         native(STD_X509_DECODE){void(byte*, uint, bool, uint*, uint*, str*)}(b, n, pem, &list, &count, &errStr);
         if(errStr != null) {
@@ -135,7 +135,7 @@ public class X509 {
         out.0 = null;
         out.1 = p.1;
         if(p.1 == null) {
-            out.0 = p.0.Get(0U);
+            out.0 = p.0.Get(0);
         }
         return out;
     }
@@ -171,11 +171,11 @@ public class X509 {
         if(out.1 != null) {
             return out;
         }
-        var uint issuerHandle = 0U;
+        var uint issuerHandle = 0;
         if(issuer != null) {
             issuerHandle = issuer.handle;
         }
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_X509_CREATE){void(byte*, uint, uint, byte*, uint, str, str, str, str, int, int, bool, uint*, str*)}(subjectDer.0.Arr(), subjectDer.0.Len(), issuerHandle, issuerDer.0.Arr(), issuerDer.0.Len(), t.commonName, t.organization, X509::lines(t.dnsNames), t.ocspURL, t.notBefore.Unix(), t.notAfter.Unix(), t.isCA, &h, &errStr);
         if(errStr != null) {
@@ -209,8 +209,8 @@ public class X509 {
             der.1 = StrErr::New("a certificate request needs a private key");
             return der;
         }
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_X509_REQUEST){void(byte*, uint, str, str, uint*, uint*, str*)}(der.0.Arr(), der.0.Len(), commonName, X509::lines(dnsNames), &h, &n, &errStr);
         return X509::take(h, n, errStr);
@@ -225,15 +225,15 @@ public class X509 {
             out.1 = StrErr::New(errStr);
             return out;
         }
-        var byte* b = new(byte, n + 1U);
+        var byte* b = new(byte, n + 1);
         native(STD_CODEC_TAKE){void(uint, byte*)}(h, b);
         out.0 = Arr::[byte]New(n, b...);
         return out;
     }
 
     fun (Arr[byte]*, Err*)(bool) encode = (pem) {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_X509_ENCODE){void(uint, bool, uint*, uint*, str*)}(this.handle, pem, &h, &n, &errStr);
         return X509::take(h, n, errStr);
@@ -287,8 +287,8 @@ public class X509 {
     }
 
     public fun (Key*, Err*)() PublicKey = () {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_X509_PUBLIC_KEY){void(uint, uint*, uint*, str*)}(this.handle, &h, &n, &errStr);
         var (Arr[byte]*, Err*) der = X509::take(h, n, errStr);
@@ -303,7 +303,7 @@ public class X509 {
 
     // Fingerprint is the digest of the certificate's DER.
     public fun Arr[byte]*(Digest.Kind) Fingerprint = (kind) {
-        var Digest* d = Digest::New(kind, 0U).0;
+        var Digest* d = Digest::New(kind, 0).0;
         defer d.Delete();
         var Arr[byte]* der = this.DER();
         d.Write(der.Arr(), der.Len());
@@ -328,6 +328,6 @@ public class X509 {
 
     public fun void() Delete = () {
         native(STD_X509_FREE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

@@ -20,7 +20,7 @@ public namespace Messages {
     }
 
     // chunk is how many bytes a Reader asks its stream for at once
-    var uint$ chunk = 4096U;
+    var uint$ chunk = 4096;
 
     // Reader reads messages from a stream
     public class Reader {
@@ -50,8 +50,8 @@ public namespace Messages {
                     break;
                 }
                 var uint colon, bool ok = Strs::Index(header, ":");
-                if(ok && Strs::ToUpper(Strs::TrimSpace(Strs::Slice(header, 0U, colon))) == "CONTENT-LENGTH") {
-                    var str value = Strs::TrimSpace(Strs::Slice(header, colon + 1U, Strs::ByteLen(header)));
+                if(ok && Strs::ToUpper(Strs::TrimSpace(Strs::Slice(header, 0, colon))) == "CONTENT-LENGTH") {
+                    var str value = Strs::TrimSpace(Strs::Slice(header, colon + 1, Strs::ByteLen(header)));
                     var int parsed;
                     parsed, err = Strs::ParseInt(value);
                     if(err != null) {
@@ -69,7 +69,7 @@ public namespace Messages {
                     return ("", err);
                 }
             }
-            var str body = Strs::Slice(this.pending, 0U, length{uint});
+            var str body = Strs::Slice(this.pending, 0, length{uint});
             this.pending = Strs::Slice(this.pending, length{uint}, Strs::ByteLen(this.pending));
             return (body, null);
         }
@@ -88,8 +88,8 @@ public namespace Messages {
             for {
                 var uint newline, bool ok = Strs::Index(this.pending, "\n");
                 if(ok) {
-                    var str line = Strs::Slice(this.pending, 0U, newline + 1U);
-                    this.pending = Strs::Slice(this.pending, newline + 1U, Strs::ByteLen(this.pending));
+                    var str line = Strs::Slice(this.pending, 0, newline + 1);
+                    this.pending = Strs::Slice(this.pending, newline + 1, Strs::ByteLen(this.pending));
                     return (line, null);
                 }
                 var Err* err = this.fill();
@@ -103,7 +103,7 @@ public namespace Messages {
         // fill reads more of the stream into pending
         fun Err*() fill = () {
             var uint n, Err* err = this.in.Read(this.buffer, Messages::chunk);
-            if(n > 0U) {
+            if(n > 0) {
                 this.pending = this.pending + Strs::FromBytes(this.buffer, n);
                 return null;
             } else if(err != null) {

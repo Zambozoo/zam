@@ -13,7 +13,7 @@ import {
 // Walker visits a syntax tree
 public abstract Walker {
     public fun void(File*) VisitFile = (f) {
-        for(var uint i = 0U; i < f.imports.Len(); i++) {
+        for(var uint i = 0; i < f.imports.Len(); i++) {
             this.VisitImport(f.imports.Get(i));
         }
         if(f.decl != null) {
@@ -157,7 +157,7 @@ public abstract Walker {
 
     public fun void(Stmt.Switch*) VisitStmtSwitch = (s) {
         this.expr(s.subject);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             this.VisitCase(s.cases.Get(i));
         }
         this.stmt(s.otherwise);
@@ -173,13 +173,13 @@ public abstract Walker {
     }
 
     public fun void(Stmt.Block*) VisitStmtBlock = (s) {
-        for(var uint i = 0U; i < s.statements.Len(); i++) {
+        for(var uint i = 0; i < s.statements.Len(); i++) {
             this.stmt(s.statements.Get(i));
         }
     }
 
     public fun void(Stmt.Imports*) VisitStmtImports = (s) {
-        for(var uint i = 0U; i < s.imports.Len(); i++) {
+        for(var uint i = 0; i < s.imports.Len(); i++) {
             this.VisitImport(s.imports.Get(i));
         }
     }
@@ -190,7 +190,7 @@ public abstract Walker {
     }
 
     public fun void(Stmt.Unpack*) VisitStmtUnpack = (s) {
-        for(var uint i = 0U; i < s.variables.Len(); i++) {
+        for(var uint i = 0; i < s.variables.Len(); i++) {
             this.VisitStmtVariable(s.variables.Get(i));
         }
         this.expr(s.init);
@@ -378,7 +378,7 @@ public abstract Walker {
 
     // fields visits the fields of d
     fun void(Decl*) fields = (d) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             this.VisitField(d.fields.Get(i));
         }
     }
@@ -388,7 +388,7 @@ public abstract Walker {
         if(gs == null) {
             return;
         }
-        for(var uint i = 0U; i < gs.Len(); i++) {
+        for(var uint i = 0; i < gs.Len(); i++) {
             this.VisitGeneric(gs.Get(i));
         }
     }
@@ -405,7 +405,7 @@ public abstract Walker {
         if(ts == null) {
             return;
         }
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             this.typed(ts.Get(i));
         }
     }
@@ -429,7 +429,7 @@ public abstract Walker {
         if(es == null) {
             return;
         }
-        for(var uint i = 0U; i < es.Len(); i++) {
+        for(var uint i = 0; i < es.Len(); i++) {
             this.expr(es.Get(i));
         }
     }

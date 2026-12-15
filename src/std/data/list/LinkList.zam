@@ -25,11 +25,11 @@ public class LinkList[A] {
         this.head = null;
 
         var Node[A]* prev = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             var Node[A]* cur = new(Node[A]);
             cur.val = args[i];
             cur.xor = prev{uint};
-            if(i == 0U) {
+            if(i == 0) {
                 this.head = cur;
             } else {
                 prev.xor = prev.xor ^ cur{uint};
@@ -55,7 +55,7 @@ public class LinkList[A] {
 
         var Node[A]* prev = null;
         var Node[A]* cur = this.head;
-        for(var uint j = 0U; j < i; j++) {
+        for(var uint j = 0; j < i; j++) {
             var Node[A]* next = (prev{uint} ^ cur.xor){void*}{Node[A]*};
             prev = cur;
             cur = next;
@@ -64,14 +64,14 @@ public class LinkList[A] {
     }
 
     public fun A() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         return this.head.val;
     }
 
     public fun A() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         return this.tail.val;
@@ -82,7 +82,7 @@ public class LinkList[A] {
     }
 
     public fun A(A) SetFirst = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         var A old = this.head.val;
@@ -91,7 +91,7 @@ public class LinkList[A] {
     }
 
     public fun A(A) SetLast = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         var A old = this.tail.val;
@@ -109,7 +109,7 @@ public class LinkList[A] {
     public fun void(A) AddFirst = (v) {
         var Node[A]* n = new(Node[A]);
         n.val = v;
-        if(this.len == 0U) {
+        if(this.len == 0) {
             this.head = n;
             this.tail = n;
             this.len++;
@@ -123,7 +123,7 @@ public class LinkList[A] {
     public fun void(A) AddLast = (v) {
         var Node[A]* n = new(Node[A]);
         n.val = v;
-        if(this.len == 0U) {
+        if(this.len == 0) {
             this.head = n;
             this.tail = n;
             this.len++;
@@ -139,13 +139,13 @@ public class LinkList[A] {
             System::Panic("LinkList out of bounds");
         } else if(i == this.len) {
             return this.AddLast(v);
-        } else if(i == 0U) {
+        } else if(i == 0) {
             return this.AddFirst(v);
         }
 
         var Node[A]* prev = null;
         var Node[A]* cur = this.head;
-        for(var uint j = 0U; j < i; j++) {
+        for(var uint j = 0; j < i; j++) {
             var Node[A]* next = (prev{uint} ^ cur.xor){void*}{Node[A]*};
             prev = cur;
             cur = next;
@@ -159,13 +159,13 @@ public class LinkList[A] {
     }
     
     public fun A() RemoveFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         var Node[A]* oldHead = this.head;
         var A old = oldHead.val;
 
-        if(this.len == 1U) {
+        if(this.len == 1) {
             this.head = null;
             this.tail = null;
         } else {
@@ -179,13 +179,13 @@ public class LinkList[A] {
     }
 
     public fun A() RemoveLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("LinkList out of bounds");
         }
         var Node[A]* oldTail = this.tail;
         var A old = oldTail.val;
 
-        if(this.len == 1U) {
+        if(this.len == 1) {
             this.head = null;
             this.tail = null;
         } else {
@@ -201,15 +201,15 @@ public class LinkList[A] {
     public fun A(uint) Remove = (i) {
         if(i >= this.len) {
             System::Panic("LinkList out of bounds");
-        } else if(i == 0U) {
+        } else if(i == 0) {
             return this.RemoveFirst();
-        } else if(i == this.len - 1U) {
+        } else if(i == this.len - 1) {
             return this.RemoveLast();
         }
 
         var Node[A]* prev = null;
         var Node[A]* cur = this.head;
-        for(var uint j = 0U; j < i; j++) {
+        for(var uint j = 0; j < i; j++) {
             var Node[A]* nx = (prev{uint} ^ cur.xor){void*}{Node[A]*};
             prev = cur;
             cur = nx;
@@ -226,8 +226,8 @@ public class LinkList[A] {
 
     public fun Arr[A]*() Arr = () {
         var A* arr = new(A, this.len);
-        var uint prev = 0U;
-        var uint i = 0U;
+        var uint prev = 0;
+        var uint i = 0;
         for(var Node[A]* n = this.head; n != null;) {
             var Node[A]* next = (prev ^ n.xor){void*}{Node[A]*};
             prev = n{uint};
@@ -247,7 +247,7 @@ public class LinkList[A] {
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        var uint prev = 0U;
+        var uint prev = 0;
         for(var Node[A]* n = this.head; n != null;) {
             var Node[A]* next = (prev ^ n.xor){void*}{Node[A]*};
             prev = n{uint};
@@ -262,10 +262,10 @@ public class LinkList[A] {
     // node already freed.
     public fun void() Delete = () {
         var Node[A]* n = this.head;
-        this.len = 0U;
+        this.len = 0;
         this.head = null;
         this.tail = null;
-        var uint prev = 0U;
+        var uint prev = 0;
         for(; n != null;) {
             var Node[A]* next = (prev ^ n.xor){void*}{Node[A]*};
             prev = n{uint};
@@ -278,7 +278,7 @@ public class LinkList[A] {
         if(!System.GC::Markable(@{A})) {
             return;
         }
-        var uint prev = 0U;
+        var uint prev = 0;
         for(var Node[A]* n = this.head; n != null;) {
             var Node[A]* next = (prev ^ n.xor){void*}{Node[A]*};
             prev = n{uint};
@@ -293,7 +293,7 @@ public class LinkList[A] {
         var Node[A]* cur;
 
         public fun void(LinkList[A]*) Init = (l) {
-            this.InitWithIndex(l, 0U);
+            this.InitWithIndex(l, 0);
         }
 
         public fun void(LinkList[A]*, uint) InitWithIndex = (l, i) {
@@ -303,7 +303,7 @@ public class LinkList[A] {
             this.l = l;
             this.prev = null;
             this.cur = l.head;
-            for(var uint j = 0U; j < i; j++) {
+            for(var uint j = 0; j < i; j++) {
                 var Node[A]* next = (this.prev{uint} ^ this.cur.xor){void*}{Node[A]*};
                 this.prev = this.cur;
                 this.cur = next;

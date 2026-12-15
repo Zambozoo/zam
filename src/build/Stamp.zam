@@ -27,7 +27,7 @@ public namespace Stamp {
             if(s.project != main.project || d == null || d.kind != ast.Field.Kind::Namespace || d.name.value{str} != "Pack") {
                 continue;
             }
-            for(var uint i = 0U; i < d.fields.Len(); i++) {
+            for(var uint i = 0; i < d.fields.Len(); i++) {
                 var ast.Field.Member* f = d.fields.Get(i){ast.Field.Member*};
                 if(f != null && f.kind == ast.Field.Kind::Member && f.name.value{str} == "Version" && f.init != null && f.init.kind == ast.Expr.Kind::Symbol && f.init.start.kind == TokenKind::StringLiteral) {
                     f.init.start.value = version;

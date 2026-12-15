@@ -227,11 +227,11 @@ public struct Time {
     // needs: 2006-01-02T15:04:05.5Z.
     public fun str() Str = () {
         var int[3] c = Time::civil(this.days());
-        var str s = Time::pad(c[0], 4U) + "-" + Time::pad(c[1], 2U) + "-" + Time::pad(c[2], 2U) + "T" +
-            Time::pad(this.Hour(), 2U) + ":" + Time::pad(this.Minute(), 2U) + ":" + Time::pad(this.Second(), 2U);
+        var str s = Time::pad(c[0], 4) + "-" + Time::pad(c[1], 2) + "-" + Time::pad(c[2], 2) + "T" +
+            Time::pad(this.Hour(), 2) + ":" + Time::pad(this.Minute(), 2) + ":" + Time::pad(this.Second(), 2);
         var int ns = this.Nanosecond();
         if(ns != 0) {
-            var str frac = Time::pad(ns, 9U);
+            var str frac = Time::pad(ns, 9);
             var (byte*, uint) b = Strs::ToBytes(frac);
             var int n = 9;
             for(; b.0[(n - 1){uint}] == '0'{byte};) {

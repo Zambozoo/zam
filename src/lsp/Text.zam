@@ -13,10 +13,10 @@ public class Text {
     public static fun Text*(str) New = (source) {
         var Text* t = new(Text);
         t.chars = Strs::Chars(source);
-        t.lineStarts = ArrList::[uint]New(1U, 0U);
-        for(var uint i = 0U; i < t.chars.Len(); i++) {
+        t.lineStarts = ArrList::[uint]New(1, 0);
+        for(var uint i = 0; i < t.chars.Len(); i++) {
             if(t.chars.Get(i) == '\n') {
-                t.lineStarts.AddLast(i + 1U);
+                t.lineStarts.AddLast(i + 1);
             }
         }
         return t;
@@ -35,30 +35,30 @@ public class Text {
     // Units answers how many UTF-16 code units the character at offset i takes
     public fun uint(uint) Units = (i) {
         if(this.chars.Get(i){int} >= 65536) {
-            return 2U;
+            return 2;
         }
-        return 1U;
+        return 1;
     }
 
     // Offset answers the character offset of the compiler's line and column, both from 1, clamped to the text
     public fun uint(uint, uint) Offset = (line, column) {
-        if(line < 1U) {
-            line = 1U;
+        if(line < 1) {
+            line = 1;
         } else if(line > this.lineStarts.Len()) {
             line = this.lineStarts.Len();
         }
-        var uint start = this.lineStarts.Get(line - 1U);
+        var uint start = this.lineStarts.Get(line - 1);
         var uint end = this.chars.Len();
         if(line < this.lineStarts.Len()) {
-            end = this.lineStarts.Get(line) - 1U;
+            end = this.lineStarts.Get(line) - 1;
         }
-        if(column < 1U) {
-            column = 1U;
+        if(column < 1) {
+            column = 1;
         }
-        if(start + column - 1U > end) {
+        if(start + column - 1 > end) {
             return end;
         }
-        return start + column - 1U;
+        return start + column - 1;
     }
 
     // Position answers the editor's line and character of a character offset, clamped to the text
@@ -67,7 +67,7 @@ public class Text {
             offset = this.chars.Len();
         }
         var uint line = this.lineOf(offset);
-        var uint character = 0U;
+        var uint character = 0;
         for(var uint i = this.lineStarts.Get(line); i < offset; i++) {
             character = character + this.Units(i);
         }
@@ -77,10 +77,10 @@ public class Text {
     // OffsetAt answers the character offset of the editor's line and character, clamped to the text
     public fun uint(uint, uint) OffsetAt = (line, character) {
         if(line >= this.lineStarts.Len()) {
-            line = this.lineStarts.Len() - 1U;
+            line = this.lineStarts.Len() - 1;
         }
         var uint offset = this.lineStarts.Get(line);
-        for(var uint units = 0U; offset < this.chars.Len() && this.chars.Get(offset) != '\n' && units < character; offset++) {
+        for(var uint units = 0; offset < this.chars.Len() && this.chars.Get(offset) != '\n' && units < character; offset++) {
             units = units + this.Units(offset);
         }
         return offset;
@@ -89,8 +89,8 @@ public class Text {
     // Line answers the text of a line, counted from 0, without its newline
     public fun str(uint) Line = (line) {
         var uint end = this.chars.Len();
-        if(line + 1U < this.lineStarts.Len()) {
-            end = this.lineStarts.Get(line + 1U) - 1U;
+        if(line + 1 < this.lineStarts.Len()) {
+            end = this.lineStarts.Get(line + 1) - 1;
         }
         var uint start = this.lineStarts.Get(line);
         return Strs::ToChars(this.chars.Arr() + start, end - start);
@@ -113,16 +113,16 @@ public class Text {
 
     // lineOf answers the line, counted from 0, a character offset lies on
     fun uint(uint) lineOf = (offset) {
-        var uint low = 0U;
+        var uint low = 0;
         var uint high = this.lineStarts.Len();
         for(; low < high;) {
-            var uint mid = (low + high) / 2U;
+            var uint mid = (low + high) / 2;
             if(this.lineStarts.Get(mid) > offset) {
                 high = mid;
             } else {
-                low = mid + 1U;
+                low = mid + 1;
             }
         }
-        return low - 1U;
+        return low - 1;
     }
 }

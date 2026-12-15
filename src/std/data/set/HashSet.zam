@@ -9,13 +9,13 @@ public class HashSet[A] {
     static var byte$ full = 1{byte};
     static var byte$ removed = 2{byte};
 
-    static var uint$ minCap = 8U;
-    static var uint$ wordBits = 64U;
+    static var uint$ minCap = 8;
+    static var uint$ wordBits = 64;
     // fibonacci is 2^64 divided by the golden ratio, which spreads hashes over the high bits a slot index is taken from.
     static var uint$ fibonacci = 11400714819323198485U;
     // A rehash is due once more than loadNum/loadDen of the slots are used.
-    static var uint$ loadNum = 3U;
-    static var uint$ loadDen = 4U;
+    static var uint$ loadNum = 3;
+    static var uint$ loadDen = 4;
 
     var A* vals;
     var byte* states;
@@ -32,7 +32,7 @@ public class HashSet[A] {
 
     public fun void(uint, A...) Init = (len, args) {
         this.alloc(HashSet::minCap);
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i]);
         }
     }
@@ -42,11 +42,11 @@ public class HashSet[A] {
         this.states = new(byte, cap);
         this.cap = cap;
         this.shift = HashSet::wordBits;
-        for(var uint c = cap; c > 1U; c = c >> 1U) {
+        for(var uint c = cap; c > 1; c = c >> 1) {
             this.shift--;
         }
-        this.len = 0U;
-        this.used = 0U;
+        this.len = 0;
+        this.used = 0;
     }
 
     private fun uint(A) home = (v) {
@@ -54,7 +54,7 @@ public class HashSet[A] {
     }
 
     private fun uint(uint) step = (i) {
-        return (i + 1U) & (this.cap - 1U);
+        return (i + 1) & (this.cap - 1);
     }
 
     // find returns the slot holding v, or cap when v is absent.
@@ -70,20 +70,20 @@ public class HashSet[A] {
     // rehash moves every element into fresh arrays
     private fun void() rehash = () {
         var uint newCap = HashSet::minCap;
-        for(; newCap < (this.len + 1U) * 2U;) {
-            newCap = newCap * 2U;
+        for(; newCap < (this.len + 1) * 2;) {
+            newCap = newCap * 2;
         }
         var uint shift = HashSet::wordBits;
-        for(var uint c = newCap; c > 1U; c = c >> 1U) {
+        for(var uint c = newCap; c > 1; c = c >> 1) {
             shift--;
         }
         var A* vals = new(A, newCap);
         var byte* states = new(byte, newCap);
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashSet::full) {
                 var uint j = ((#this.vals[i]){uint} * HashSet::fibonacci) >> shift;
                 for(; states[j] == HashSet::full;) {
-                    j = (j + 1U) & (newCap - 1U);
+                    j = (j + 1) & (newCap - 1);
                 }
                 vals[j] = this.vals[i];
                 states[j] = HashSet::full;
@@ -121,7 +121,7 @@ public class HashSet[A] {
         if(this.find(v) != this.cap) {
             return false;
         }
-        if((this.used + 1U) * HashSet::loadDen > this.cap * HashSet::loadNum) {
+        if((this.used + 1) * HashSet::loadDen > this.cap * HashSet::loadNum) {
             this.rehash();
         }
         this.place(v);
@@ -145,8 +145,8 @@ public class HashSet[A] {
 
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        var uint n = 0U;
-        for(var uint i = 0U; i < this.cap; i++) {
+        var uint n = 0;
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashSet::full) {
                 a[n] = this.vals[i];
                 n++;
@@ -164,7 +164,7 @@ public class HashSet[A] {
     public fun str() Str = () {
         var str s = "{";
         var str spacer = "";
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashSet::full) {
                 s = s + spacer + this.vals[i]{str};
                 spacer = ", ";
@@ -177,7 +177,7 @@ public class HashSet[A] {
     public fun void() Delete = () {
         var A* vals = this.vals;
         var byte* states = this.states;
-        this.vals, this.states, this.cap, this.len, this.used = null, null, 0U, 0U, 0U;
+        this.vals, this.states, this.cap, this.len, this.used = null, null, 0, 0, 0;
         free(vals);
         free(states);
     }
@@ -186,7 +186,7 @@ public class HashSet[A] {
         if(!System.GC::Markable(@{A})) {
             return;
         }
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashSet::full) {
                 mark(this.vals[i]);
             }
@@ -199,7 +199,7 @@ public class HashSet[A] {
 
         public fun void(HashSet[A]*) Init = (s) {
             this.s = s;
-            this.i = 0U;
+            this.i = 0;
         }
 
         public fun (A, bool)() Next = () {
@@ -218,7 +218,7 @@ public class HashSet[A] {
 
         public fun (A, bool)() Prev = () {
             var (A, bool) p;
-            for(; this.i > 0U;) {
+            for(; this.i > 0;) {
                 this.i--;
                 if(this.s.states[this.i] == HashSet::full) {
                     p.0 = this.s.vals[this.i];

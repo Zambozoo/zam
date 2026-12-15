@@ -15,19 +15,19 @@ public namespace MonomorphizeTest {
     // instances checks that validating the namespace Main holding body reaches exactly the instances want, in any order
     private fun void(str, uint, str...) instances = (body, n, want) {
         var Model* m = MonomorphizeTest::validated(body);
-        var ArrList[str]* got = ArrList::[str]New(0U);
+        var ArrList[str]* got = ArrList::[str]New(0);
         var ArrList[Type*]* all = m.Instances();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             got.AddLast(all.Get(i).Text());
         }
         var ArrList[Model.MethodInstance*]* methods = m.MethodInstances();
-        for(var uint i = 0U; i < methods.Len(); i++) {
+        for(var uint i = 0; i < methods.Len(); i++) {
             got.AddLast(methods.Get(i).method.name.value{str} + "[" + Type::texts(methods.Get(i).arguments) + "]");
         }
         Assert::[uint]Equal(n, got.Len());
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             var bool found = false;
-            for(var uint j = 0U; j < got.Len(); j++) {
+            for(var uint j = 0; j < got.Len(); j++) {
                 found = found || got.Get(j) == want[i];
             }
             Assert::True(found, want[i] + " is not reached");
@@ -35,12 +35,12 @@ public namespace MonomorphizeTest {
     }
 
     private fun Model*(str) validated = (body) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
         return validated.0;
@@ -50,7 +50,7 @@ public namespace MonomorphizeTest {
         MonomorphizeTest::instances(
             "    abstract A1[T] {}\n" +
             "    class C1[T] { fun void() F = () { var A1[T]* a; } }\n" +
-            "    class C2 { fun void() F = () { var C1[int] c; } }\n", 2U,
+            "    class C2 { fun void() F = () { var C1[int] c; } }\n", 2,
             "C1[int]", "A1[int]");
     }
 
@@ -58,7 +58,7 @@ public namespace MonomorphizeTest {
         MonomorphizeTest::instances(
             "    abstract Base[T] {}\n" +
             "    class Derived[T] <: Base[T]* {}\n" +
-            "    static var Derived[str]* d;\n", 2U,
+            "    static var Derived[str]* d;\n", 2,
             "Derived[str]", "Base[str]");
     }
 
@@ -69,21 +69,21 @@ public namespace MonomorphizeTest {
             "        var T held;\n" +
             "        fun T() Get = () { return Main::[T]Id(held); }\n" +
             "    }\n" +
-            "    static var Box[int]* box;\n", 2U,
+            "    static var Box[int]* box;\n", 2,
             "Box[int]", "Id[int]");
     }
 
     public fun void(uint, str...) Aliases = (argC, argV) {
         MonomorphizeTest::instances(
             "    class Box[T] {}\n" +
-            "    alias Boxed = Box[flt];\n", 1U,
+            "    alias Boxed = Box[flt];\n", 1,
             "Box[flt]");
     }
 
     public fun void(uint, str...) Recursive = (argC, argV) {
         MonomorphizeTest::instances(
             "    class Node[T] { var Node[T]* next; var T value; }\n" +
-            "    static var Node[int]* head;\n", 1U,
+            "    static var Node[int]* head;\n", 1,
             "Node[int]");
     }
 
@@ -92,9 +92,9 @@ public namespace MonomorphizeTest {
         if(!Assert::True(set != null, name + " is not recorded")) {
             return;
         }
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             var bool found = false;
-            for(var uint j = 0U; j < set.Len(); j++) {
+            for(var uint j = 0; j < set.Len(); j++) {
                 found = found || set.Get(j).Text() == want[i];
             }
             Assert::True(found, name + " does not hold " + want[i]);
@@ -110,7 +110,7 @@ public namespace MonomorphizeTest {
             "    }\n");
         var ast.Decl* box = m.Nested(m.Program().main, "Box");
         var TypeSet* open, bool _ = m.OpenTypes().Get(box);
-        MonomorphizeTest::holds(open, "Box", 7U, "Box[T]", "Box[T]*", "T", "T*", "T...", "Box[T]*(T...)", "Base[T]*");
+        MonomorphizeTest::holds(open, "Box", 7, "Box[T]", "Box[T]*", "T", "T*", "T...", "Box[T]*(T...)", "Base[T]*");
     }
 
     public fun void(uint, str...) Ground = (argC, argV) {
@@ -122,9 +122,9 @@ public namespace MonomorphizeTest {
             "        var thread[int] t = async(Main::F(\"s\"));\n" +
             "        var Box[flt]* box = new(Box[flt]);\n" +
             "    }\n");
-        MonomorphizeTest::holds(m.FunctionTypes(), "functions", 2U, "int(str)", "void(int...)");
-        MonomorphizeTest::holds(m.TupleTypes(), "tuples", 1U, "(int, str)");
-        MonomorphizeTest::holds(m.ThreadTypes(), "threads", 1U, "thread[int]");
-        MonomorphizeTest::holds(m.PointerTypes(), "pointers", 3U, "int*", "flt*", "Box[flt]*");
+        MonomorphizeTest::holds(m.FunctionTypes(), "functions", 2, "int(str)", "void(int...)");
+        MonomorphizeTest::holds(m.TupleTypes(), "tuples", 1, "(int, str)");
+        MonomorphizeTest::holds(m.ThreadTypes(), "threads", 1, "thread[int]");
+        MonomorphizeTest::holds(m.PointerTypes(), "pointers", 3, "int*", "flt*", "Box[flt]*");
     }
 }

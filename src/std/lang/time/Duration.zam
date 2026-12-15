@@ -91,21 +91,21 @@ public struct Duration {
     // fraction writes v, a count of 10^-digits units, as a decimal with its
     // trailing zeros dropped.
     static fun str(uint, uint) fraction = (v, digits) {
-        var uint scale = 1U;
-        for(var uint i = 0U; i < digits; i++) {
-            scale = scale * 10U;
+        var uint scale = 1;
+        for(var uint i = 0; i < digits; i++) {
+            scale = scale * 10;
         }
         var str s = (v / scale){str};
         var uint frac = v % scale;
-        if(frac == 0U) {
+        if(frac == 0) {
             return s;
         }
         var str tail = "";
         var bool significant = false;
-        for(var uint i = 0U; i < digits; i++) {
-            var uint digit = frac % 10U;
-            frac = frac / 10U;
-            if(digit != 0U) {
+        for(var uint i = 0; i < digits; i++) {
+            var uint digit = frac % 10;
+            frac = frac / 10;
+            if(digit != 0) {
                 significant = true;
             }
             if(significant) {
@@ -125,26 +125,26 @@ public struct Duration {
         var uint u = this.ns{uint};
         if(this.ns < 0) {
             sign = "-";
-            u = (0U - u);
+            u = (0 - u);
         }
-        if(u < 1000U) {
+        if(u < 1000) {
             return sign + u{str} + "ns";
         }
-        if(u < 1000000U) {
-            return sign + Duration::fraction(u, 3U) + "µs";
+        if(u < 1000000) {
+            return sign + Duration::fraction(u, 3) + "µs";
         }
-        if(u < 1000000000U) {
-            return sign + Duration::fraction(u, 6U) + "ms";
+        if(u < 1000000000) {
+            return sign + Duration::fraction(u, 6) + "ms";
         }
-        var uint hours = u / 3600000000000U;
-        u = u % 3600000000000U;
-        var uint minutes = u / 60000000000U;
-        u = u % 60000000000U;
-        var str s = Duration::fraction(u, 9U) + "s";
-        if(hours > 0U) {
+        var uint hours = u / 3600000000000;
+        u = u % 3600000000000;
+        var uint minutes = u / 60000000000;
+        u = u % 60000000000;
+        var str s = Duration::fraction(u, 9) + "s";
+        if(hours > 0) {
             return sign + hours{str} + "h" + minutes{str} + "m" + s;
         }
-        if(minutes > 0U) {
+        if(minutes > 0) {
             return sign + minutes{str} + "m" + s;
         }
         return sign + s;

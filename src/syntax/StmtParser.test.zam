@@ -19,7 +19,7 @@ public namespace StmtParserTest {
         }
         Assert::[str]Equal(want, s.Str());
         Assert::True(p.Peek().0.kind == TokenKind::EOF, source + " is not read whole");
-        Assert::[uint]Equal(0U, p.diagnostics.Len());
+        Assert::[uint]Equal(0, p.diagnostics.Len());
     }
 
     // fails checks that source fails to read as a statement with an error
@@ -109,7 +109,7 @@ public namespace StmtParserTest {
         }
         Assert::[str]Equal("{ a (var int x) d }", s.Str());
         Assert::True(s{Stmt.Block*}.broken, "the block is not broken");
-        Assert::[uint]Equal(2U, p.diagnostics.Len());
+        Assert::[uint]Equal(2, p.diagnostics.Len());
     }
 
     public fun void(uint, str...) ImportRecovery = (argC, argV) {
@@ -119,7 +119,7 @@ public namespace StmtParserTest {
             Assert::Fatal(err.Err());
         }
         Assert::[str]Equal("{ (import \"c\") }", s.Str());
-        Assert::[uint]Equal(2U, p.diagnostics.Len());
-        Assert::[str]Equal("\"std\" is a reserved alias", p.diagnostics.Get(0U).err.Err());
+        Assert::[uint]Equal(2, p.diagnostics.Len());
+        Assert::[str]Equal("\"std\" is a reserved alias", p.diagnostics.Get(0).err.Err());
     }
 }

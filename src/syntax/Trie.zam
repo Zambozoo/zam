@@ -36,19 +36,19 @@ public class Trie {
     // Match advances and answers the kind of the key they are, or null for none
     public fun (TokenKind$*, str, Err*)(RuneReader*) Match = (rr) {
         var char* path = new(char, this.longest);
-        var uint n = 0U;
+        var uint n = 0;
         for(; n < this.longest;) {
-            var char c, Err* err = rr.Peek(0U);
+            var char c, Err* err = rr.Peek(0);
             if(err == RuneReader.Errs::EOF) {
                 break;
             } else if(err != null) {
                 return (null, null, err);
             }
             path[n] = c;
-            if(!this.kinds.HasPrefix(n + 1U, path)) {
+            if(!this.kinds.HasPrefix(n + 1, path)) {
                 break;
             }
-            rr.Advance(1U);
+            rr.Advance(1);
             n++;
         }
         return (this.kinds.Get(n, path).0, Strs::ToChars(path, n), null);
@@ -59,7 +59,7 @@ public class Trie {
         var Trie* t = new(Trie);
         t.kinds = HashTrieMap::[char, TokenKind$*]New();
         var Arr[TokenKind]* all = Enums::[TokenKind]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             var TokenKind kind = all.Get(i);
             if(kind.group != group) {
                 continue;
@@ -68,7 +68,7 @@ public class Trie {
         }
         if(group == TokenKind.Group::Keyword) {
             var Arr[(str, TokenKind)]* aliases = Trie::aliases();
-            for(var uint i = 0U; i < aliases.Len(); i++) {
+            for(var uint i = 0; i < aliases.Len(); i++) {
                 t.add(aliases.Get(i).0, aliases.Get(i).1);
             }
         }
@@ -86,6 +86,6 @@ public class Trie {
 
     // aliases answers the keywords that name the type another keyword does, each with that keyword's kind
     private static fun Arr[(str, TokenKind)]*() aliases = () {
-        return Arr::[(str, TokenKind)]New(5U, ("int64", TokenKind::Int), ("uint64", TokenKind::Uint), ("uint8", TokenKind::Byte), ("flt64", TokenKind::Float), ("pst64", TokenKind::Posit));
+        return Arr::[(str, TokenKind)]New(5, ("int64", TokenKind::Int), ("uint64", TokenKind::Uint), ("uint8", TokenKind::Byte), ("flt64", TokenKind::Float), ("pst64", TokenKind::Posit));
     }
 }

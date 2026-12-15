@@ -76,11 +76,11 @@ public class Builder {
 
     // ICmp appends an integer or pointer comparison under predicate
     public fun Value*(str, Value*, Value*) ICmp = (predicate, a, b) {
-        return this.value(IrType::Int(1U), "icmp " + predicate + " " + a.Typed() + ", " + b.ref);
+        return this.value(IrType::Int(1), "icmp " + predicate + " " + a.Typed() + ", " + b.ref);
     }
 
     public fun Value*(str, Value*, Value*) FCmp = (predicate, a, b) {
-        return this.value(IrType::Int(1U), "fcmp " + predicate + " " + a.Typed() + ", " + b.ref);
+        return this.value(IrType::Int(1), "fcmp " + predicate + " " + a.Typed() + ", " + b.ref);
     }
 
     // Cast appends the conversion op of v to t
@@ -94,7 +94,7 @@ public class Builder {
         if(count != null) {
             rhs = rhs + ", " + count.Typed();
         }
-        if(align != 0U) {
+        if(align != 0) {
             rhs = rhs + ", align " + align{str};
         }
         return this.value(IrType::Ptr(), rhs);
@@ -106,7 +106,7 @@ public class Builder {
             rhs = rhs + "volatile ";
         }
         rhs = rhs + t.Text() + ", " + address.Typed();
-        if(align != 0U) {
+        if(align != 0) {
             rhs = rhs + ", align " + align{str};
         }
         return this.value(t, rhs);
@@ -118,7 +118,7 @@ public class Builder {
             text = text + "volatile ";
         }
         text = text + v.Typed() + ", " + address.Typed();
-        if(align != 0U) {
+        if(align != 0) {
             text = text + ", align " + align{str};
         }
         this.emit(text);
@@ -131,7 +131,7 @@ public class Builder {
             rhs = rhs + "inbounds ";
         }
         rhs = rhs + t.Text() + ", " + base.Typed();
-        for(var uint i = 0U; i < indices.Len(); i++) {
+        for(var uint i = 0; i < indices.Len(); i++) {
             rhs = rhs + ", " + indices.Get(i).Typed();
         }
         return this.value(IrType::Ptr(), rhs);
@@ -147,8 +147,8 @@ public class Builder {
         i.phi = true;
         i.result = this.function.Fresh();
         i.ty = t;
-        i.values = ArrList::[Value*]New(0U);
-        i.blocks = ArrList::[Module.Block*]New(0U);
+        i.values = ArrList::[Value*]New(0);
+        i.blocks = ArrList::[Module.Block*]New(0);
         i.dbg = this.Location;
         this.block.instrs.AddLast(i);
         return i;
@@ -168,8 +168,8 @@ public class Builder {
     // Call appends a call through callee, of the function type t, answering its result, or null for void
     public fun Value*(IrType*, Value*, ArrList[Value*]*) Call = (t, callee, args) {
         var str rhs = "call " + t.Text() + " " + callee.ref + "(";
-        for(var uint i = 0U; i < args.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < args.Len(); i++) {
+            if(i > 0) {
                 rhs = rhs + ", ";
             }
             rhs = rhs + args.Get(i).Typed();
@@ -193,7 +193,7 @@ public class Builder {
     // Switch appends a switch on v to the block at the same index as each of values, otherwise to fallback
     public fun void(Value*, Module.Block*, ArrList[Value*]*, ArrList[Module.Block*]*) Switch = (v, fallback, values, targets) {
         var str text = "switch " + v.Typed() + ", label %" + fallback.name + " [";
-        for(var uint i = 0U; i < values.Len(); i++) {
+        for(var uint i = 0; i < values.Len(); i++) {
             text = text + " " + values.Get(i).Typed() + ", label %" + targets.Get(i).name;
         }
         this.terminate(text + " ]");

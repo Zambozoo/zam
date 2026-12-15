@@ -51,8 +51,8 @@ public namespace Canonical {
 
     public fun str(Model*, ArrList[Type*]*) Texts = (m, ts) {
         var str out = "";
-        for(var uint i = 0U; i < ts.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < ts.Len(); i++) {
+            if(i > 0) {
                 out = out + ", ";
             }
             out = out + Canonical::Text(m, ts.Get(i));

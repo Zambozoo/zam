@@ -47,8 +47,8 @@ public class LocalSources {
         if(err != null) {
             return (null, Errs::Unlistable(dir, err));
         }
-        var ArrList[str]* children = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < names.Len(); i++) {
+        var ArrList[str]* children = ArrList::[str]New(0);
+        for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
             if(Strs::HasSuffix(name, Path::Extension) && !FS::IsDir(Paths::Join(local, name))) {
                 children.AddLast(Path::Child(dir, name));
@@ -63,11 +63,11 @@ public class LocalSources {
 
     public fun (str, Err*)(str) ProjectFile = (path) {
         if(Path::IsStd(path)) {
-            return (Path::Std + Project::FileNames.Get(0U), null);
+            return (Path::Std + Project::FileNames.Get(0), null);
         }
         var str dir = Paths::Dir(path);
         for {
-            for(var uint i = 0U; i < Project::FileNames.Len(); i++) {
+            for(var uint i = 0; i < Project::FileNames.Len(); i++) {
                 var str candidate = Paths::Join(dir, Project::FileNames.Get(i));
                 if(FS::Exists(candidate) && !FS::IsDir(candidate)) {
                     return (candidate, null);

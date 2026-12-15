@@ -17,7 +17,7 @@ public namespace ImportParser {
 
     // Parse reads what follows the import keyword start
     public fun (ArrList[Import*]*, bool, Err*)(Parser*, Token*) Parse = (p, start) {
-        var ArrList[Import*]* imports = ArrList::[Import*]New(0U);
+        var ArrList[Import*]* imports = ArrList::[Import*]New(0);
         var Token* brace, Err* err = p.Match(TokenKind::LeftBrace);
         if(err != null) {
             return (null, false, err);

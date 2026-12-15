@@ -6,10 +6,10 @@ import {
 public namespace MergeSort {
     // Merges the two sorted halves arr[l..m] and arr[m+1..r] through buf
     fun[A] void(A*, A*, uint, uint, uint) merge = (arr, buf, l, m, r) {
-        Arrs::[A]Copy(r - l + 1U, arr + l, buf + l);
+        Arrs::[A]Copy(r - l + 1, arr + l, buf + l);
 
         var uint i = l;
-        var uint j = m + 1U;
+        var uint j = m + 1;
         var uint k = l;
         for (;i <= m && j <= r;) {
             if (buf[i] <= buf[j]) {
@@ -22,7 +22,7 @@ public namespace MergeSort {
             k++;
         }
         if (i <= m) {
-            Arrs::[A]Copy(m - i + 1U, buf + i, arr + k);
+            Arrs::[A]Copy(m - i + 1, buf + i, arr + k);
         }
     }
 
@@ -30,20 +30,20 @@ public namespace MergeSort {
     // sub-array of arr to be sorted
     fun[A] void(A*, A*, uint, uint) mergeSort = (arr, buf, l, r) {
         if (l < r) {
-            var uint m = l + (r - l) / 2U;
+            var uint m = l + (r - l) / 2;
 
             // Sort first and second halves
             MergeSort::[A]mergeSort(arr, buf, l, m);
-            MergeSort::[A]mergeSort(arr, buf, m + 1U, r);
+            MergeSort::[A]mergeSort(arr, buf, m + 1, r);
 
             MergeSort::[A]merge(arr, buf, l, m, r);
         }
     }
 
     public fun[A] void(uint, A...) Sort = (len, arr) {
-        if (len > 0U) {
+        if (len > 0) {
             var A* buf = new(A, len);
-            MergeSort::[A]mergeSort(arr, buf, 0U, len - 1U);
+            MergeSort::[A]mergeSort(arr, buf, 0, len - 1);
             free(buf);
         }
     }

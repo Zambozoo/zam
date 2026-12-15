@@ -43,7 +43,7 @@ public class Module {
             if(this.init != null) {
                 out = out + " " + this.init.ref;
             }
-            if(this.align != 0U) {
+            if(this.align != 0) {
                 out = out + ", align " + this.align{str};
             }
             return out;
@@ -73,8 +73,8 @@ public class Module {
                 return this.text;
             }
             var str out = this.result + " = phi " + this.ty.Text() + " ";
-            for(var uint i = 0U; i < this.values.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.values.Len(); i++) {
+                if(i > 0) {
                     out = out + ", ";
                 }
                 out = out + "[ " + this.values.Get(i).ref + ", %" + this.blocks.Get(i).name + " ]";
@@ -113,7 +113,7 @@ public class Module {
             var Block* b = new(Block);
             b.name = "b" + this.next{str};
             this.next++;
-            b.instrs = ArrList::[Instr*]New(0U);
+            b.instrs = ArrList::[Instr*]New(0);
             this.blocks.AddLast(b);
             return b;
         }
@@ -127,7 +127,7 @@ public class Module {
 
         public fun str() Text = () {
             var str head = "";
-            if(this.blocks.Len() == 0U) {
+            if(this.blocks.Len() == 0) {
                 head = "declare ";
             } else {
                 head = "define ";
@@ -136,36 +136,36 @@ public class Module {
                 }
             }
             head = head + this.ty.returns.Text() + " @" + Quote::Name(this.name) + "(";
-            for(var uint i = 0U; i < this.ty.fields.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.ty.fields.Len(); i++) {
+                if(i > 0) {
                     head = head + ", ";
                 }
                 head = head + this.ty.fields.Get(i).Text();
-                if(this.blocks.Len() > 0U) {
+                if(this.blocks.Len() > 0) {
                     head = head + " " + this.params.Get(i).ref;
                 }
             }
             if(this.ty.variadic) {
-                if(this.ty.fields.Len() > 0U) {
+                if(this.ty.fields.Len() > 0) {
                     head = head + ", ";
                 }
                 head = head + "...";
             }
             head = head + ")";
-            for(var uint i = 0U; i < this.attributes.Len(); i++) {
+            for(var uint i = 0; i < this.attributes.Len(); i++) {
                 head = head + " " + this.attributes.Get(i);
             }
-            if(this.blocks.Len() > 0U && this.dbg != "") {
+            if(this.blocks.Len() > 0 && this.dbg != "") {
                 head = head + " !dbg " + this.dbg;
             }
-            if(this.blocks.Len() == 0U) {
+            if(this.blocks.Len() == 0) {
                 return head + "\n";
             }
-            var ArrList[str]* parts = ArrList::[str]New(1U, head + " {\n");
-            for(var uint i = 0U; i < this.blocks.Len(); i++) {
+            var ArrList[str]* parts = ArrList::[str]New(1, head + " {\n");
+            for(var uint i = 0; i < this.blocks.Len(); i++) {
                 var Block* b = this.blocks.Get(i);
                 parts.AddLast(b.name + ":\n");
-                for(var uint j = 0U; j < b.instrs.Len(); j++) {
+                for(var uint j = 0; j < b.instrs.Len(); j++) {
                     parts.AddLast("  " + b.instrs.Get(j).Text() + "\n");
                 }
             }
@@ -191,13 +191,13 @@ public class Module {
         var Module* m = new(Module);
         m.triple = "";
         m.dataLayout = "";
-        m.structs = ArrList::[IrType*]New(0U);
-        m.globals = ArrList::[Global*]New(0U);
-        m.functions = ArrList::[Function*]New(0U);
-        m.flags = ArrList::[uint]New(0U);
-        m.nodes = ArrList::[str]New(0U);
-        m.named = ArrList::[str]New(0U);
-        m.names = HashMap::[str, uint]New(0U);
+        m.structs = ArrList::[IrType*]New(0);
+        m.globals = ArrList::[Global*]New(0);
+        m.functions = ArrList::[Function*]New(0);
+        m.flags = ArrList::[uint]New(0);
+        m.nodes = ArrList::[str]New(0);
+        m.named = ArrList::[str]New(0);
+        m.names = HashMap::[str, uint]New(0);
         return m;
     }
 
@@ -226,11 +226,11 @@ public class Module {
         f.name = this.unique(name);
         f.ty = t;
         f.linkage = "";
-        f.attributes = ArrList::[str]New(0U);
+        f.attributes = ArrList::[str]New(0);
         f.dbg = "";
-        f.params = ArrList::[Value*]New(0U);
-        f.blocks = ArrList::[Block*]New(0U);
-        for(var uint i = 0U; i < t.fields.Len(); i++) {
+        f.params = ArrList::[Value*]New(0);
+        f.blocks = ArrList::[Block*]New(0);
+        for(var uint i = 0; i < t.fields.Len(); i++) {
             f.params.AddLast(Value::New(t.fields.Get(i), "%p" + i{str}));
         }
         this.functions.AddLast(f);
@@ -245,7 +245,7 @@ public class Module {
     // Node adds the metadata node spelled text, answering its number
     public fun uint(str) Node = (text) {
         this.nodes.AddLast(text);
-        return this.nodes.Len() - 1U;
+        return this.nodes.Len() - 1;
     }
 
     // Reserve numbers a metadata node spelled later, through Fill, so that nodes may name it before it is spelled
@@ -261,8 +261,8 @@ public class Module {
     // AddNamed adds the named metadata name, listing the nodes numbered nodes
     public fun void(str, ArrList[uint]*) AddNamed = (name, nodes) {
         var str list = "";
-        for(var uint i = 0U; i < nodes.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < nodes.Len(); i++) {
+            if(i > 0) {
                 list = list + ", ";
             }
             list = list + "!" + nodes.Get(i){str};
@@ -272,9 +272,9 @@ public class Module {
 
     // OptSize marks every function the module defines as one to optimize for size
     public fun void() OptSize = () {
-        for(var uint i = 0U; i < this.functions.Len(); i++) {
+        for(var uint i = 0; i < this.functions.Len(); i++) {
             var Function* f = this.functions.Get(i);
-            if(f.blocks.Len() > 0U) {
+            if(f.blocks.Len() > 0) {
                 f.attributes.AddLast("optsize");
             }
         }
@@ -284,7 +284,7 @@ public class Module {
     fun str(str) unique = (name) {
         var uint taken, bool ok = this.names.Get(name);
         if(!ok) {
-            this.names.Put(name, 0U);
+            this.names.Put(name, 0);
             return name;
         }
         var uint n = taken;
@@ -297,47 +297,47 @@ public class Module {
             }
         }
         this.names.Put(name, n);
-        this.names.Put(candidate, 0U);
+        this.names.Put(candidate, 0);
         return candidate;
     }
 
     // Text spells the whole module
     public fun str() Text = () {
-        var ArrList[str]* parts = ArrList::[str]New(0U);
+        var ArrList[str]* parts = ArrList::[str]New(0);
         if(this.dataLayout != "") {
             parts.AddLast("target datalayout = \"" + this.dataLayout + "\"\n");
         }
         if(this.triple != "") {
             parts.AddLast("target triple = \"" + this.triple + "\"\n");
         }
-        for(var uint i = 0U; i < this.structs.Len(); i++) {
+        for(var uint i = 0; i < this.structs.Len(); i++) {
             var IrType* t = this.structs.Get(i);
             parts.AddLast("%" + Quote::Name(t.name) + " = type " + t.Body() + "\n");
         }
-        for(var uint i = 0U; i < this.globals.Len(); i++) {
+        for(var uint i = 0; i < this.globals.Len(); i++) {
             parts.AddLast(this.globals.Get(i).Text() + "\n");
         }
-        for(var uint i = 0U; i < this.functions.Len(); i++) {
+        for(var uint i = 0; i < this.functions.Len(); i++) {
             parts.AddLast("\n");
             parts.AddLast(this.functions.Get(i).Text());
         }
-        if(this.flags.Len() > 0U || this.named.Len() > 0U) {
+        if(this.flags.Len() > 0 || this.named.Len() > 0) {
             parts.AddLast("\n");
         }
-        for(var uint i = 0U; i < this.named.Len(); i++) {
+        for(var uint i = 0; i < this.named.Len(); i++) {
             parts.AddLast(this.named.Get(i) + "\n");
         }
-        if(this.flags.Len() > 0U) {
+        if(this.flags.Len() > 0) {
             parts.AddLast("!llvm.module.flags = !{");
-            for(var uint i = 0U; i < this.flags.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.flags.Len(); i++) {
+                if(i > 0) {
                     parts.AddLast(", ");
                 }
                 parts.AddLast("!" + this.flags.Get(i){str});
             }
             parts.AddLast("}\n");
         }
-        for(var uint i = 0U; i < this.nodes.Len(); i++) {
+        for(var uint i = 0; i < this.nodes.Len(); i++) {
             parts.AddLast("!" + i{str} + " = " + this.nodes.Get(i) + "\n");
         }
         return Quote::Join(parts);

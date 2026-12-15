@@ -85,10 +85,10 @@ public class AEAD {
         r.1 = null;
         var bool ok = false;
         var byte* out = null;
-        var uint length = 0U;
+        var uint length = 0;
         if(n >= this.overhead) {
             length = n - this.overhead;
-            out = new(byte, length + 1U);
+            out = new(byte, length + 1);
             native(STD_AEAD){void(byte, bool, byte*, uint, byte*, uint, byte*, uint, byte*, uint, byte*, bool*)}(this.kind{byte}, false, this.key, this.keyLen, nonce, this.nonceSize, b, n, aad, aadLen, out, &ok);
         }
         if(!ok) {
@@ -101,11 +101,11 @@ public class AEAD {
     }
 
     public fun void() Delete = () {
-        for(var uint i = 0U; i < this.keyLen; i++) {
+        for(var uint i = 0; i < this.keyLen; i++) {
             this.key[i] = 0{byte};
         }
         free(this.key);
         this.key = null;
-        this.keyLen = 0U;
+        this.keyLen = 0;
     }
 }

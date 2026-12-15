@@ -15,9 +15,9 @@ public namespace Uints {
 
     // PowUint returns x to the n, wrapping on overflow.
     public static fun uint(uint, uint) Pow = (x, n) {
-        var uint r = 1U;
-        for(; n > 0U; n = n >> 1U) {
-            if((n & 1U) == 1U) {
+        var uint r = 1;
+        for(; n > 0; n = n >> 1) {
+            if((n & 1) == 1) {
                 r = r * x;
             }
             x = x * x;
@@ -27,7 +27,7 @@ public namespace Uints {
 
     // Gcd returns the greatest common divisor of a and b, 0 when both are.
     public static fun uint(uint, uint) Gcd = (a, b) {
-        for(; b != 0U;) {
+        for(; b != 0;) {
             var uint t = a % b;
             a = b;
             b = t;
@@ -38,8 +38,8 @@ public namespace Uints {
     // Lcm returns the least common multiple of a and b, 0 when either is,
     // wrapping on overflow.
     public static fun uint(uint, uint) Lcm = (a, b) {
-        if(a == 0U || b == 0U) {
-            return 0U;
+        if(a == 0 || b == 0) {
+            return 0;
         }
         return a / Uints::Gcd(a, b) * b;
     }

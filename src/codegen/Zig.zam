@@ -18,7 +18,7 @@ import {
 public namespace Zig {
     // Host answers the target of the machine zam runs on, as zig reports it
     public fun (Target, Err*)(str) Host = (cache) {
-        var Process.Result run, Err* err = Process::Run("", Arr::[str]New(2U, "zig", "env"), Zig::Env(cache));
+        var Process.Result run, Err* err = Process::Run("", Arr::[str]New(2, "zig", "env"), Zig::Env(cache));
         if(err != null) {
             return (Target::AArch64LinuxMusl, err);
         } else if(run.code != 0) {
@@ -30,13 +30,13 @@ public namespace Zig {
         }
         var str rest = Strs::Slice(run.output, at + Strs::ByteLen(".target = \""), Strs::ByteLen(run.output));
         var Arr[str]* parts = Strs::Split(rest, '-'{byte});
-        var str arch = parts.Get(0U);
+        var str arch = parts.Get(0);
         var str os = "";
-        if(parts.Len() > 1U) {
-            os = Strs::Split(parts.Get(1U), '.'{byte}).Get(0U);
+        if(parts.Len() > 1) {
+            os = Strs::Split(parts.Get(1), '.'{byte}).Get(0);
         }
         var Arr[Target]* all = Enums::[Target]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(all.Get(i).arch == arch && all.Get(i).os == os) {
                 return (all.Get(i), null);
             }
@@ -69,11 +69,11 @@ public namespace Zig {
                 return (null, dumped);
             }
         }
-        var ArrList[str]* argv = ArrList::[str]New(10U, "zig", "cc", "-c", "-target", target.zig, "-fPIC", Zig::level(optimization), "-Wno-override-module", source, "-o" + object);
+        var ArrList[str]* argv = ArrList::[str]New(10, "zig", "cc", "-c", "-target", target.zig, "-fPIC", Zig::level(optimization), "-Wno-override-module", source, "-o" + object);
         if(runtime != null) {
             argv.AddLast("-ffunction-sections");
             argv.AddLast("-fdata-sections");
-            for(var uint i = 0U; i < runtime.Len(); i++) {
+            for(var uint i = 0; i < runtime.Len(); i++) {
                 argv.AddLast("-Xclang");
                 argv.AddLast("-mlink-bitcode-file");
                 argv.AddLast("-Xclang");
@@ -96,8 +96,8 @@ public namespace Zig {
             return (null, err);
         }
         var (byte*, uint) bytes = Strs::ToBytes(read);
-        var ArrList[byte]* out = ArrList::[byte]New(0U);
-        for(var uint i = 0U; i < bytes.1; i++) {
+        var ArrList[byte]* out = ArrList::[byte]New(0);
+        for(var uint i = 0; i < bytes.1; i++) {
             out.AddLast(bytes.0[i]);
         }
         return (out, null);
@@ -118,7 +118,7 @@ public namespace Zig {
 
     // Env answers zig's cache settings: as inherited, or else beneath cache
     public fun Arr[str]*(str) Env = (cache) {
-        return Arr::[str]New(2U, Zig::setting("ZIG_GLOBAL_CACHE_DIR", cache), Zig::setting("ZIG_LOCAL_CACHE_DIR", cache));
+        return Arr::[str]New(2, Zig::setting("ZIG_GLOBAL_CACHE_DIR", cache), Zig::setting("ZIG_LOCAL_CACHE_DIR", cache));
     }
 
     fun str(str, str) setting = (name, cache) {

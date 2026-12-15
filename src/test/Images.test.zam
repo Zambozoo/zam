@@ -25,77 +25,76 @@ public namespace ImagesTest {
 
     // header answers a 128-byte ICC header of device class and color space, version 4.3
     private fun Arr[byte]*(str, str) header = (device, space) {
-        var byte* b = new(byte, 128U);
-        b[3U] = 128{byte};
-        b[8U] = 4{byte};
-        b[9U] = 48{byte};
-        ImagesTest::tag(b, 12U, device);
-        ImagesTest::tag(b, 16U, space);
-        ImagesTest::tag(b, 20U, "XYZ ");
-        ImagesTest::tag(b, 36U, "acsp");
-        return Arr::[byte]New(128U, b...);
+        var byte* b = new(byte, 128);
+        b[3] = 128{byte};
+        b[8] = 4{byte};
+        b[9] = 48{byte};
+        ImagesTest::tag(b, 12, device);
+        ImagesTest::tag(b, 16, space);
+        ImagesTest::tag(b, 20, "XYZ ");
+        ImagesTest::tag(b, 36, "acsp");
+        return Arr::[byte]New(128, b...);
     }
 
     private fun void(byte*, uint, str) tag = (b, at, s) {
         var (byte*, uint) t = Strs::ToBytes(s);
-        for(var uint i = 0U; i < 4U; i++) {
+        for(var uint i = 0; i < 4; i++) {
             b[at + i] = t.0[i];
         }
     }
 
     public fun void(uint, str...) ColorChannels = (argC, argV) {
-        for(var uint v = 0U; v <= Uints::Max8; v++) {
-            Assert::[uint]Equal(v, Color::Narrow(Color::Widen(v)));
+        for(var uint v = 0; v <= Uints::Max8; v++) {
+            Assert::[uint]Equal(v, Color::Narrow(Color::Widen(v{byte})));
         }
         Assert::[uint]Equal(Uints::Max16, Color::Widen(Uints::Max8));
-        ImagesTest::equal(Color::New(Uints::Max16, 0U, 0U, Uints::Max16), Color::New(Uints::Max, 0U, 0U, Uints::Max16 + 1U));
         Assert::[uint]Equal(Uints::Max16, Color::Gray(Uints::Max16).Luma());
-        Assert::[uint]Equal(0U, Color::Gray(0U).Luma());
-        Assert::[uint]Equal(1000U, Color::Gray(1000U).Luma());
+        Assert::[uint]Equal(0, Color::Gray(0).Luma());
+        Assert::[uint]Equal(1000, Color::Gray(1000).Luma());
     }
 
     public fun void(uint, str...) Layouts = (argC, argV) {
-        var Color c = Color::Of8(10U, 200U, 30U, 128U);
-        var Image* rgba8 = Image::New(Image.Layout::RGBA8, 3U, 2U);
-        rgba8.Set(2U, 1U, c);
-        ImagesTest::equal(c, rgba8.At(2U, 1U));
-        ImagesTest::equal(Color::New(0U, 0U, 0U, 0U), rgba8.At(0U, 0U));
-        Assert::[uint]Equal(12U, rgba8.Stride());
+        var Color c = Color::Of8(10, 200, 30, 128);
+        var Image* rgba8 = Image::New(Image.Layout::RGBA8, 3, 2);
+        rgba8.Set(2, 1, c);
+        ImagesTest::equal(c, rgba8.At(2, 1));
+        ImagesTest::equal(Color::New(0, 0, 0, 0), rgba8.At(0, 0));
+        Assert::[uint]Equal(12, rgba8.Stride());
 
-        var Color deep = Color::New(1U, 30000U, 65534U, 40000U);
-        var Image* rgba16 = Image::New(Image.Layout::RGBA16, 2U, 2U);
-        rgba16.Set(1U, 0U, deep);
-        ImagesTest::equal(deep, rgba16.At(1U, 0U));
+        var Color deep = Color::New(1, 30000, 65534, 40000);
+        var Image* rgba16 = Image::New(Image.Layout::RGBA16, 2, 2);
+        rgba16.Set(1, 0, deep);
+        ImagesTest::equal(deep, rgba16.At(1, 0));
 
-        var Image* gray16 = Image::New(Image.Layout::Gray16, 2U, 2U);
-        gray16.Set(0U, 1U, deep);
-        ImagesTest::equal(Color::Gray(deep.Luma()), gray16.At(0U, 1U));
-        var Image* gray8 = Image::New(Image.Layout::Gray8, 2U, 2U);
-        gray8.Set(1U, 1U, Color::Of8(90U, 90U, 90U, 255U));
-        ImagesTest::equal(Color::Of8(90U, 90U, 90U, 255U), gray8.At(1U, 1U));
+        var Image* gray16 = Image::New(Image.Layout::Gray16, 2, 2);
+        gray16.Set(0, 1, deep);
+        ImagesTest::equal(Color::Gray(deep.Luma()), gray16.At(0, 1));
+        var Image* gray8 = Image::New(Image.Layout::Gray8, 2, 2);
+        gray8.Set(1, 1, Color::Of8(90, 90, 90, 255));
+        ImagesTest::equal(Color::Of8(90, 90, 90, 255), gray8.At(1, 1));
     }
 
     public fun void(uint, str...) Palettes = (argC, argV) {
-        var Arr[Color]* palette = Arr::[Color]New(3U, Color::Of8(0U, 0U, 0U, 255U), Color::Of8(255U, 0U, 0U, 255U), Color::Of8(0U, 0U, 255U, 255U));
-        var Image* m = Image::NewPaletted(2U, 1U, palette);
-        Assert::[uint]Equal(0U, m.IndexAt(1U, 0U));
-        m.Set(0U, 0U, Color::Of8(200U, 20U, 10U, 255U));
-        Assert::[uint]Equal(1U, m.IndexAt(0U, 0U));
-        m.SetIndex(1U, 0U, 2U);
-        ImagesTest::equal(Color::Of8(0U, 0U, 255U, 255U), m.At(1U, 0U));
+        var Arr[Color]* palette = Arr::[Color]New(3, Color::Of8(0, 0, 0, 255), Color::Of8(255, 0, 0, 255), Color::Of8(0, 0, 255, 255));
+        var Image* m = Image::NewPaletted(2, 1, palette);
+        Assert::[uint]Equal(0, m.IndexAt(1, 0));
+        m.Set(0, 0, Color::Of8(200, 20, 10, 255));
+        Assert::[uint]Equal(1, m.IndexAt(0, 0));
+        m.SetIndex(1, 0, 2);
+        ImagesTest::equal(Color::Of8(0, 0, 255, 255), m.At(1, 0));
 
         var Image* rgba = m.Convert(Image.Layout::RGBA8);
-        ImagesTest::equal(Color::Of8(255U, 0U, 0U, 255U), rgba.At(0U, 0U));
+        ImagesTest::equal(Color::Of8(255, 0, 0, 255), rgba.At(0, 0));
         var Image* back = rgba.ConvertPaletted(palette);
-        Assert::[uint]Equal(1U, back.IndexAt(0U, 0U));
-        Assert::[uint]Equal(2U, back.IndexAt(1U, 0U));
+        Assert::[uint]Equal(1, back.IndexAt(0, 0));
+        Assert::[uint]Equal(2, back.IndexAt(1, 0));
     }
 
     public fun void(uint, str...) Conversions = (argC, argV) {
-        var Image* m = Image::New(Image.Layout::RGBA8, 4U, 4U);
-        for(var uint y = 0U; y < 4U; y++) {
-            for(var uint x = 0U; x < 4U; x++) {
-                m.Set(x, y, Color::Of8(x * 60U, y * 60U, 7U, 255U - x));
+        var Image* m = Image::New(Image.Layout::RGBA8, 4, 4);
+        for(var uint y = 0; y < 4; y++) {
+            for(var uint x = 0; x < 4; x++) {
+                m.Set(x, y, Color::Of8((x * 60){byte}, (y * 60){byte}, 7, (255 - x){byte}));
             }
         }
         var Profile* p, Err* err = Profile::Parse(ImagesTest::header("mntr", "RGB "));
@@ -103,12 +102,12 @@ public namespace ImagesTest {
         m.SetProfile(p);
         var Image* round = m.Convert(Image.Layout::RGBA16).Convert(Image.Layout::RGBA8);
         Assert::True(round.Profile() == p, "conversion drops the profile");
-        for(var uint y = 0U; y < 4U; y++) {
-            for(var uint x = 0U; x < 4U; x++) {
+        for(var uint y = 0; y < 4; y++) {
+            for(var uint x = 0; x < 4; x++) {
                 ImagesTest::equal(m.At(x, y), round.At(x, y));
             }
         }
-        Assert::True(Image::New(Image.Layout::Gray8, 1U, 1U).Profile() == null, "a new image is not sRGB");
+        Assert::True(Image::New(Image.Layout::Gray8, 1, 1).Profile() == null, "a new image is not sRGB");
     }
 
     public fun void(uint, str...) Profiles = (argC, argV) {
@@ -117,34 +116,34 @@ public namespace ImagesTest {
             return;
         }
         var (uint, uint) version = p.Version();
-        Assert::[uint]Equal(4U, version.0);
-        Assert::[uint]Equal(3U, version.1);
+        Assert::[uint]Equal(4, version.0);
+        Assert::[uint]Equal(3, version.1);
         Assert::[Profile.DeviceClass]Equal(Profile.DeviceClass::Display, p.Device());
         Assert::[Profile.ColorSpace]Equal(Profile.ColorSpace::RGB, p.Space());
         Assert::[Profile.ColorSpace]Equal(Profile.ColorSpace::XYZ, p.Connection());
-        Assert::[uint]Equal(128U, p.Data().Len());
+        Assert::[uint]Equal(128, p.Data().Len());
 
         var Profile* gray;
         gray, err = Profile::Parse(ImagesTest::header("prtr", "GRAY"));
         Assert::True(err == null && gray.Device() == Profile.DeviceClass::Output && gray.Space() == Profile.ColorSpace::Gray, "a gray printer profile reads wrong");
 
-        _, err = Profile::Parse(Arr::[byte]New(4U, 0{byte}, 0{byte}, 0{byte}, 4{byte}));
+        _, err = Profile::Parse(Arr::[byte]New(4, 0{byte}, 0{byte}, 0{byte}, 4{byte}));
         Assert::True(err != null, "a 4-byte profile parses");
         var Arr[byte]* longer = ImagesTest::header("mntr", "RGB ");
-        longer.Set(3U, 200{byte});
+        longer.Set(3, 200{byte});
         _, err = Profile::Parse(longer);
         Assert::True(err != null, "a profile whose size field disagrees parses");
         var Arr[byte]* unsigned = ImagesTest::header("mntr", "RGB ");
-        unsigned.Set(36U, 0{byte});
+        unsigned.Set(36, 0{byte});
         _, err = Profile::Parse(unsigned);
         Assert::True(err != null, "a profile without acsp parses");
     }
 
     public fun void(uint, str...) Operators = (argC, argV) {
-        var Color red = Color::Of8(255U, 0U, 0U, 255U);
-        var Color blue = Color::Of8(0U, 0U, 255U, 255U);
-        var Color clear = Color::New(0U, 0U, 0U, 0U);
-        var Color halfRed = Color::New(Uints::Max16, 0U, 0U, 32768U);
+        var Color red = Color::Of8(255, 0, 0, 255);
+        var Color blue = Color::Of8(0, 0, 255, 255);
+        var Color clear = Color::New(0, 0, 0, 0);
+        var Color halfRed = Color::New(Uints::Max16, 0, 0, 32768);
         ImagesTest::equal(red, Composite::Pixel(red, blue, Composite.Op::SrcOver));
         ImagesTest::equal(blue, Composite::Pixel(clear, blue, Composite.Op::SrcOver));
         ImagesTest::equal(blue, Composite::Pixel(red, blue, Composite.Op::DstOver));
@@ -154,21 +153,21 @@ public namespace ImagesTest {
         ImagesTest::equal(clear, Composite::Pixel(red, clear, Composite.Op::SrcIn));
         var Color mixed = Composite::Pixel(halfRed, blue, Composite.Op::SrcOver);
         Assert::[uint]Equal(Uints::Max16, mixed.a);
-        Assert::True(mixed.r > 32000U && mixed.r < 33600U && mixed.b > 32000U && mixed.b < 33600U && mixed.g == 0U, ImagesTest::text(mixed));
+        Assert::True(mixed.r > 32000 && mixed.r < 33600 && mixed.b > 32000 && mixed.b < 33600 && mixed.g == 0, ImagesTest::text(mixed));
     }
 
     public fun void(uint, str...) Clipping = (argC, argV) {
-        var Image* dst = Image::New(Image.Layout::RGBA8, 4U, 4U);
-        var Image* src = Image::New(Image.Layout::RGBA8, 2U, 2U);
-        var Color green = Color::Of8(0U, 255U, 0U, 255U);
-        for(var uint y = 0U; y < 2U; y++) {
-            for(var uint x = 0U; x < 2U; x++) {
+        var Image* dst = Image::New(Image.Layout::RGBA8, 4, 4);
+        var Image* src = Image::New(Image.Layout::RGBA8, 2, 2);
+        var Color green = Color::Of8(0, 255, 0, 255);
+        for(var uint y = 0; y < 2; y++) {
+            for(var uint x = 0; x < 2; x++) {
                 src.Set(x, y, green);
             }
         }
-        Composite::Draw(dst, -1, 3, src, 0, 0, 2U, 2U, Composite.Op::SrcOver);
-        ImagesTest::equal(green, dst.At(0U, 3U));
-        ImagesTest::equal(Color::New(0U, 0U, 0U, 0U), dst.At(1U, 3U));
-        ImagesTest::equal(Color::New(0U, 0U, 0U, 0U), dst.At(0U, 2U));
+        Composite::Draw(dst, -1, 3, src, 0, 0, 2, 2, Composite.Op::SrcOver);
+        ImagesTest::equal(green, dst.At(0, 3));
+        ImagesTest::equal(Color::New(0, 0, 0, 0), dst.At(1, 3));
+        ImagesTest::equal(Color::New(0, 0, 0, 0), dst.At(0, 2));
     }
 }

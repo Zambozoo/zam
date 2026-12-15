@@ -9,14 +9,14 @@ public class HashMap[A, B] {
     static var byte$ full = 1{byte};
     static var byte$ removed = 2{byte};
 
-    static var uint$ minCap = 8U;
-    static var uint$ wordBits = 64U;
+    static var uint$ minCap = 8;
+    static var uint$ wordBits = 64;
     // fibonacci is 2^64 divided by the golden ratio, which spreads hashes over
     // the high bits a slot index is taken from.
     static var uint$ fibonacci = 11400714819323198485U;
     // A rehash is due once more than loadNum/loadDen of the slots are used.
-    static var uint$ loadNum = 3U;
-    static var uint$ loadDen = 4U;
+    static var uint$ loadNum = 3;
+    static var uint$ loadDen = 4;
 
     var A* keys;
     var B* vals;
@@ -34,7 +34,7 @@ public class HashMap[A, B] {
 
     public fun void(uint, (A, B)...) Init = (len, args) {
         this.alloc(HashMap::minCap);
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Put(args[i].0, args[i].1);
         }
     }
@@ -45,11 +45,11 @@ public class HashMap[A, B] {
         this.states = new(byte, cap);
         this.cap = cap;
         this.shift = HashMap::wordBits;
-        for(var uint c = cap; c > 1U; c = c >> 1U) {
+        for(var uint c = cap; c > 1; c = c >> 1) {
             this.shift--;
         }
-        this.len = 0U;
-        this.used = 0U;
+        this.len = 0;
+        this.used = 0;
     }
 
     private fun uint(A) home = (k) {
@@ -57,7 +57,7 @@ public class HashMap[A, B] {
     }
 
     private fun uint(uint) step = (i) {
-        return (i + 1U) & (this.cap - 1U);
+        return (i + 1) & (this.cap - 1);
     }
 
     // find returns the slot holding k, or cap when k is absent.
@@ -73,21 +73,21 @@ public class HashMap[A, B] {
     // rehash moves every entry into fresh arrays
     private fun void() rehash = () {
         var uint newCap = HashMap::minCap;
-        for(; newCap < (this.len + 1U) * 2U;) {
-            newCap = newCap * 2U;
+        for(; newCap < (this.len + 1) * 2;) {
+            newCap = newCap * 2;
         }
         var uint shift = HashMap::wordBits;
-        for(var uint c = newCap; c > 1U; c = c >> 1U) {
+        for(var uint c = newCap; c > 1; c = c >> 1) {
             shift--;
         }
         var A* keys = new(A, newCap);
         var B* vals = new(B, newCap);
         var byte* states = new(byte, newCap);
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashMap::full) {
                 var uint j = ((#this.keys[i]){uint} * HashMap::fibonacci) >> shift;
                 for(; states[j] == HashMap::full;) {
-                    j = (j + 1U) & (newCap - 1U);
+                    j = (j + 1) & (newCap - 1);
                 }
                 keys[j] = this.keys[i];
                 vals[j] = this.vals[i];
@@ -143,7 +143,7 @@ public class HashMap[A, B] {
             this.vals[i] = v;
             return false;
         }
-        if((this.used + 1U) * HashMap::loadDen > this.cap * HashMap::loadNum) {
+        if((this.used + 1) * HashMap::loadDen > this.cap * HashMap::loadNum) {
             this.rehash();
         }
         this.place(k, v);
@@ -167,7 +167,7 @@ public class HashMap[A, B] {
     // EachValue calls f with every value. It allocates nothing, so a Mark can
     // use it to reach values the map holds.
     public fun void(void(B)) EachValue = (f) {
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashMap::full) {
                 f(this.vals[i]);
             }
@@ -181,8 +181,8 @@ public class HashMap[A, B] {
 
     public fun Arr[(A, B)]*() Arr = () {
         var (A, B)* a = new((A, B), this.len);
-        var uint n = 0U;
-        for(var uint i = 0U; i < this.cap; i++) {
+        var uint n = 0;
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashMap::full) {
                 a[n].0 = this.keys[i];
                 a[n].1 = this.vals[i];
@@ -201,7 +201,7 @@ public class HashMap[A, B] {
     public fun str() Str = () {
         var str s = "{";
         var str spacer = "";
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashMap::full) {
                 s = s + spacer + this.keys[i]{str} + ": " + this.vals[i]{str};
                 spacer = ", ";
@@ -215,7 +215,7 @@ public class HashMap[A, B] {
         var A* keys = this.keys;
         var B* vals = this.vals;
         var byte* states = this.states;
-        this.keys, this.vals, this.states, this.cap, this.len, this.used = null, null, null, 0U, 0U, 0U;
+        this.keys, this.vals, this.states, this.cap, this.len, this.used = null, null, null, 0, 0, 0;
         free(keys);
         free(vals);
         free(states);
@@ -225,7 +225,7 @@ public class HashMap[A, B] {
         if(!System.GC::Markable(@{A}) && !System.GC::Markable(@{B})) {
             return;
         }
-        for(var uint i = 0U; i < this.cap; i++) {
+        for(var uint i = 0; i < this.cap; i++) {
             if(this.states[i] == HashMap::full) {
                 mark(this.keys[i]);
                 mark(this.vals[i]);
@@ -239,7 +239,7 @@ public class HashMap[A, B] {
 
         public fun void(HashMap[A, B]*) Init = (m) {
             this.m = m;
-            this.i = 0U;
+            this.i = 0;
         }
 
         private fun ((A, B), bool)(uint) at = (i) {
@@ -254,7 +254,7 @@ public class HashMap[A, B] {
             for(; this.i < this.m.cap; this.i++) {
                 if(this.m.states[this.i] == HashMap::full) {
                     this.i++;
-                    return this.at(this.i - 1U);
+                    return this.at(this.i - 1);
                 }
             }
             var ((A, B), bool) p;
@@ -263,7 +263,7 @@ public class HashMap[A, B] {
         }
 
         public fun ((A, B), bool)() Prev = () {
-            for(; this.i > 0U;) {
+            for(; this.i > 0;) {
                 this.i--;
                 if(this.m.states[this.i] == HashMap::full) {
                     return this.at(this.i);

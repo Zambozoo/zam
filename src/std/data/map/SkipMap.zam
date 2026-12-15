@@ -30,10 +30,10 @@ public class SkipMap[A, B] {
     }
 
     public fun void(uint, (A, B)...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.heads = new(Node.Link[A, B], SkipMap::maxHeight{uint});
         this.tail = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Put(args[i].0, args[i].1);
         }
     }
@@ -57,23 +57,23 @@ public class SkipMap[A, B] {
     // with null standing for the head.
     private fun void(A, Node~[A, B]**) walk = (k, preds) {
         var Node~[A, B]* cur = null;
-        for(var uint lvl = SkipMap::maxHeight{uint}; lvl > 0U; lvl--) {
-            for(; this.nextOf(cur, lvl - 1U) != null && this.nextOf(cur, lvl - 1U).key < k;) {
-                cur = this.nextOf(cur, lvl - 1U);
+        for(var uint lvl = SkipMap::maxHeight{uint}; lvl > 0; lvl--) {
+            for(; this.nextOf(cur, lvl - 1) != null && this.nextOf(cur, lvl - 1).key < k;) {
+                cur = this.nextOf(cur, lvl - 1);
             }
-            preds[lvl - 1U] = cur;
+            preds[lvl - 1] = cur;
         }
     }
 
     // find returns the node holding k, or null.
     private fun Node~[A, B]*(A) find = (k) {
         var Node~[A, B]* cur = null;
-        for(var uint lvl = SkipMap::maxHeight{uint}; lvl > 0U; lvl--) {
-            for(; this.nextOf(cur, lvl - 1U) != null && this.nextOf(cur, lvl - 1U).key < k;) {
-                cur = this.nextOf(cur, lvl - 1U);
+        for(var uint lvl = SkipMap::maxHeight{uint}; lvl > 0; lvl--) {
+            for(; this.nextOf(cur, lvl - 1) != null && this.nextOf(cur, lvl - 1).key < k;) {
+                cur = this.nextOf(cur, lvl - 1);
             }
         }
-        var Node~[A, B]* n = this.nextOf(cur, 0U);
+        var Node~[A, B]* n = this.nextOf(cur, 0);
         if(n == null || k < n.key) {
             return null;
         }
@@ -81,8 +81,8 @@ public class SkipMap[A, B] {
     }
 
     private fun uint() randomHeight = () {
-        var uint h = 1U;
-        for(var uint r = Rand::Uint(); (r & 1U) == 1U && h < SkipMap::maxHeight{uint}; r = r >> 1U) {
+        var uint h = 1;
+        for(var uint r = Rand::Uint(); (r & 1) == 1 && h < SkipMap::maxHeight{uint}; r = r >> 1) {
             h++;
         }
         return h;
@@ -118,7 +118,7 @@ public class SkipMap[A, B] {
     public fun bool(A, B) Put = (k, v) {
         var Node~[A, B]** preds = new(Node~[A, B]*, SkipMap::maxHeight{uint});
         this.walk(k, preds);
-        var Node~[A, B]* at = this.nextOf(preds[0], 0U);
+        var Node~[A, B]* at = this.nextOf(preds[0], 0);
         if(at != null && !(k < at.key)) {
             at.val = v;
             free(preds);
@@ -130,7 +130,7 @@ public class SkipMap[A, B] {
         n.key = k;
         n.val = v;
         n.height = height{byte};
-        for(var uint j = 0U; j < height; j++) {
+        for(var uint j = 0; j < height; j++) {
             n.nexts[j].n = this.nextOf(preds[j], j);
             this.link(preds[j], j, n);
         }
@@ -149,7 +149,7 @@ public class SkipMap[A, B] {
         var (B, bool) p;
         var Node~[A, B]** preds = new(Node~[A, B]*, SkipMap::maxHeight{uint});
         this.walk(k, preds);
-        var Node~[A, B]* n = this.nextOf(preds[0], 0U);
+        var Node~[A, B]* n = this.nextOf(preds[0], 0);
         if(n == null || k < n.key) {
             free(preds);
             p.1 = false;
@@ -158,7 +158,7 @@ public class SkipMap[A, B] {
 
         p.0 = n.val;
         p.1 = true;
-        for(var uint j = 0U; j < n.height{uint}; j++) {
+        for(var uint j = 0; j < n.height{uint}; j++) {
             this.link(preds[j], j, n.nexts[j].n);
         }
         if(n.nexts[0].n == null) {
@@ -173,14 +173,14 @@ public class SkipMap[A, B] {
     }
 
     public fun (A, B)() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipMap is empty");
         }
         return this.entry(this.heads[0].n);
     }
 
     public fun (A, B)() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipMap is empty");
         }
         return this.entry(this.tail);
@@ -188,12 +188,12 @@ public class SkipMap[A, B] {
 
     public fun void() Clear = () {
         this.Delete();
-        this.Init(0U);
+        this.Init(0);
     }
 
     public fun Arr[(A, B)]*() Arr = () {
         var (A, B)* a = new((A, B), this.len);
-        var uint i = 0U;
+        var uint i = 0;
         for(var Node~[A, B]* n = this.heads[0].n; n != null; n = n.nexts[0].n) {
             a[i].0 = n.key;
             a[i].1 = n.val;
@@ -226,7 +226,7 @@ public class SkipMap[A, B] {
         }
         var Node.Link[A, B]* heads = this.heads;
         var Node~[A, B]* n = heads[0].n;
-        this.len = 0U;
+        this.len = 0;
         this.heads = null;
         this.tail = null;
         for(; n != null;) {

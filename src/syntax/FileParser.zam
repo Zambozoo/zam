@@ -28,7 +28,7 @@ public namespace FileParser {
             return (null, err);
         }
 
-        var ArrList[Import*]* imports = ArrList::[Import*]New(0U);
+        var ArrList[Import*]* imports = ArrList::[Import*]New(0);
         var bool whole = true;
         for {
             var Token* importing;
@@ -41,7 +41,7 @@ public namespace FileParser {
             var Parser.Recovery* r = p.Checkpoint();
             var (ArrList[Import*]*, bool, Err*) read = ImportParser::Parse(p, importing);
             if(read.0 != null) {
-                for(var uint i = 0U; i < read.0.Len(); i++) {
+                for(var uint i = 0; i < read.0.Len(); i++) {
                     imports.AddLast(read.0.Get(i));
                 }
             }
@@ -80,7 +80,7 @@ public namespace FileParser {
         if(err != null) {
             return FileParser::partial(p, f, err);
         } else if(end.kind != TokenKind::EOF) {
-            p.Report(p.Unexpected(TreeSet::[TokenKind]New(1U, TokenKind::EOF)));
+            p.Report(p.Unexpected(TreeSet::[TokenKind]New(1, TokenKind::EOF)));
         }
         return FileParser::partial(p, f, null);
     }

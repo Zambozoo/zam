@@ -132,16 +132,16 @@ public class Command {
 
     // New instantiates a Command
     public static fun (Command*, Err*)(Arr[str]*, FileProvider*) New = (argv, files) {
-        if(argv.Len() == 0U) {
+        if(argv.Len() == 0) {
             return (null, Errs::MissingProgramName);
         }
 
-        var str program = argv.Get(0U);
-        if(argv.Len() == 1U) {
+        var str program = argv.Get(0);
+        if(argv.Len() == 1) {
             return (null, UsageErr::New(program, verbUsages(), Errs::MissingCommand));
         }
 
-        var str name = argv.Get(1U);
+        var str name = argv.Get(1);
         if(name == "-h" || name == "--help" || name == "help") {
             return (null, UsageErr::New(program, verbUsages(), null));
         } else if(name == "--version") {
@@ -149,13 +149,13 @@ public class Command {
         }
 
         var Arr[Verb]* all = Enums::[Verb]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             var Verb verb = all.Get(i);
             if(verb.name != name) {
                 continue;
             }
             var str full = program + " " + name;
-            var Arr[str]* rest = sub(argv, 2U, argv.Len());
+            var Arr[str]* rest = sub(argv, 2, argv.Len());
             if(verb == Verb::Build || verb == Verb::Run || verb == Verb::Test) {
                 return newCompile(verb, full, rest, files);
             } else if(verb == Verb::Get) {
@@ -214,7 +214,7 @@ public class Command {
             return JSON::Null();
         }
         var JSON* a = JSON::NewArray();
-        for(var uint i = 0U; i < l.Len(); i++) {
+        for(var uint i = 0; i < l.Len(); i++) {
             a.Append(JSON::NewStr(l.Get(i)));
         }
         return a;
@@ -238,13 +238,13 @@ public class Command {
     }
 
     private static fun Arr[str]*() empty = () {
-        return Arr::[str]New(0U, new(str, 1U)...);
+        return Arr::[str]New(0, new(str, 1)...);
     }
 
     private static fun str() verbUsages = () {
         var Arr[Verb]* all = Enums::[Verb]All();
         var str s = "";
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             var Verb v = all.Get(i);
             s = Strs::Sprintf("%s  %s %s%s\n", s, v.name, Strs::Repeat(" ", 7U - Strs::ByteLen(v.name)), v.usage);
         }
@@ -252,7 +252,7 @@ public class Command {
     }
 
     private static fun Arr[str]*(Arr[str]*, uint, uint) sub = (a, from, to) {
-        var str* items = new(str, to - from + 1U);
+        var str* items = new(str, to - from + 1);
         for(var uint i = from; i < to; i++) {
             items[i - from] = a.Get(i);
         }
@@ -280,7 +280,7 @@ public class Command {
         }
 
         var Arr[str]* refs = fs.Args();
-        if(asFlag.strValue != "" && refs.Len() != 1U) {
+        if(asFlag.strValue != "" && refs.Len() != 1) {
             return (null, Errs::TooManyDependencies(refs.Len(){str}));
         }
 
@@ -299,7 +299,7 @@ public class Command {
             return (null, err);
         }
 
-        if(fs.Args().Len() > 0U) {
+        if(fs.Args().Len() > 0) {
             return (null, Errs::TooManyArguments(name, fs.Args(){str}));
         }
 
@@ -355,19 +355,19 @@ public class Command {
             var Arr[str]* testTargets = rest;
             var int dash = fs.ArgsLenAtDash();
             if(dash >= 0) {
-                testTargets = sub(rest, 0U, dash{uint});
+                testTargets = sub(rest, 0, dash{uint});
                 c.runArgs = sub(rest, dash{uint}, rest.Len());
             } else {
                 var int at = indexOf(rest, "--");
                 if(at >= 0) {
-                    testTargets = sub(rest, 0U, at{uint});
-                    c.runArgs = sub(rest, at{uint} + 1U, rest.Len());
+                    testTargets = sub(rest, 0, at{uint});
+                    c.runArgs = sub(rest, at{uint} + 1, rest.Len());
                 }
             }
-            if(testTargets.Len() == 0U) {
-                var str* dot = new(str, 1U);
-                dot[0U] = ".";
-                testTargets = Arr::[str]New(1U, dot...);
+            if(testTargets.Len() == 0) {
+                var str* dot = new(str, 1);
+                dot[0] = ".";
+                testTargets = Arr::[str]New(1, dot...);
             }
             c.testTargets = testTargets;
             _, err = Regex::Compile(runPattern.strValue);
@@ -378,21 +378,21 @@ public class Command {
                 return (null, Errs::InvalidParallel(parallel.intValue));
             }
         } else {
-            if(rest.Len() == 0U) {
+            if(rest.Len() == 0) {
                 return (null, Errs::MissingInputFileArgument);
-            } else if(rest.Len() > 1U && verb == Verb::Build) {
+            } else if(rest.Len() > 1 && verb == Verb::Build) {
                 return (null, Errs::TooManyArguments(name, rest{str}));
             }
 
             var str input;
-            input, err = Paths::Parse(rest.Get(0U));
+            input, err = Paths::Parse(rest.Get(0));
             if(err != null) {
                 return (null, err);
             }
             c.inputPath = input;
 
             if(verb == Verb::Run) {
-                c.runArgs = sub(rest, 1U, rest.Len());
+                c.runArgs = sub(rest, 1, rest.Len());
             } else {
                 _, err = files.FileExists(output.strValue);
                 if(err != null) {
@@ -491,7 +491,7 @@ public class Command {
 
     // indexOf answers where s first is among items, or -1 when it is not.
     private static fun int(Arr[str]*, str) indexOf = (items, s) {
-        for(var uint i = 0U; i < items.Len(); i++) {
+        for(var uint i = 0; i < items.Len(); i++) {
             if(items.Get(i) == s) {
                 return i{int};
             }

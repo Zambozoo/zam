@@ -21,9 +21,9 @@ public class Buffer {
 
     public fun void() Init = () {
         this.buf = null;
-        this.cap = 0U;
-        this.start = 0U;
-        this.end = 0U;
+        this.cap = 0;
+        this.start = 0;
+        this.end = 0;
     }
 
     // Len is the number of unread bytes.
@@ -48,22 +48,22 @@ public class Buffer {
         if(len + n <= this.cap && this.start >= len) {
             Arrs::[byte]Copy(len, this.buf + this.start, this.buf);
         } else {
-            var uint grown = this.cap * 2U;
+            var uint grown = this.cap * 2;
             if(grown < len + n) {
                 grown = len + n;
             }
-            if(grown < 64U) {
-                grown = 64U;
+            if(grown < 64) {
+                grown = 64;
             }
             var byte* b = new(byte, grown);
-            if(len > 0U) {
+            if(len > 0) {
                 Arrs::[byte]Copy(len, this.buf + this.start, b);
             }
             free(this.buf);
             this.buf = b;
             this.cap = grown;
         }
-        this.start = 0U;
+        this.start = 0;
         this.end = len;
     }
 
@@ -72,7 +72,7 @@ public class Buffer {
         var (uint, Err*) p;
         p.0 = n;
         p.1 = null;
-        if(n == 0U) {
+        if(n == 0) {
             return p;
         }
         this.Reserve(n);
@@ -87,7 +87,7 @@ public class Buffer {
     }
 
     public fun void(byte) WriteByte = (c) {
-        this.Reserve(1U);
+        this.Reserve(1);
         this.buf[this.end] = c;
         this.end++;
     }
@@ -100,7 +100,7 @@ public class Buffer {
         if(m > this.Len()) {
             m = this.Len();
         }
-        if(m > 0U) {
+        if(m > 0) {
             Arrs::[byte]Copy(m, this.buf + this.start, b);
         }
         this.start = this.start + m;
@@ -111,7 +111,7 @@ public class Buffer {
     // ReadByte reads one byte, and false when there is none.
     public fun (byte, bool)() ReadByte = () {
         var (byte, bool) p;
-        p.1 = this.Len() > 0U;
+        p.1 = this.Len() > 0;
         if(p.1) {
             p.0 = this.buf[this.start];
             this.start++;
@@ -124,7 +124,7 @@ public class Buffer {
         if(n > this.Len()) {
             n = this.Len();
         }
-        if(n == 0U) {
+        if(n == 0) {
             return "";
         }
         var str s = Strs::FromBytes(&(this.buf[this.start]), n);
@@ -138,17 +138,17 @@ public class Buffer {
     public fun (str, bool)() ReadLine = () {
         var (str, bool) p;
         p.0 = "";
-        p.1 = this.Len() > 0U;
+        p.1 = this.Len() > 0;
         if(!p.1) {
             return p;
         }
-        var uint n = 0U;
+        var uint n = 0;
         for(; this.start + n < this.end && this.buf[this.start + n]{int} != 10;) {
             n++;
         }
         var bool newline = this.start + n < this.end;
         var uint keep = n;
-        if(keep > 0U && this.buf[this.start + keep - 1U]{int} == 13) {
+        if(keep > 0 && this.buf[this.start + keep - 1]{int} == 13) {
             keep--;
         }
         p.0 = this.ReadStr(keep);
@@ -161,7 +161,7 @@ public class Buffer {
 
     // Str returns the unread bytes without reading them.
     public fun str() Str = () {
-        if(this.Len() == 0U) {
+        if(this.Len() == 0) {
             return "";
         }
         return Strs::FromBytes(&(this.buf[this.start]), this.Len());
@@ -169,8 +169,8 @@ public class Buffer {
 
     // Reset drops every unread byte, keeping the room they took.
     public fun void() Reset = () {
-        this.start = 0U;
-        this.end = 0U;
+        this.start = 0;
+        this.end = 0;
     }
 
     // Close does nothing; a Buffer is never closed.
@@ -181,8 +181,8 @@ public class Buffer {
     public fun void() Delete = () {
         free(this.buf);
         this.buf = null;
-        this.cap = 0U;
-        this.start = 0U;
-        this.end = 0U;
+        this.cap = 0;
+        this.start = 0;
+        this.end = 0;
     }
 }

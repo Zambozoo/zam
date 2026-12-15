@@ -17,14 +17,14 @@ public class SkipList[A] {
         var Tail[A][~] nexts;
 
         private static fun uint(uint) clz = (i) {
-            if (i == 0U) {
-                return 64U;
+            if (i == 0) {
+                return 64;
             }
-            var uint c = 0U;
+            var uint c = 0;
             var uint mask = (-1){uint};
-            for(var uint j = 32U; j > 0U; j = j >> 1U) {
+            for(var uint j = 32; j > 0; j = j >> 1) {
                 mask = mask << j;
-                if ((i & mask) == 0U) {
+                if ((i & mask) == 0) {
                     c = c + j;
                     i = i << j;
                 }
@@ -34,7 +34,7 @@ public class SkipList[A] {
         }
 
         private static fun[A] Node~[A]*(byte, A) New = (maxHeight, val) {
-            var uint height = Node::clz(Rand::Uint()) + 1U;
+            var uint height = Node::clz(Rand::Uint()) + 1;
             if (maxHeight{uint} < height) {
                 height = maxHeight{uint};
             }
@@ -77,13 +77,13 @@ public class SkipList[A] {
         var Node~[A]** prevs = new(Node~[A]*, height{uint});
         var uint* poss = new(uint, height{uint});
         var Node~[A]* last = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             var Node~[A]* n = Node::[A]New(height, args[i]);
             n.prev = last;
-            for(var uint j = 0U; j < n.height{uint}; j++) {
-                this.link(prevs[j], j, n, i + 1U - poss[j]);
+            for(var uint j = 0; j < n.height{uint}; j++) {
+                this.link(prevs[j], j, n, i + 1 - poss[j]);
                 prevs[j] = n;
-                poss[j] = i + 1U;
+                poss[j] = i + 1;
             }
             last = n;
         }
@@ -120,13 +120,13 @@ public class SkipList[A] {
         if(i >= this.len) {
             System::Panic("SkipList out of bounds");
         }
-        var uint target = i + 1U;
-        var uint pos = 0U;
+        var uint target = i + 1;
+        var uint pos = 0;
         var Node~[A]* cur = null;
-        for(var uint lvl = this.height{uint}; lvl > 0U && pos != target; lvl--) {
-            for(; this.nextOf(cur, lvl - 1U) != null && pos + this.distOf(cur, lvl - 1U) <= target;) {
-                pos = pos + this.distOf(cur, lvl - 1U);
-                cur = this.nextOf(cur, lvl - 1U);
+        for(var uint lvl = this.height{uint}; lvl > 0 && pos != target; lvl--) {
+            for(; this.nextOf(cur, lvl - 1) != null && pos + this.distOf(cur, lvl - 1) <= target;) {
+                pos = pos + this.distOf(cur, lvl - 1);
+                cur = this.nextOf(cur, lvl - 1);
             }
         }
         return cur;
@@ -135,15 +135,15 @@ public class SkipList[A] {
     // walk fills, for every level, the last node before position target and
     // that node's position, with null and 0 standing for the head.
     private fun void(uint, Node~[A]**, uint*) walk = (target, preds, poss) {
-        var uint pos = 0U;
+        var uint pos = 0;
         var Node~[A]* cur = null;
-        for(var uint lvl = this.height{uint}; lvl > 0U; lvl--) {
-            for(; this.nextOf(cur, lvl - 1U) != null && pos + this.distOf(cur, lvl - 1U) < target;) {
-                pos = pos + this.distOf(cur, lvl - 1U);
-                cur = this.nextOf(cur, lvl - 1U);
+        for(var uint lvl = this.height{uint}; lvl > 0; lvl--) {
+            for(; this.nextOf(cur, lvl - 1) != null && pos + this.distOf(cur, lvl - 1) < target;) {
+                pos = pos + this.distOf(cur, lvl - 1);
+                cur = this.nextOf(cur, lvl - 1);
             }
-            preds[lvl - 1U] = cur;
-            poss[lvl - 1U] = pos;
+            preds[lvl - 1] = cur;
+            poss[lvl - 1] = pos;
         }
     }
 
@@ -154,18 +154,18 @@ public class SkipList[A] {
     public fun void() Clear = () {
         var byte height = this.height;
         this.Delete();
-        this.InitWithHeight(height, 0U);
+        this.InitWithHeight(height, 0);
     }
 
     public fun A() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
         return this.heads[0].n.val;
     }
 
     public fun A() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
         return this.tail.val;
@@ -176,7 +176,7 @@ public class SkipList[A] {
     }
 
     public fun A(A) SetFirst = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
         var Node~[A]* n = this.heads[0].n;
@@ -186,7 +186,7 @@ public class SkipList[A] {
     }
 
     public fun A(A) SetLast = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
         var A old = this.tail.val;
@@ -202,7 +202,7 @@ public class SkipList[A] {
     }
 
     public fun void(A) AddFirst = (v) {
-        this.Add(0U, v);
+        this.Add(0, v);
     }
 
     public fun void(A) AddLast = (v) {
@@ -213,23 +213,23 @@ public class SkipList[A] {
         if(i > this.len) {
             System::Panic("SkipList out of bounds");
         }
-        var uint target = i + 1U;
+        var uint target = i + 1;
         var Node~[A]** preds = new(Node~[A]*, this.height{uint});
         var uint* poss = new(uint, this.height{uint});
         this.walk(target, preds, poss);
 
         var Node~[A]* n = Node::[A]New(this.height, v);
-        for(var uint j = 0U; j < this.height{uint}; j++) {
+        for(var uint j = 0; j < this.height{uint}; j++) {
             var Node~[A]* next = this.nextOf(preds[j], j);
             var uint dist = this.distOf(preds[j], j);
             if(j < n.height{uint}) {
                 if(next != null) {
                     n.nexts[j].n = next;
-                    n.nexts[j].dist = poss[j] + dist + 1U - target;
+                    n.nexts[j].dist = poss[j] + dist + 1 - target;
                 }
                 this.link(preds[j], j, n, target - poss[j]);
             } else if(next != null) {
-                this.link(preds[j], j, next, dist + 1U);
+                this.link(preds[j], j, next, dist + 1);
             }
         }
 
@@ -245,17 +245,17 @@ public class SkipList[A] {
     }
 
     public fun A() RemoveFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
-        return this.Remove(0U);
+        return this.Remove(0);
     }
 
     public fun A() RemoveLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("SkipList out of bounds");
         }
-        return this.Remove(this.len - 1U);
+        return this.Remove(this.len - 1);
     }
 
     public fun A(uint) Remove = (i) {
@@ -264,17 +264,17 @@ public class SkipList[A] {
         }
         var Node~[A]** preds = new(Node~[A]*, this.height{uint});
         var uint* poss = new(uint, this.height{uint});
-        this.walk(i + 1U, preds, poss);
+        this.walk(i + 1, preds, poss);
 
-        var Node~[A]* n = this.nextOf(preds[0], 0U);
+        var Node~[A]* n = this.nextOf(preds[0], 0);
         var A old = n.val;
-        for(var uint j = 0U; j < this.height{uint}; j++) {
+        for(var uint j = 0; j < this.height{uint}; j++) {
             var Node~[A]* next = this.nextOf(preds[j], j);
             var uint dist = this.distOf(preds[j], j);
             if(j < n.height{uint}) {
-                this.link(preds[j], j, n.nexts[j].n, dist + n.nexts[j].dist - 1U);
+                this.link(preds[j], j, n.nexts[j].n, dist + n.nexts[j].dist - 1);
             } else if(next != null) {
-                this.link(preds[j], j, next, dist - 1U);
+                this.link(preds[j], j, next, dist - 1);
             }
         }
 
@@ -292,7 +292,7 @@ public class SkipList[A] {
 
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        var uint i = 0U;
+        var uint i = 0;
         for(var Node~[A]* n = this.heads[0].n; n != null; n = n.nexts[0].n) {
             a[i] = n.val;
             i++;
@@ -324,7 +324,7 @@ public class SkipList[A] {
         }
         var Node.Tail[A]* heads = this.heads;
         var Node~[A]* n = heads[0].n;
-        this.len = 0U;
+        this.len = 0;
         this.heads = null;
         this.tail = null;
         for(; n != null;) {
@@ -352,7 +352,7 @@ public class SkipList[A] {
         var Node~[A]* cur;
 
         public fun void(SkipList[A]*) Init = (l) {
-            this.InitWithIndex(l, 0U);
+            this.InitWithIndex(l, 0);
         }
 
         public fun void(SkipList[A]*, uint) InitWithIndex = (l, i) {

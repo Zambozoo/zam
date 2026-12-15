@@ -31,7 +31,7 @@ public class JSON {
     // handleOf answers the handle of j, a null pointer standing for JSON null.
     private static fun uint(JSON*) handleOf = (j) {
         if(j == null) {
-            return 0U;
+            return 0;
         }
         return j.handle;
     }
@@ -39,7 +39,7 @@ public class JSON {
     // Parse reads one JSON document, which may be surrounded by whitespace.
     public static fun (JSON*, Err*)(str) Parse = (s) {
         var (JSON*, Err*) out;
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_JSON_PARSE){void(str, uint*, str*)}(s, &h, &errStr);
         out.0 = null;
@@ -53,7 +53,7 @@ public class JSON {
     }
 
     public static fun JSON*() Null = () {
-        return JSON::wrap(0U);
+        return JSON::wrap(0);
     }
 
     public static fun JSON*(bool) NewBool = (b) {
@@ -127,7 +127,7 @@ public class JSON {
     }
 
     public fun bool() IsNull = () {
-        return this.handle == 0U;
+        return this.handle == 0;
     }
 
     public fun bool() AsBool = () {
@@ -189,8 +189,8 @@ public class JSON {
     public fun Arr[str]*() Keys = () {
         var str joined;
         native(STD_JSON_KEYS){void(uint, str*)}(this.handle, &joined);
-        if(this.Len() == 0U) {
-            return Arr::[str]New(0U, new(str, 0U)...);
+        if(this.Len() == 0) {
+            return Arr::[str]New(0, new(str, 0)...);
         }
         return Strs::Split(joined, 0{byte});
     }
@@ -232,6 +232,6 @@ public class JSON {
 
     public fun void() Delete = () {
         native(STD_JSON_RELEASE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

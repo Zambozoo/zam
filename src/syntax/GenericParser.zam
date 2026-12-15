@@ -25,14 +25,14 @@ public namespace GenericParser {
 
     // Parse reads what follows the [ the parameters are written in, through the ]
     public fun (ArrList[Generic*]*, Err*)(Parser*) Parse = (p) {
-        var ArrList[Generic*]* generics = ArrList::[Generic*]New(0U);
+        var ArrList[Generic*]* generics = ArrList::[Generic*]New(0);
         for {
             var Token* name, Err* err = p.Consume(TokenKind::Identifier);
             if(err != null) {
                 return (null, err);
             }
             var str id = name.value{str};
-            for(var uint i = 0U; i < generics.Len(); i++) {
+            for(var uint i = 0; i < generics.Len(); i++) {
                 if(generics.Get(i).name.value{str} == id) {
                     return (null, Errs::Duplicate(id));
                 }
@@ -80,7 +80,7 @@ public namespace GenericParser {
         if(op.kind == TokenKind::Subtype) {
             kind = Generic.Bound::Upper;
         }
-        var ArrList[Type*]* bounds = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* bounds = ArrList::[Type*]New(0);
         var Token* bracket;
         bracket, err = p.Match(TokenKind::LeftBracket);
         if(err != null) {

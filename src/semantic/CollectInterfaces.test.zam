@@ -11,24 +11,24 @@ import {
 public namespace CollectInterfacesTest {
     // implements answers each implementation validating the namespace Main holding body records, as implementor and interface text
     private fun ArrList[str]*(str) implements = (body) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
-        var ArrList[str]* got = ArrList::[str]New(0U);
+        var ArrList[str]* got = ArrList::[str]New(0);
         var ArrList[Model.Implementation*]* all = validated.0.Implements();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             got.AddLast(all.Get(i).implementor.Text() + " " + all.Get(i).iface.Text());
         }
         return got;
     }
 
     private fun bool(ArrList[str]*, str) holds = (got, pair) {
-        for(var uint i = 0U; i < got.Len(); i++) {
+        for(var uint i = 0; i < got.Len(); i++) {
             if(got.Get(i) == pair) {
                 return true;
             }

@@ -25,7 +25,7 @@ public namespace FileParserTest {
         }
         Assert::[str]Equal("(file (import std \"lang/Err.zam\") (import \"A.zam\") (import m = pkg \"b/*\") (namespace public Main))", f.Str());
         Assert::False(f.brokenImports, "the imports are broken");
-        Assert::[uint]Equal(0U, p.diagnostics.Len());
+        Assert::[uint]Equal(0, p.diagnostics.Len());
 
         var File* bare, Err* _ = FileParser::Parse(Parser::New("class A {}"));
         Assert::[str]Equal("(file (class A))", bare.Str());
@@ -41,8 +41,8 @@ public namespace FileParserTest {
         var Parser* p = Parser::New("class A {} class B {}");
         var File* f, Err* _ = FileParser::Parse(p);
         Assert::[str]Equal("(file (class A))", f.Str());
-        if(Assert::[uint]Equal(1U, p.diagnostics.Len())) {
-            Assert::[str]Equal("unexpected token: \"class\", expected \"EOF\"", p.diagnostics.Get(0U).err.Err());
+        if(Assert::[uint]Equal(1, p.diagnostics.Len())) {
+            Assert::[str]Equal("unexpected token: \"class\", expected \"EOF\"", p.diagnostics.Get(0).err.Err());
         }
     }
 
@@ -54,6 +54,6 @@ public namespace FileParserTest {
         }
         Assert::[str]Equal("(file (import \"c\") (class A))", f.Str());
         Assert::True(f.brokenImports, "the imports are not broken");
-        Assert::[uint]Equal(2U, p.diagnostics.Len());
+        Assert::[uint]Equal(2, p.diagnostics.Len());
     }
 }

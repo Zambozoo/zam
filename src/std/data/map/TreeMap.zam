@@ -24,9 +24,9 @@ public class TreeMap[A, B] {
     }
 
     public fun void(uint, (A, B)...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.root = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Put(args[i].0, args[i].1);
         }
     }
@@ -230,7 +230,7 @@ public class TreeMap[A, B] {
         i = this.fill(n.left, a, i);
         a[i].0 = n.key;
         a[i].1 = n.val;
-        return this.fill(n.right, a, i + 1U);
+        return this.fill(n.right, a, i + 1);
     }
 
     private fun str(Node[A, B]*, str) join = (n, s) {
@@ -315,14 +315,14 @@ public class TreeMap[A, B] {
     }
 
     public fun (A, B)() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreeMap is empty");
         }
         return this.entry(this.first());
     }
 
     public fun (A, B)() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreeMap is empty");
         }
         return this.entry(this.last());
@@ -349,7 +349,7 @@ public class TreeMap[A, B] {
 
     public fun Arr[(A, B)]*() Arr = () {
         var (A, B)* a = new((A, B), this.len);
-        this.fill(this.root, a, 0U);
+        this.fill(this.root, a, 0);
         return Arr::[(A, B)]New(this.len, a...);
     }
 
@@ -368,7 +368,7 @@ public class TreeMap[A, B] {
     public fun void() Delete = () {
         var Node[A, B]* n = this.root;
         this.root = null;
-        this.len = 0U;
+        this.len = 0;
         this.freeAll(n);
     }
 

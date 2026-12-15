@@ -12,14 +12,14 @@ public namespace StatementsTest {
     // reports checks that validating the namespace Main holding methods
     // finds the errors want, each a message and its position, in order
     private fun void(str, uint, str...) reports = (methods, n, want) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + methods + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + methods + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var ArrList[Err*]* errs = Semantic::Validate(parsed.0).1;
-        Assert::[uint]Equal(n / 2U, errs.Len());
-        for(var uint i = 0U; i + 1U < n && i / 2U < errs.Len(); i = i + 2U) {
-            Assert::[str]Equal(want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1U] + ")", errs.Get(i / 2U).Err());
+        Assert::[uint]Equal(n / 2, errs.Len());
+        for(var uint i = 0; i + 1 < n && i / 2 < errs.Len(); i = i + 2) {
+            Assert::[str]Equal(want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1] + ")", errs.Get(i / 2).Err());
         }
     }
 
@@ -29,7 +29,7 @@ public namespace StatementsTest {
             "    fun void() Shadowed = () { var int x; { var int x; } for (var int x = 0; x < 1; x++) { var int x; } }\n" +
             "    fun void() Blanks = () { var int _; var int _; }\n" +
             "    fun void() Hoisted = () { for (var int i = 0; i < 1; i++) {} var int i; }\n" +
-            "    fun void() Unpacked = () { var int x, int y; var int y; }\n", 4U,
+            "    fun void() Unpacked = () { var int x, int y; var int y; }\n", 4,
             "variable x already declared", "[2:40]",
             "variable y already declared", "[6:50]");
     }
@@ -46,7 +46,7 @@ public namespace StatementsTest {
             "    static fun (str, int)() Pair = () { return (\"x\", 1); }\n" +
             "    fun (int, int)() Returns = () { var int a; var int b; return a, b = 0, 1; }\n" +
             "    fun (int, str)() Discards = () { var int a; return (a, _ = 0, \"x\"); }\n" +
-            "    fun int() Chained = () { var str b; var int a; var (str, int) t = (b, a = Main::Pair()); return t.1; }\n", 16U,
+            "    fun int() Chained = () { var str b; var int a; var (str, int) t = (b, a = Main::Pair()); return t.1; }\n", 16,
             "assignment target is not an lvalue", "[3:44]",
             "cannot assign to const int$", "[4:59]",
             "cannot assign (str, int) to int", "[5:58]",
@@ -63,7 +63,7 @@ public namespace StatementsTest {
             "    fun void() Loose = () { break; }\n" +
             "    fun void() Nowhere = () { continue nowhere; }\n" +
             "    fun void() Fine = () { label outer: for { for { break outer; } switch (1) { case (1) continue; } else { break; } } }\n" +
-            "    fun void() Beside = () { for { label inner: for (; true;) {} else { continue inner; } } }\n", 8U,
+            "    fun void() Beside = () { for { label inner: for (; true;) {} else { continue inner; } } }\n", 8,
             "continue falls through the last body of a switch, which has no body after it", "[2:50]",
             "break is not in a loop or switch", "[3:29]",
             "continue names label nowhere, which is not a loop or switch in scope", "[4:31]",
@@ -78,7 +78,7 @@ public namespace StatementsTest {
             "    fun void() Breaks = () { for { defer break; } }\n" +
             "    fun void() Inner = () { defer { for { break; } } }\n" +
             "    fun int() Bare = () { return; }\n" +
-            "    static fun void() Void = () {}\n", 10U,
+            "    static fun void() Void = () {}\n", 10,
             "return cannot leave a deferred statement", "[2:39]",
             "a declaration cannot be deferred", "[3:32]",
             "a defer cannot be deferred", "[4:29]",
@@ -94,7 +94,8 @@ public namespace StatementsTest {
             "    fun void() Range = () { var int8 b = 128; var uint8 c = -1; var int8 d = -128; }\n" +
             "    fun void() Families = () { var int8 a = 1; var uint16 b = a; var int c = 1; var flt d = c; }\n" +
             "    fun void() Mixed = () { var int8 a = 1; var uint8 b = 1; var int x = a + b; }\n" +
-            "    fun void() Floats = () { var flt8 a = 57344.0; var flt8 b = 60000.0; var flt16 c = 0.1; }\n", 14U,
+            "    fun void() Floats = () { var flt8 a = 57344.0; var flt8 b = 60000.0; var flt16 c = 0.1; }\n" +
+            "    fun uint(bool, uint) Literals = (c, n) { switch(n) { case (0) return c ? 1 : n; } return c ? n : 2; }\n", 14,
             "variable expression is not a subtype of int8", "[4:58]",
             "variable expression is not a subtype of int8", "[5:42]",
             "variable expression is not a subtype of byte", "[5:61]",
@@ -102,5 +103,29 @@ public namespace StatementsTest {
             "variable expression is not a subtype of flt", "[6:93]",
             "operands of add must all be int8, got byte", "[7:74]",
             "variable expression is not a subtype of flt8", "[8:65]");
+    }
+
+    public fun void(uint, str...) BitFields = (argC, argV) {
+        StatementsTest::reports(
+            "    struct Flags { var uint:3 mode; var int:5 delta; var char:21 c; var uint:64 all; }\n" +
+            "    fun void() Fine = () { var Flags f; f.mode = 9; f.delta = -1; f.c = 'a'; f.mode++; f.delta = f.delta + 2; var uint m = f.mode; }\n" +
+            "    fun void() Address = () { var Flags f; var uint* p = &f.mode; }\n" +
+            "    struct Bad { var str:3 s; var uint:0 none; var int:65 wide; var char:33 c; static var uint:2 shared; }\n", 12,
+            "operand of address_of is a bit field, which has no address", "[4:58]",
+            "bit field Bad.shared cannot be static", "[5:96]",
+            "bit field Bad.s must be a uint, int or char, not str", "[5:26]",
+            "bit field Bad.none must be 1 to 64 bits wide", "[5:40]",
+            "bit field Bad.wide must be 1 to 64 bits wide", "[5:56]",
+            "bit field Bad.c must be 1 to 32 bits wide", "[5:74]");
+    }
+
+    public fun void(uint, str...) Unions = (argC, argV) {
+        StatementsTest::reports(
+            "    union Word { var int i; var flt f; static var int$ Count = 1; fun bool() Zero = () { return this.i == 0; } }\n" +
+            "    fun void() Fine = () { var Word a; var Word b; a.f = 1.0; var bool same = a == b; var int n = Word::Count; }\n" +
+            "    union Bad { var int i = 1; }\n" +
+            "    fun void() Ordered = () { var Word a; var Word b; var bool less = a < b; }\n", 4,
+            "operands of less_than are unions, which have no order", "[5:71]",
+            "union member Bad.i cannot be initialized", "[4:29]");
     }
 }

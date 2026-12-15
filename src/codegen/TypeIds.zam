@@ -16,19 +16,19 @@ import {
 public class TypeIds {
     // Bucket is a run of definitions whose type ids are consecutive
     public enum Bucket : uint {
-        Thread(0U),
-        Function(1U),
-        Pointer(2U),
-        Tuple(3U),
-        Struct(4U),
-        GenericStruct(5U),
-        Enum(6U),
-        Class(7U),
-        GenericClass(8U),
-        Abstract(9U),
-        GenericAbstract(10U),
-        Interface(11U),
-        GenericInterface(12U);
+        Thread(0),
+        Function(1),
+        Pointer(2),
+        Tuple(3),
+        Struct(4),
+        GenericStruct(5),
+        Enum(6),
+        Class(7),
+        GenericClass(8),
+        Abstract(9),
+        GenericAbstract(10),
+        Interface(11),
+        GenericInterface(12);
     }
 
     // Entry is one definition of a declaration bucket
@@ -46,7 +46,7 @@ public class TypeIds {
     }
 
     // Reserved is how many type ids the primitives hold below every definition
-    public static var uint$ Reserved = 22U;
+    public static var uint$ Reserved = 22;
 
     var Model* model;
     // lengths is how many definitions each bucket holds, in bucket order
@@ -70,23 +70,23 @@ public class TypeIds {
     public static fun TypeIds*(Model*) New = (m) {
         var TypeIds* ids = new(TypeIds);
         ids.model = m;
-        ids.lengths = ArrList::[uint]New(0U);
-        ids.interned = HashMap::[str, uint]New(0U);
-        ids.indices = HashMap::[ast.Decl*, uint]New(0U);
-        ids.concretes = HashMap::[str, uint]New(0U);
-        ids.decls = ArrList::[ast.Decl*]New(0U);
-        ids.internedTypes = ArrList::[ArrList[Type*]*]New(0U);
-        ids.entries = ArrList::[ArrList[Entry*]*]New(0U);
-        for(var uint b = 0U; b < 13U; b++) {
-            ids.lengths.AddLast(0U);
-            ids.entries.AddLast(ArrList::[Entry*]New(0U));
+        ids.lengths = ArrList::[uint]New(0);
+        ids.interned = HashMap::[str, uint]New(0);
+        ids.indices = HashMap::[ast.Decl*, uint]New(0);
+        ids.concretes = HashMap::[str, uint]New(0);
+        ids.decls = ArrList::[ast.Decl*]New(0);
+        ids.internedTypes = ArrList::[ArrList[Type*]*]New(0);
+        ids.entries = ArrList::[ArrList[Entry*]*]New(0);
+        for(var uint b = 0; b < 13; b++) {
+            ids.lengths.AddLast(0);
+            ids.entries.AddLast(ArrList::[Entry*]New(0));
         }
         ids.intern(Bucket::Thread, m.ThreadTypes());
         ids.intern(Bucket::Function, m.FunctionTypes());
         ids.intern(Bucket::Pointer, m.PointerTypes());
         ids.intern(Bucket::Tuple, m.TupleTypes());
         ids.files = TypeIds::sortedFiles(m);
-        for(var uint i = 0U; i < ids.files.Len(); i++) {
+        for(var uint i = 0; i < ids.files.Len(); i++) {
             ids.visit(ids.files.Get(i).file.decl);
         }
         return ids;
@@ -95,7 +95,7 @@ public class TypeIds {
     // Start answers the type id the bucket numbered b begins at
     public fun uint(uint) Start = (b) {
         var uint start = TypeIds::Reserved;
-        for(var uint k = 0U; k < b; k++) {
+        for(var uint k = 0; k < b; k++) {
             start = start + this.lengths.Get(k);
         }
         return start;
@@ -179,7 +179,7 @@ public class TypeIds {
     fun void(Bucket, TypeSet*) intern = (b, set) {
         var ArrList[Type*]* types = TypeIds::all(set);
         var uint base = this.interned.Len();
-        for(var uint i = 0U; i < types.Len(); i++) {
+        for(var uint i = 0; i < types.Len(); i++) {
             this.interned.Put(Canonical::Text(this.model, types.Get(i)), base + i);
         }
         this.lengths.Set(b{uint}, types.Len());
@@ -197,25 +197,25 @@ public class TypeIds {
             var Bucket b = TypeIds::bucketOf(d);
             if(b == Bucket::GenericStruct) {
                 var ArrList[Type*]* instances = this.InstancesOf(d);
-                for(var uint i = 0U; i < instances.Len(); i++) {
+                for(var uint i = 0; i < instances.Len(); i++) {
                     this.concretes.Put(Canonical::Text(this.model, instances.Get(i)), this.lengths.Get(b{uint}));
-                    this.lengths.Set(b{uint}, this.lengths.Get(b{uint}) + 1U);
+                    this.lengths.Set(b{uint}, this.lengths.Get(b{uint}) + 1);
                     this.entry(b, d, instances.Get(i));
                 }
             } else {
                 this.indices.Put(d, this.lengths.Get(b{uint}));
-                this.lengths.Set(b{uint}, this.lengths.Get(b{uint}) + 1U);
+                this.lengths.Set(b{uint}, this.lengths.Get(b{uint}) + 1);
                 this.decls.AddLast(d);
                 this.entry(b, d, null);
                 if(d.generics != null) {
                     var ArrList[Type*]* instances = this.InstancesOf(d);
-                    for(var uint i = 0U; i < instances.Len(); i++) {
+                    for(var uint i = 0; i < instances.Len(); i++) {
                         this.concretes.Put(Canonical::Text(this.model, instances.Get(i)), i);
                     }
                 }
             }
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 this.visit(nested);
@@ -242,9 +242,9 @@ public class TypeIds {
 
     // MethodInstancesOf answers the ground instances of the generic static method method
     public fun ArrList[Model.MethodInstance*]*(ast.Field.Method*) MethodInstancesOf = (method) {
-        var ArrList[Model.MethodInstance*]* instances = ArrList::[Model.MethodInstance*]New(0U);
+        var ArrList[Model.MethodInstance*]* instances = ArrList::[Model.MethodInstance*]New(0);
         var ArrList[Model.MethodInstance*]* all = this.model.MethodInstances();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(all.Get(i).method == method) {
                 instances.AddLast(all.Get(i));
             }
@@ -254,9 +254,9 @@ public class TypeIds {
 
     // InstancesOf answers the ground instances of the generic declaration d, in generic id order
     public fun ArrList[Type*]*(ast.Decl*) InstancesOf = (d) {
-        var ArrList[Type*]* instances = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* instances = ArrList::[Type*]New(0);
         var ArrList[Type*]* all = this.model.Instances();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(Members::DeclOf(all.Get(i)) == d) {
                 instances.AddLast(all.Get(i));
             }
@@ -266,7 +266,7 @@ public class TypeIds {
 
     // sortedFiles answers the files of the program m models that declare something, by path
     static fun ArrList[Source*]*(Model*) sortedFiles = (m) {
-        var ArrList[Source*]* files = ArrList::[Source*]New(0U);
+        var ArrList[Source*]* files = ArrList::[Source*]New(0);
         var Iter[(str, Source*)]* all = m.Program().sources.Iter();
         for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
             var Source* s = next.0.1;
@@ -274,16 +274,16 @@ public class TypeIds {
                 continue;
             }
             var uint at = files.Len();
-            for(; at > 0U && files.Get(at - 1U).path > s.path; at--) {}
+            for(; at > 0 && files.Get(at - 1).path > s.path; at--) {}
             files.Add(at, s);
         }
         return files;
     }
 
     static fun ArrList[Type*]*(TypeSet*) all = (set) {
-        var ArrList[Type*]* types = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* types = ArrList::[Type*]New(0);
         if(set != null) {
-            for(var uint i = 0U; i < set.Len(); i++) {
+            for(var uint i = 0; i < set.Len(); i++) {
                 types.AddLast(set.Get(i));
             }
         }
@@ -325,48 +325,48 @@ public class TypeIds {
     static fun uint(TokenKind) primitive = (keyword) {
         switch(keyword) {
             case (TokenKind::Void)
-                return 0U;
+                return 0;
             case (TokenKind::Bool)
-                return 1U;
+                return 1;
             case (TokenKind::Char)
-                return 2U;
+                return 2;
             case (TokenKind::Byte)
-                return 3U;
+                return 3;
             case (TokenKind::Int)
-                return 4U;
+                return 4;
             case (TokenKind::Float)
-                return 5U;
+                return 5;
             case (TokenKind::String)
-                return 6U;
+                return 6;
             case (TokenKind::Type)
-                return 7U;
+                return 7;
             case (TokenKind::Any)
-                return 8U;
+                return 8;
             case (TokenKind::Uint)
-                return 9U;
+                return 9;
             case (TokenKind::Int8)
-                return 11U;
+                return 11;
             case (TokenKind::Int16)
-                return 12U;
+                return 12;
             case (TokenKind::Int32)
-                return 13U;
+                return 13;
             case (TokenKind::Uint16)
-                return 14U;
+                return 14;
             case (TokenKind::Uint32)
-                return 15U;
+                return 15;
             case (TokenKind::Float8)
-                return 16U;
+                return 16;
             case (TokenKind::Float16)
-                return 17U;
+                return 17;
             case (TokenKind::Float32)
-                return 18U;
+                return 18;
             case (TokenKind::Posit8)
-                return 19U;
+                return 19;
             case (TokenKind::Posit16)
-                return 20U;
+                return 20;
             case (TokenKind::Posit32)
-                return 21U;
+                return 21;
         }
-        return 10U;
+        return 10;
     }
 }

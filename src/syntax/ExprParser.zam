@@ -35,7 +35,7 @@ public namespace ExprParser {
 
     // Parse reads an expression, a comma joining assignments into a tuple, or targets, _ discarding an element, into an assignment of several
     public fun (Expr*, Err*)(Parser*) Parse = (p) {
-        var ArrList[Expr*]* elements = ArrList::[Expr*]New(0U);
+        var ArrList[Expr*]* elements = ArrList::[Expr*]New(0);
         var Token* start = null;
         var bool discards = false;
         var bool assigns = false;
@@ -71,9 +71,9 @@ public namespace ExprParser {
                     start = element.0.start;
                 }
                 var bool assign = element.0.kind == Expr.Kind::NAry && element.0{Expr.NAry*}.operator == TokenKind::Equal;
-                if(assign && elements.Len() > 0U && !assigns) {
-                    elements.AddLast(element.0{Expr.NAry*}.operands.Get(0U));
-                    return ExprParser::assigned(p, start, elements, element.0{Expr.NAry*}.operands.Get(1U));
+                if(assign && elements.Len() > 0 && !assigns) {
+                    elements.AddLast(element.0{Expr.NAry*}.operands.Get(0));
+                    return ExprParser::assigned(p, start, elements, element.0{Expr.NAry*}.operands.Get(1));
                 }
                 assigns = assigns || assign;
                 elements.AddLast(element.0);
@@ -86,16 +86,16 @@ public namespace ExprParser {
             }
         }
         if(discards) {
-            return (null, p.Unexpected(TreeSet::[TokenKind]New(1U, TokenKind::Equal)));
-        } else if(elements.Len() == 1U) {
-            return (elements.Get(0U), null);
+            return (null, p.Unexpected(TreeSet::[TokenKind]New(1, TokenKind::Equal)));
+        } else if(elements.Len() == 1) {
+            return (elements.Get(0), null);
         }
         return (Expr.Tuple::New(elements), null);
     }
 
     // assigned answers the assignment to targets, begun at start, of first and the elements after it
     fun (Expr*, Err*)(Parser*, Token*, ArrList[Expr*]*, Expr*) assigned = (p, start, targets, first) {
-        var ArrList[Expr*]* values = ArrList::[Expr*]New(1U, first);
+        var ArrList[Expr*]* values = ArrList::[Expr*]New(1, first);
         for {
             var Token* comma, Err* err = p.Match(TokenKind::Comma);
             if(err != null) {
@@ -109,8 +109,8 @@ public namespace ExprParser {
             }
             values.AddLast(next.0);
         }
-        var Expr* value = values.Get(0U);
-        if(values.Len() > 1U) {
+        var Expr* value = values.Get(0);
+        if(values.Len() > 1) {
             value = Expr.Tuple::New(values);
         }
         return (Expr.Assign::New(start, targets, value), null);
@@ -132,7 +132,7 @@ public namespace ExprParser {
         if(right.1 != null) {
             return right;
         }
-        var ArrList[Expr*]* operands = ArrList::[Expr*]New(0U);
+        var ArrList[Expr*]* operands = ArrList::[Expr*]New(0);
         operands.AddLast(left.0);
         operands.AddLast(right.0);
         return (Expr.NAry::New(TokenKind::Equal, operands), null);
@@ -140,7 +140,7 @@ public namespace ExprParser {
 
     // ternary reads a ternary operation
     fun (Expr*, Err*)(Parser*) ternary = (p) {
-        var uint loosest = ExprParser::precedence().Len() - 1U;
+        var uint loosest = ExprParser::precedence().Len() - 1;
         var (Expr*, Err*) condition = ExprParser::nary(p, loosest);
         if(condition.1 != null) {
             return condition;
@@ -169,10 +169,10 @@ public namespace ExprParser {
     // nary reads the operators of level and those tighter
     fun (Expr*, Err*)(Parser*, uint) nary = (p, level) {
         var (Expr*, Err*) first;
-        if(level == 0U) {
+        if(level == 0) {
             first = ExprParser::prefix(p);
         } else {
-            first = ExprParser::nary(p, level - 1U);
+            first = ExprParser::nary(p, level - 1);
         }
         if(first.1 != null) {
             return first;
@@ -187,10 +187,10 @@ public namespace ExprParser {
                 return (e, null);
             }
             var (Expr*, Err*) operand;
-            if(level == 0U) {
+            if(level == 0) {
                 operand = ExprParser::prefix(p);
             } else {
-                operand = ExprParser::nary(p, level - 1U);
+                operand = ExprParser::nary(p, level - 1);
             }
             if(operand.1 != null) {
                 return operand;
@@ -200,7 +200,7 @@ public namespace ExprParser {
             if(run != null && run.operator == operator.kind && run != first.0) {
                 run.operands.AddLast(operand.0);
             } else {
-                var ArrList[Expr*]* operands = ArrList::[Expr*]New(0U);
+                var ArrList[Expr*]* operands = ArrList::[Expr*]New(0);
                 operands.AddLast(e);
                 operands.AddLast(operand.0);
                 e = Expr.NAry::New(operator.kind, operands);
@@ -356,7 +356,7 @@ public namespace ExprParser {
 
     // identifier reads what a name begins
     fun (Expr*, Err*)(Parser*, Token*) identifier = (p, start) {
-        var ArrList[Token*]* ids = ArrList::[Token*]New(0U);
+        var ArrList[Token*]* ids = ArrList::[Token*]New(0);
         ids.AddLast(start);
         for {
             var Token* period, Err* err = p.Match(TokenKind::Period);
@@ -392,7 +392,7 @@ public namespace ExprParser {
         if(err != null) {
             return (null, err);
         } else if(bracket != null) {
-            arguments = ArrList::[Type*]New(0U);
+            arguments = ArrList::[Type*]New(0);
             for {
                 var Type* argument;
                 argument, err = TypeParser::Parse(p);
@@ -419,15 +419,15 @@ public namespace ExprParser {
 
     // name answers a symbol for one id, and a path for more
     fun Expr*(ArrList[Token*]*) name = (ids) {
-        if(ids.Len() == 1U) {
-            return Expr.Symbol::New(ids.Get(0U));
+        if(ids.Len() == 1) {
+            return Expr.Symbol::New(ids.Get(0));
         }
         return Expr.Path::New(ids);
     }
 
     // call reads the arguments callee is called with
     fun (Expr*, Err*)(Parser*, Expr*) call = (p, callee) {
-        var ArrList[Expr*]* arguments = ArrList::[Expr*]New(0U);
+        var ArrList[Expr*]* arguments = ArrList::[Expr*]New(0);
         var Token* empty, Err* err = p.Match(TokenKind::RightParen);
         if(err != null) {
             return (null, err);
@@ -487,7 +487,7 @@ public namespace ExprParser {
             return (null, t.1);
         }
         var Expr* count = null;
-        for(var uint i = 0U; i < 2U; i++) {
+        for(var uint i = 0; i < 2; i++) {
             var Token* end;
             end, err = p.ConsumeAny(ExprParser::argumentEnds());
             if(err != null) {
@@ -498,7 +498,7 @@ public namespace ExprParser {
             var (Expr*, Err*) next = ExprParser::ParseAssign(p);
             if(next.1 != null) {
                 return next;
-            } else if(i == 1U) {
+            } else if(i == 1) {
                 err = p.Consume(TokenKind::RightParen).1;
                 if(err != null) {
                     return (null, err);
@@ -543,7 +543,7 @@ public namespace ExprParser {
 
     // ParameterNames reads the names of a function's parameters
     fun (ArrList[Token*]*, Err*)(Parser*) ParameterNames = (p) {
-        var ArrList[Token*]* names = ArrList::[Token*]New(0U);
+        var ArrList[Token*]* names = ArrList::[Token*]New(0);
         var Token* empty, Err* err = p.Match(TokenKind::RightParen);
         if(err != null) {
             return (null, err);
@@ -571,7 +571,7 @@ public namespace ExprParser {
     // parameterNames answers the tokens a parameter is named by
     fun TreeSet[TokenKind]*() parameterNames = () {
         if(ExprParser::parameterNamesSet == null) {
-            ExprParser::parameterNamesSet = TreeSet::[TokenKind]New(2U, TokenKind::Identifier, TokenKind::Underscore);
+            ExprParser::parameterNamesSet = TreeSet::[TokenKind]New(2, TokenKind::Identifier, TokenKind::Underscore);
         }
         return ExprParser::parameterNamesSet;
     }
@@ -579,19 +579,19 @@ public namespace ExprParser {
     // precedence answers the operators of each n-ary level, tightest first
     fun ArrList[TreeSet[TokenKind]*]*() precedence = () {
         if(ExprParser::precedenceLevels == null) {
-            var ArrList[TreeSet[TokenKind]*]* levels = ArrList::[TreeSet[TokenKind]*]New(0U);
-            levels.AddLast(TreeSet::[TokenKind]New(3U, TokenKind::Star, TokenKind::Slash, TokenKind::Percent));
-            levels.AddLast(TreeSet::[TokenKind]New(2U, TokenKind::Plus, TokenKind::Minus));
-            levels.AddLast(TreeSet::[TokenKind]New(3U, TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater));
-            levels.AddLast(TreeSet::[TokenKind]New(6U, TokenKind::Less, TokenKind::Greater, TokenKind::LessEqual,
+            var ArrList[TreeSet[TokenKind]*]* levels = ArrList::[TreeSet[TokenKind]*]New(0);
+            levels.AddLast(TreeSet::[TokenKind]New(3, TokenKind::Star, TokenKind::Slash, TokenKind::Percent));
+            levels.AddLast(TreeSet::[TokenKind]New(2, TokenKind::Plus, TokenKind::Minus));
+            levels.AddLast(TreeSet::[TokenKind]New(3, TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater));
+            levels.AddLast(TreeSet::[TokenKind]New(6, TokenKind::Less, TokenKind::Greater, TokenKind::LessEqual,
                 TokenKind::GreaterEqual, TokenKind::Spaceship, TokenKind::Subtype));
-            levels.AddLast(TreeSet::[TokenKind]New(2U, TokenKind::EqualEqual, TokenKind::BangEqual));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::And));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::Caret));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::Or));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::AndAnd));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::OrOr));
-            levels.AddLast(TreeSet::[TokenKind]New(1U, TokenKind::QuestionQuestion));
+            levels.AddLast(TreeSet::[TokenKind]New(2, TokenKind::EqualEqual, TokenKind::BangEqual));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::And));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::Caret));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::Or));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::AndAnd));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::OrOr));
+            levels.AddLast(TreeSet::[TokenKind]New(1, TokenKind::QuestionQuestion));
             ExprParser::precedenceLevels = levels;
         }
         return ExprParser::precedenceLevels;
@@ -600,7 +600,7 @@ public namespace ExprParser {
     // prefixKinds answers the operators written before an operand
     fun TreeSet[TokenKind]*() prefixKinds = () {
         if(ExprParser::prefixKindsSet == null) {
-            ExprParser::prefixKindsSet = TreeSet::[TokenKind]New(10U, TokenKind::PlusPlus, TokenKind::MinusMinus,
+            ExprParser::prefixKindsSet = TreeSet::[TokenKind]New(10, TokenKind::PlusPlus, TokenKind::MinusMinus,
                 TokenKind::Bang, TokenKind::Tilde, TokenKind::Minus, TokenKind::Plus, TokenKind::Star, TokenKind::And,
                 TokenKind::Hash, TokenKind::At);
         }
@@ -610,7 +610,7 @@ public namespace ExprParser {
     // postfixKinds answers the tokens that begin what is written after an operand
     fun TreeSet[TokenKind]*() postfixKinds = () {
         if(ExprParser::postfixKindsSet == null) {
-            ExprParser::postfixKindsSet = TreeSet::[TokenKind]New(6U, TokenKind::PlusPlus, TokenKind::MinusMinus,
+            ExprParser::postfixKindsSet = TreeSet::[TokenKind]New(6, TokenKind::PlusPlus, TokenKind::MinusMinus,
                 TokenKind::Period, TokenKind::LeftBracket, TokenKind::LeftParen, TokenKind::LeftBrace);
         }
         return ExprParser::postfixKindsSet;
@@ -619,7 +619,7 @@ public namespace ExprParser {
     // primaryKinds answers the tokens a primary begins with
     fun TreeSet[TokenKind]*() primaryKinds = () {
         if(ExprParser::primaryKindsSet == null) {
-            ExprParser::primaryKindsSet = TreeSet::[TokenKind]New(19U, TokenKind::Lambda, TokenKind::IntLiteral, TokenKind::UintLiteral,
+            ExprParser::primaryKindsSet = TreeSet::[TokenKind]New(19, TokenKind::Lambda, TokenKind::IntLiteral, TokenKind::UintLiteral,
                 TokenKind::FloatLiteral, TokenKind::PositLiteral, TokenKind::True, TokenKind::False,
                 TokenKind::CharLiteral, TokenKind::StringLiteral, TokenKind::Identifier, TokenKind::This,
                 TokenKind::Super, TokenKind::Null, TokenKind::Native, TokenKind::New, TokenKind::Type,
@@ -631,7 +631,7 @@ public namespace ExprParser {
     // fieldNames answers the tokens a field selected out of a value is named by
     fun TreeSet[TokenKind]*() fieldNames = () {
         if(ExprParser::fieldNamesSet == null) {
-            ExprParser::fieldNamesSet = TreeSet::[TokenKind]New(2U, TokenKind::Identifier, TokenKind::IntLiteral);
+            ExprParser::fieldNamesSet = TreeSet::[TokenKind]New(2, TokenKind::Identifier, TokenKind::IntLiteral);
         }
         return ExprParser::fieldNamesSet;
     }
@@ -639,7 +639,7 @@ public namespace ExprParser {
     // argumentEnds answers the tokens that follow an argument
     fun TreeSet[TokenKind]*() argumentEnds = () {
         if(ExprParser::argumentEndsSet == null) {
-            ExprParser::argumentEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::RightParen);
+            ExprParser::argumentEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::RightParen);
         }
         return ExprParser::argumentEndsSet;
     }
@@ -647,7 +647,7 @@ public namespace ExprParser {
     // typeArgumentEnds answers the tokens that follow a type argument of a generic method
     fun TreeSet[TokenKind]*() typeArgumentEnds = () {
         if(ExprParser::typeArgumentEndsSet == null) {
-            ExprParser::typeArgumentEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::RightBracket);
+            ExprParser::typeArgumentEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::RightBracket);
         }
         return ExprParser::typeArgumentEndsSet;
     }

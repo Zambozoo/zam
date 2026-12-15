@@ -31,7 +31,7 @@ public abstract Field {
 
     // open writes the parenthesis a field begins with, its keyword and its modifiers
     static fun str(str, Modifier.Set) open = (keyword, modifiers) {
-        if(modifiers == 0U) {
+        if(modifiers == 0) {
             return "(" + keyword;
         }
         return "(" + keyword + " " + Modifier::Names(modifiers);
@@ -40,6 +40,8 @@ public abstract Field {
     // Member is a variable
     public class Member <: Field* {
         public var Type* declared;
+        // width is the literal a bit field's width is written with, or null for a whole member
+        public var Token* width;
         // init is the expression the member is initialized to, or null for none
         public var Expr* init;
 
@@ -54,7 +56,11 @@ public abstract Field {
         }
 
         public fun str() Str = () {
-            var str out = Field::open("var", this.modifiers) + " " + this.declared.Str() + " " + this.name.value{str};
+            var str out = Field::open("var", this.modifiers) + " " + this.declared.Str();
+            if(this.width != null) {
+                out = out + ":" + this.width.value{uint}{str};
+            }
+            out = out + " " + this.name.value{str};
             if(this.init != null) {
                 out = out + " " + this.init.Str();
             }
@@ -108,7 +114,7 @@ public abstract Field {
             var Value* f = new(Value);
             f.kind = Kind::Value;
             f.start = name;
-            f.modifiers = 0U;
+            f.modifiers = 0;
             f.name = name;
             return f;
         }

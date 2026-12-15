@@ -874,6 +874,13 @@ static bool equalValues(ZamThread *thread, ZamTypeID leftType,
             if (leftType.tailLength != 0 && index + 1 == count)
                 memberType.arrayLength = leftType.tailLength;
 
+            if (zam_member_bit_width(&member) != 0) {
+                const uint8_t *l = zam_thread_location_address(thread, leftLocation + leftHeader + member.offset);
+                const uint8_t *r = zam_thread_location_address(thread, rightLocation + rightHeader + member.offset);
+                if (zam_member_bits(&member, l) != zam_member_bits(&member, r))
+                    return false;
+                continue;
+            }
             if (!equalValues(thread, memberType, leftLocation + leftHeader + member.offset,
                              memberType, rightLocation + rightHeader + member.offset))
                 return false;

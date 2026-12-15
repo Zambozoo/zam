@@ -23,7 +23,7 @@ public namespace Pack {
     public var str$ Version = "dev";
 
     // Libraries are the libraries of a pack the runtime's natives wrap, each before those it calls
-    public var Arr[str]* Libraries = Arr::[str]New(17U, "-lcurl", "-lssl", "-lcrypto", "-larchive", "-lxml2", "-ljson-c", "-lyaml", "-lbson2", "-lcbor",
+    public var Arr[str]* Libraries = Arr::[str]New(17, "-lcurl", "-lssl", "-lcrypto", "-larchive", "-lxml2", "-ljson-c", "-lyaml", "-lbson2", "-lcbor",
         "-lllhttp", "-lsodium", "-lbrotlienc", "-lbrotlidec", "-lbrotlicommon", "-lzstd", "-llz4", "-lz");
 
     // releasesURL is where zam's releases are downloaded from
@@ -81,7 +81,7 @@ public namespace Pack {
             return (pack, null);
         }
         if(Strs::HasSuffix(releases, "/")) {
-            releases = Strs::Slice(releases, 0U, Strs::ByteLen(releases) - 1U);
+            releases = Strs::Slice(releases, 0, Strs::ByteLen(releases) - 1);
         }
         var str release = releases + "/" + version;
         var str name = "zam-pack-" + version + "-" + t.name + ".tar.zst";
@@ -125,10 +125,10 @@ public namespace Pack {
     // CFlags answers the flags C is compiled with against the headers of pack
     public fun ArrList[str]*(str) CFlags = (pack) {
         var str include = Paths::Join(pack, "include");
-        var ArrList[str]* flags = ArrList::[str]New(5U, "-DCURL_STATICLIB", "-DBSON_STATIC", "-DLIBXML_STATIC", "-I" + include, "-I" + Paths::Join(include, "libxml2"));
+        var ArrList[str]* flags = ArrList::[str]New(5, "-DCURL_STATICLIB", "-DBSON_STATIC", "-DLIBXML_STATIC", "-I" + include, "-I" + Paths::Join(include, "libxml2"));
         var Arr[str]* names, Err* err = FS::ReadDir(include);
         if(err == null) {
-            for(var uint i = 0U; i < names.Len(); i++) {
+            for(var uint i = 0; i < names.Len(); i++) {
                 if(Strs::HasPrefix(names.Get(i), "bson-")) {
                     flags.AddLast("-I" + Paths::Join(include, names.Get(i)));
                 }
@@ -149,11 +149,11 @@ public namespace Pack {
             return ("", err);
         }
         var Arr[str]* lines = Strs::Split(sums, '\n'{byte});
-        for(var uint i = 0U; i < lines.Len(); i++) {
+        for(var uint i = 0; i < lines.Len(); i++) {
             var str line = lines.Get(i);
             var uint at, bool ok = Strs::Index(line, "  ");
-            if(ok && Strs::Slice(line, at + 2U, Strs::ByteLen(line)) == name) {
-                return (Strs::Slice(line, 0U, at), null);
+            if(ok && Strs::Slice(line, at + 2, Strs::ByteLen(line)) == name) {
+                return (Strs::Slice(line, 0, at), null);
             }
         }
         return ("", Errs::NoChecksum(release, name));
@@ -164,7 +164,7 @@ public namespace Pack {
         var HTTP.Response* response, Err* err = HTTP::Get(url);
         if(err != null) {
             return ("", StrErr::New("cannot download " + url + ": " + err.Err()));
-        } else if(response.status != 200U) {
+        } else if(response.status != 200) {
             response.ReadBody();
             return ("", Errs::Download(url, response.status));
         }

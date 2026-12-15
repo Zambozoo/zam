@@ -44,7 +44,7 @@ public class Project {
     public var TreeMap[str, str]* dependencies;
 
     // FileNames is the names a project file is written under
-    public static var Arr[str]* FileNames = Arr::[str]New(2U, "zam.yml", "zam.yaml");
+    public static var Arr[str]* FileNames = Arr::[str]New(2, "zam.yml", "zam.yaml");
 
     // Implicit answers the project of entry compiled without a project file
     public static fun Project*(str) Implicit = (entry) {
@@ -102,7 +102,7 @@ public class Project {
                 return (null, Errs::NotA("dependencies", "mapping"));
             }
             var Arr[str]* pkgs = dependencies.Keys();
-            for(var uint i = 0U; i < pkgs.Len(); i++) {
+            for(var uint i = 0; i < pkgs.Len(); i++) {
                 var YAML* entry = dependencies.Get(pkgs.Get(i)).0;
                 var Dependency* d = new(Dependency);
                 d.pkg = pkgs.Get(i);
@@ -139,10 +139,10 @@ public class Project {
         p.root = "";
         p.name = "";
         p.version = "";
-        p.links = ArrList::[str]New(0U);
-        p.files = ArrList::[str]New(0U);
-        p.declared = ArrList::[Dependency*]New(0U);
-        p.dependencies = TreeMap::[str, str]New(0U);
+        p.links = ArrList::[str]New(0);
+        p.files = ArrList::[str]New(0);
+        p.declared = ArrList::[Dependency*]New(0);
+        p.dependencies = TreeMap::[str, str]New(0);
         return p;
     }
 
@@ -167,7 +167,7 @@ public class Project {
         } else if(value.Kind() != YAML.Kind::Seq) {
             return Errs::NotA("native." + key, "list");
         }
-        for(var uint i = 0U; i < value.Len(); i++) {
+        for(var uint i = 0; i < value.Len(); i++) {
             var YAML* item = value.At(i);
             var YAML.Kind kind = item.Kind();
             if(kind == YAML.Kind::Seq || kind == YAML.Kind::Map) {

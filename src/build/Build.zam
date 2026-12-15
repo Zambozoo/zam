@@ -22,7 +22,7 @@ import {
 // Build links a program's object into an executable
 public namespace Build {
     // stackBytes is how much stack a Windows executable's main thread is given
-    var uint$ stackBytes = 16777216U;
+    var uint$ stackBytes = 16777216;
 
     // Formatters is the lldb script zam's values are shown with, beside the runtime under runtime
     public fun str(str) Formatters = (runtime) {
@@ -86,8 +86,8 @@ public namespace Build {
             return ("", err);
         }
 
-        var ArrList[str]* inputs = ArrList::[str]New(1U, objectPath);
-        for(var uint i = 0U; i < natives.Len(); i++) {
+        var ArrList[str]* inputs = ArrList::[str]New(1, objectPath);
+        for(var uint i = 0; i < natives.Len(); i++) {
             inputs.AddLast(natives.Get(i));
         }
         if(archive != "") {
@@ -107,7 +107,7 @@ public namespace Build {
         }
         if(debuggable && t.os == "macos") {
             var Process.Result dsym;
-            dsym, err = Process::Run("", Arr::[str]New(2U, "dsymutil", executable), Arr::[str]New(0U));
+            dsym, err = Process::Run("", Arr::[str]New(2, "dsymutil", executable), Arr::[str]New(0));
             if(err != null) {
                 return ("", err);
             } else if(dsym.code != 0) {
@@ -129,12 +129,12 @@ public namespace Build {
         if(err != null) {
             return (0, err);
         }
-        var ArrList[str]* argv = ArrList::[str]New(1U, FS::FromSlash(linked));
-        for(var uint i = 0U; i < cmd.runArgs.Len(); i++) {
+        var ArrList[str]* argv = ArrList::[str]New(1, FS::FromSlash(linked));
+        for(var uint i = 0; i < cmd.runArgs.Len(); i++) {
             argv.AddLast(cmd.runArgs.Get(i));
         }
         var Process.Child* child;
-        child, err = Process::Start("", argv.Arr(), Arr::[str]New(0U), Process.Stdio::Inherit, Arr::[System.Signal]New(2U, System.Signal::SIGINT, System.Signal::SIGTERM));
+        child, err = Process::Start("", argv.Arr(), Arr::[str]New(0), Process.Stdio::Inherit, Arr::[System.Signal]New(2, System.Signal::SIGINT, System.Signal::SIGTERM));
         if(err != null) {
             return (0, StrErr::New("cannot start program: " + err.Err()));
         }
@@ -165,7 +165,7 @@ public namespace Build {
     // linkArgs answers zig's arguments linking inputs into an executable for t, dropping what nothing reaches when an input holds the whole runtime
     fun (ArrList[str]*, Err*)(Target, str, str, ArrList[str]*, ArrList[str]*, bool, bool) linkArgs = (t, pack, output, inputs, links, debuggable, strip) {
         var str lib = Paths::Join(pack, "lib");
-        var ArrList[str]* argv = ArrList::[str]New(6U, "zig", "cc", "-target", t.zig, "-o", output);
+        var ArrList[str]* argv = ArrList::[str]New(6, "zig", "cc", "-target", t.zig, "-o", output);
         if(strip) {
             argv.AddLast(t.os == "macos" ? "-Wl,-dead_strip" : "-Wl,--gc-sections");
         }
@@ -186,17 +186,17 @@ public namespace Build {
             }
             argv.AddLast("-Wl,--stack," + Build::stackBytes{str});
         }
-        for(var uint i = 0U; i < inputs.Len(); i++) {
+        for(var uint i = 0; i < inputs.Len(); i++) {
             argv.AddLast(inputs.Get(i));
         }
         argv.AddLast("-L" + lib);
         if(t.os == "linux") {
             argv.AddLast("-Wl,--start-group");
         }
-        for(var uint i = 0U; i < Pack::Libraries.Len(); i++) {
+        for(var uint i = 0; i < Pack::Libraries.Len(); i++) {
             argv.AddLast(Pack::Libraries.Get(i));
         }
-        for(var uint i = 0U; i < links.Len(); i++) {
+        for(var uint i = 0; i < links.Len(); i++) {
             argv.AddLast(links.Get(i));
         }
         if(t.os == "linux") {
@@ -211,10 +211,10 @@ public namespace Build {
             if(err != null) {
                 return (null, err);
             }
-            for(var uint i = 0U; i < names.Len(); i++) {
+            for(var uint i = 0; i < names.Len(); i++) {
                 var str name = names.Get(i);
                 if(Strs::HasSuffix(name, ".lib") && !Strs::HasPrefix(name, "api-ms-win-crt") && name != "compiler_rt.lib" && !Strs::HasPrefix(name, "libmingw")) {
-                    argv.AddLast("-l" + Strs::Slice(name, 0U, Strs::ByteLen(name) - 4U));
+                    argv.AddLast("-l" + Strs::Slice(name, 0, Strs::ByteLen(name) - 4));
                 }
             }
         }

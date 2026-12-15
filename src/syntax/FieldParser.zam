@@ -96,23 +96,23 @@ public namespace FieldParser {
 
     // Modifiers reads the modifiers written before a field or declaration
     public fun (Modifier.Set, Err*)(Parser*) Modifiers = (p) {
-        var Modifier.Set modifiers = 0U;
+        var Modifier.Set modifiers = 0;
         for {
             var Token* tok, Err* err = p.MatchAny(FieldParser::modifierKinds());
             if(err != null) {
-                return (0U, err);
+                return (0, err);
             } else if(tok == null) {
                 break;
             }
             var Modifier m = FieldParser::modifier(tok.kind);
             if(m.In(modifiers)) {
-                return (0U, Errs::DuplicateModifier(m));
+                return (0, Errs::DuplicateModifier(m));
             }
             modifiers = modifiers | m.Bit();
         }
         var Err* err = FieldParser::collisions(modifiers);
         if(err != null) {
-            return (0U, err);
+            return (0, err);
         }
         return (modifiers, null);
     }
@@ -163,7 +163,7 @@ public namespace FieldParser {
         if(err != null) {
             return (value, err);
         }
-        var ArrList[Expr*]* arguments = ArrList::[Expr*]New(0U);
+        var ArrList[Expr*]* arguments = ArrList::[Expr*]New(0);
         var Token* empty;
         empty, err = p.Match(TokenKind::RightParen);
         if(err != null) {
@@ -193,11 +193,11 @@ public namespace FieldParser {
     // collisions answers the error for the first pair of modifiers that cannot be written together
     fun Err*(Modifier.Set) collisions = (modifiers) {
         var Arr[Modifier]* all = Enums::[Modifier]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(!all.Get(i).In(modifiers)) {
                 continue;
             }
-            for(var uint j = 0U; j < all.Len(); j++) {
+            for(var uint j = 0; j < all.Len(); j++) {
                 if(all.Get(j).In(modifiers) && FieldParser::collides(all.Get(i), all.Get(j))) {
                     return Errs::ModifierCollision(all.Get(i), all.Get(j));
                 }
@@ -250,11 +250,24 @@ public namespace FieldParser {
         if(declared.1 != null) {
             return (null, declared.1);
         }
+        var (Token*, Err*) colon = p.Match(TokenKind::Colon);
+        if(colon.1 != null) {
+            return (null, colon.1);
+        }
+        var Token* width = null;
+        if(colon.0 != null) {
+            var (Token*, Err*) w = p.Consume(TokenKind::IntLiteral);
+            if(w.1 != null) {
+                return (null, w.1);
+            }
+            width = w.0;
+        }
         var (Token*, Err*) name = p.Consume(TokenKind::Identifier);
         if(name.1 != null) {
             return (null, name.1);
         }
         var Field.Member* f = Field.Member::New(start, modifiers, declared.0, name.0);
+        f.width = width;
 
         var (Token*, Err*) equal = p.Match(TokenKind::Equal);
         if(equal.1 != null) {
@@ -346,7 +359,7 @@ public namespace FieldParser {
     // broken keeps f, with an empty broken body for none read, alongside err
     fun (Field*, Err*)(Field.Method*, Err*) broken = (f, err) {
         if(f.body == null) {
-            f.body = Stmt.Block::New(f.name, ArrList::[Stmt*]New(0U), true);
+            f.body = Stmt.Block::New(f.name, ArrList::[Stmt*]New(0), true);
         }
         return (f, err);
     }
@@ -354,7 +367,7 @@ public namespace FieldParser {
     // modifierKinds answers the tokens that write a modifier
     fun TreeSet[TokenKind]*() modifierKinds = () {
         if(FieldParser::modifierKindsSet == null) {
-            FieldParser::modifierKindsSet = TreeSet::[TokenKind]New(5U, TokenKind::Public, TokenKind::Private,
+            FieldParser::modifierKindsSet = TreeSet::[TokenKind]New(5, TokenKind::Public, TokenKind::Private,
                 TokenKind::Protected, TokenKind::Static, TokenKind::Virtual);
         }
         return FieldParser::modifierKindsSet;
@@ -363,8 +376,8 @@ public namespace FieldParser {
     // fieldKinds answers the keywords a field begins with
     fun TreeSet[TokenKind]*() fieldKinds = () {
         if(FieldParser::fieldKindsSet == null) {
-            FieldParser::fieldKindsSet = TreeSet::[TokenKind]New(9U, TokenKind::Var, TokenKind::Fun, TokenKind::Abstract,
-                TokenKind::Alias, TokenKind::Class, TokenKind::Enum, TokenKind::Interface, TokenKind::Namespace, TokenKind::Struct);
+            FieldParser::fieldKindsSet = TreeSet::[TokenKind]New(10, TokenKind::Var, TokenKind::Fun, TokenKind::Abstract,
+                TokenKind::Alias, TokenKind::Class, TokenKind::Enum, TokenKind::Interface, TokenKind::Namespace, TokenKind::Struct, TokenKind::Union);
         }
         return FieldParser::fieldKindsSet;
     }

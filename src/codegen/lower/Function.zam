@@ -20,15 +20,15 @@ import {
 // Function compiles one function
 public class Function {
     // headerWords is how many words of a frame come before its slots
-    static var uint$ headerWords = 3U;
+    static var uint$ headerWords = 3;
     // lineWord is the word of a frame its line is
-    static var uint$ lineWord = 2U;
+    static var uint$ lineWord = 2;
 
     // typeIDWords is how many words a type id is
-    static var uint$ typeIDWords = 3U;
+    static var uint$ typeIDWords = 3;
 
     // handlerWords is how many words a ZamHandler is given, ZAMHANDLER_WORDS
-    static var uint$ handlerWords = 80U;
+    static var uint$ handlerWords = 80;
 
     // Local is a local's slot and type
     class Local {
@@ -123,16 +123,16 @@ public class Function {
         e.p = p;
         e.fn = fn;
         e.decl = decl;
-        e.roots = ArrList::[Value*]New(0U);
+        e.roots = ArrList::[Value*]New(0);
         e.reason = "";
-        e.locals = HashMap::[Token*, Local*]New(0U);
-        e.named = HashMap::[str, Local*]New(0U);
+        e.locals = HashMap::[Token*, Local*]New(0);
+        e.named = HashMap::[str, Local*]New(0);
         e.name = "";
-        e.temps = ArrList::[Local*]New(0U);
-        e.scopes = ArrList::[Scope*]New(0U);
-        e.loops = ArrList::[Loop*]New(0U);
+        e.temps = ArrList::[Local*]New(0);
+        e.scopes = ArrList::[Scope*]New(0);
+        e.loops = ArrList::[Loop*]New(0);
         e.labelled = "";
-        e.defers = ArrList::[Defer*]New(0U);
+        e.defers = ArrList::[Defer*]New(0);
         e.b = Builder::New(fn);
         e.x = Expressions::New(e);
         e.entry = fn.AddBlock();
@@ -143,9 +143,9 @@ public class Function {
         e.info = p.module.AddGlobal(fn.name + ".frame", p.frameInfoType, Value::Zero(p.frameInfoType));
         e.info.constant = true;
         e.info.linkage = "private";
-        p.Call(e.b, "zamrt_frame_push", ArrList::[Value*]New(3U, e.threadValue(), e.frameValue(), e.info.Ref()));
-        e.push = e.entry.instrs.Get(e.entry.instrs.Len() - 1U);
-        e.slots = e.b.Gep(IrType::Int(64U), e.frameValue(), ArrList::[Value*]New(1U, Program::Word(Function::headerWords)), true);
+        p.Call(e.b, "zamrt_frame_push", ArrList::[Value*]New(3, e.threadValue(), e.frameValue(), e.info.Ref()));
+        e.push = e.entry.instrs.Get(e.entry.instrs.Len() - 1);
+        e.slots = e.b.Gep(IrType::Int(64), e.frameValue(), ArrList::[Value*]New(1, Program::Word(Function::headerWords)), true);
         e.b.At(e.body);
         e.pushScope();
         return e;
@@ -167,7 +167,7 @@ public class Function {
         this.scope = this.p.debug.Function(this.fn, name, path, this.startLine);
         this.debugged = true;
         this.line = this.startLine;
-        this.locate(this.line, 0U);
+        this.locate(this.line, 0);
         this.push.dbg = this.b.Location;
     }
 
@@ -182,19 +182,19 @@ public class Function {
     public fun void(Type.Function*, ArrList[Token*]*, ArrList[Local*]*, Local*, ast.Stmt*) Lambda = (t, names, captures, self, body) {
         this.volatile = Function::defersIn(body);
         this.parameters(t, null, names);
-        var ArrList[Local*]* all = ArrList::[Local*]New(0U);
-        for(var uint i = 0U; i < captures.Len(); i++) {
+        var ArrList[Local*]* all = ArrList::[Local*]New(0);
+        for(var uint i = 0; i < captures.Len(); i++) {
             all.AddLast(captures.Get(i));
         }
         if(self != null) {
             all.AddLast(self);
         }
-        if(all.Len() > 0U && this.reason == "") {
-            var Value* entries = this.p.Call(this.b, "zamrt_closure_captures", ArrList::[Value*]New(1U, this.fn.params.Get(1U)));
-            var uint base = 0U;
-            for(var uint i = 0U; i < all.Len(); i++) {
+        if(all.Len() > 0 && this.reason == "") {
+            var Value* entries = this.p.Call(this.b, "zamrt_closure_captures", ArrList::[Value*]New(1, this.fn.params.Get(1)));
+            var uint base = 0;
+            for(var uint i = 0; i < all.Len(); i++) {
                 var Local* captured = all.Get(i);
-                var Value* at = this.b.Gep(IrType::Int(64U), entries, ArrList::[Value*]New(1U, Program::Word(base + Function::typeIDWords)), true);
+                var Value* at = this.b.Gep(IrType::Int(64), entries, ArrList::[Value*]New(1, Program::Word(base + Function::typeIDWords)), true);
                 var Local* local = new(Local);
                 local.slot = this.local(captured.ty);
                 local.ty = captured.ty;
@@ -216,14 +216,14 @@ public class Function {
 
     // parameters copies the receiver of type receiver, when there is one, and the parameters of t named names out of the arguments into slots of their own
     fun void(Type.Function*, Type*, ArrList[Token*]*) parameters = (t, receiver, names) {
-        var Value* args = this.fn.params.Get(2U);
-        var uint word = 0U;
+        var Value* args = this.fn.params.Get(2);
+        var uint word = 0;
         if(receiver != null) {
             this.self = this.copyArgument(args, word, null, receiver);
             this.describe("this", this.self.slot, receiver);
             word++;
         }
-        for(var uint i = 0U; i < t.parameters.Len() && this.reason == ""; i++) {
+        for(var uint i = 0; i < t.parameters.Len() && this.reason == ""; i++) {
             var Type* bound = Function::bound(t.parameters.Get(i));
             if(!this.x.Held(bound)) {
                 this.Unsupported("parameter of type " + bound.Text());
@@ -243,7 +243,7 @@ public class Function {
         if(this.reason != "") {
             return;
         }
-        this.p.Call(this.b, "zamrt_safepoint", ArrList::[Value*]New(1U, this.threadValue()));
+        this.p.Call(this.b, "zamrt_safepoint", ArrList::[Value*]New(1, this.threadValue()));
         if(!Function::isVoid(t.returns)) {
             if(!this.x.Held(t.returns)) {
                 this.Unsupported("a return of type " + t.returns.Text());
@@ -257,13 +257,13 @@ public class Function {
 
     // Safepoint polls for a collection, which nothing may run before a function's values are rooted
     public fun void() Safepoint = () {
-        this.p.Call(this.b, "zamrt_safepoint", ArrList::[Value*]New(1U, this.threadValue()));
+        this.p.Call(this.b, "zamrt_safepoint", ArrList::[Value*]New(1, this.threadValue()));
     }
 
     // CallEntry calls fn, a compiled function, with no receiver, arguments or result
     public fun void(Value*) CallEntry = (target) {
         var Value* none = Value::Null();
-        this.b.Call(this.p.entryType, target, ArrList::[Value*]New(4U, this.threadValue(), none, none, none));
+        this.b.Call(this.p.entryType, target, ArrList::[Value*]New(4, this.threadValue(), none, none, none));
     }
 
     // Unsupported marks the function as one native compilation cannot compile yet, for why
@@ -291,10 +291,10 @@ public class Function {
     // Initializer compiles setting each of members of a fresh instance of t to what it is initialized to
     public fun void(Type*, ArrList[Members.Field*]*) Initializer = (t, members) {
         var Type* receiver = Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t);
-        this.self = this.copyArgument(this.fn.params.Get(2U), 0U, null, receiver);
+        this.self = this.copyArgument(this.fn.params.Get(2), 0, null, receiver);
         this.describe("this", this.self.slot, receiver);
         this.Safepoint();
-        for(var uint i = 0U; i < members.Len() && this.reason == ""; i++) {
+        for(var uint i = 0; i < members.Len() && this.reason == ""; i++) {
             var Members.Field* f = members.Get(i);
             this.decl = f.owner;
             this.bindings = null;
@@ -302,7 +302,7 @@ public class Function {
             if(instance != null) {
                 this.bindings = Members::BindingsOf(instance);
             }
-            var Value* self = this.b.Load(IrType::Int(64U), this.slot(this.self.slot), false, 0U);
+            var Value* self = this.b.Load(IrType::Int(64), this.slot(this.self.slot), false, 0);
             var Expressions.Place* pl = this.x.memberPlace(self, receiver, f.name);
             if(pl != null) {
                 this.x.store(pl, this.x.As(f.field{ast.Field.Member*}.init, pl.ty));
@@ -312,20 +312,20 @@ public class Function {
 
     // StaticClosure stores the closure the static method is named as a value by in its static
     public fun void(ast.Field.Method*) StaticClosure = (method) {
-        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5U, this.threadValue(),
-            this.p.TypeID(this.p.model.TypeOf(method.signature)), this.p.functionFor(method).Ref(), Program::Word(0U), Program::Word(0U)));
-        this.b.Store(this.b.Cast("ptrtoint", closure, IrType::Int(64U)), this.staticAt(this.p.statics.FieldSlot(method)), false, 0U);
+        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5, this.threadValue(),
+            this.p.TypeID(this.p.model.TypeOf(method.signature)), this.p.functionFor(method).Ref(), Program::Word(0), Program::Word(0)));
+        this.b.Store(this.b.Cast("ptrtoint", closure, IrType::Int(64)), this.staticAt(this.p.statics.FieldSlot(method)), false, 0);
     }
 
     // ImplicitStr compiles the Str a struct or enum of type t is given when it writes none, (*this){any}{str}: its value boxed and written out as a value is, by its type and where it lies
     public fun void(Type*) ImplicitStr = (t) {
         var Type* text = Type.Primitive::New(null, TokenKind::String);
         var Type* boxed = Type.Primitive::New(null, TokenKind::Any);
-        this.parameters(Type.Function::New(null, text, ArrList::[Type*]New(0U)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t), null);
+        this.parameters(Type.Function::New(null, text, ArrList::[Type*]New(0)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t), null);
         this.Safepoint();
         this.returns = text;
         this.returnSlot = this.local(text);
-        var Value* self = this.b.Load(IrType::Int(64U), this.slot(this.self.slot), false, 0U);
+        var Value* self = this.b.Load(IrType::Int(64), this.slot(this.self.slot), false, 0);
         this.x.nullCheck(self, Expressions::nullDereference);
         var Expressions.Place* pl = new(Expressions.Place);
         pl.address = this.b.Cast("inttoptr", self, IrType::Ptr());
@@ -339,10 +339,10 @@ public class Function {
 
     // Intrinsic compiles computing the intrinsic id, called as ft for the enum enumType or null, over arguments of params
     public fun void(str, Type.Function*, Type*, ArrList[Type*]*) Intrinsic = (id, ft, enumType, params) {
-        var ArrList[Value*]* args = ArrList::[Value*]New(0U);
-        var uint word = 0U;
-        for(var uint i = 0U; i < params.Len(); i++) {
-            var Local* local = this.copyArgument(this.fn.params.Get(2U), word, null, params.Get(i));
+        var ArrList[Value*]* args = ArrList::[Value*]New(0);
+        var uint word = 0;
+        for(var uint i = 0; i < params.Len(); i++) {
+            var Local* local = this.copyArgument(this.fn.params.Get(2), word, null, params.Get(i));
             args.AddLast(this.x.load(this.x.SlotPlace(local.slot, local.ty)));
             word = word + this.x.Words(local.ty);
         }
@@ -374,7 +374,7 @@ public class Function {
         if(!this.b.Terminated()) {
             this.fallthrough();
         }
-        if(this.defers.Len() > 0U) {
+        if(this.defers.Len() > 0) {
             this.landing();
             if(this.reason != "") {
                 this.trap();
@@ -382,18 +382,18 @@ public class Function {
             }
         } else {
             this.b.At(this.entry);
-            this.locate(this.startLine, 0U);
+            this.locate(this.startLine, 0);
             this.b.Br(this.body);
         }
         this.alloca.text = this.frame + " = alloca i64, i64 " + (Function::headerWords + this.slotCount){str};
         var Value* rootTable = Value::Null();
-        if(this.roots.Len() > 0U) {
+        if(this.roots.Len() > 0) {
             var Module.Global* table = this.p.module.AddGlobal(this.fn.name + ".roots", IrType::Array(this.roots.Len(), this.p.rootType), Value::Array(this.p.rootType, this.roots));
             table.constant = true;
             table.linkage = "private";
             rootTable = table.Ref();
         }
-        this.info.init = Value::Struct(this.p.frameInfoType, ArrList::[Value*]New(4U,
+        this.info.init = Value::Struct(this.p.frameInfoType, ArrList::[Value*]New(4,
             Program::Word(this.functionID), Program::Word(this.slotCount), Program::Word(this.roots.Len()), rootTable));
     }
 
@@ -404,7 +404,7 @@ public class Function {
         var Module.Global* message = this.p.Text(what);
         var Builder* b = Builder::New(this.fn);
         b.At(this.fn.AddBlock());
-        this.p.Call(b, "zamrt_unsupported", ArrList::[Value*]New(2U, this.threadValue(), message.Ref()));
+        this.p.Call(b, "zamrt_unsupported", ArrList::[Value*]New(2, this.threadValue(), message.Ref()));
         b.Unreachable();
         this.p.Trapped(what);
     }
@@ -428,8 +428,8 @@ public class Function {
         if(this.reason == "" && !this.b.Terminated()) {
             for(var uint i = held; i < this.temps.Len(); i++) {
                 var Local* temp = this.temps.Get(i);
-                for(var uint w = 0U; w < this.x.Words(temp.ty); w++) {
-                    this.b.Store(Program::Word(0U), this.slot(temp.slot + w), false, 0U);
+                for(var uint w = 0; w < this.x.Words(temp.ty); w++) {
+                    this.b.Store(Program::Word(0), this.slot(temp.slot + w), false, 0);
                 }
             }
         }
@@ -455,7 +455,7 @@ public class Function {
                 } else if(value != null) {
                     this.x.store(this.x.SlotPlace(this.returnSlot, this.returns), this.x.As(value, this.returns));
                 }
-                this.defersFrom(0U);
+                this.defersFrom(0);
                 this.fallthrough();
             }
             case (ast.Stmt.Kind::Expr)
@@ -481,7 +481,7 @@ public class Function {
                     return;
                 }
                 var Value* v = this.x.Of(value);
-                this.p.Call(this.b, "zamrt_free", ArrList::[Value*]New(3U, this.threadValue(), this.p.TypeID(t), v));
+                this.p.Call(this.b, "zamrt_free", ArrList::[Value*]New(3, this.threadValue(), this.p.TypeID(t), v));
             }
             case (ast.Stmt.Kind::Mark, ast.Stmt.Kind::Delete) {
                 var ast.Expr* value = s{ast.Stmt.Value*}.value;
@@ -495,7 +495,7 @@ public class Function {
                 if(s.kind == ast.Stmt.Kind::Delete) {
                     helper = "zamrt_delete";
                 }
-                this.p.Call(this.b, helper, ArrList::[Value*]New(3U, this.threadValue(), this.p.TypeID(t), this.x.WordsOf(v, t)));
+                this.p.Call(this.b, helper, ArrList::[Value*]New(3, this.threadValue(), this.p.TypeID(t), this.x.WordsOf(v, t)));
             }
         } else {
             this.Unsupported("a statement of this kind");
@@ -505,7 +505,7 @@ public class Function {
     // block compiles b in a scope of its own, running what it defers as it ends
     fun void(ast.Stmt.Block*) block = (b) {
         this.pushScope();
-        for(var uint i = 0U; i < b.statements.Len() && this.reason == ""; i++) {
+        for(var uint i = 0; i < b.statements.Len() && this.reason == ""; i++) {
             if(this.b.Terminated()) {
                 this.b.At(this.fn.AddBlock());
             }
@@ -515,7 +515,7 @@ public class Function {
         if(!this.b.Terminated()) {
             this.runDefers(scope);
         }
-        if(scope.defers.Len() > 0U) {
+        if(scope.defers.Len() > 0) {
             scope.resume = this.fn.AddBlock();
             if(!this.b.Terminated()) {
                 this.b.Br(scope.resume);
@@ -528,16 +528,16 @@ public class Function {
     // deferStmt defers s to the end of the scope it is in
     fun void(ast.Stmt.Defer*) deferStmt = (s) {
         var Scope* scope = this.scopes.GetLast();
-        var ArrList[Scope*]* snapshot = ArrList::[Scope*]New(0U);
-        for(var uint i = 0U; i + 1U < this.scopes.Len(); i++) {
+        var ArrList[Scope*]* snapshot = ArrList::[Scope*]New(0);
+        for(var uint i = 0; i + 1 < this.scopes.Len(); i++) {
             snapshot.AddLast(this.scopes.Get(i));
         }
-        snapshot.AddLast(Function::newScope(0U));
+        snapshot.AddLast(Function::newScope(0));
         var Defer* d = new(Defer);
         d.stmt = s.deferred;
         d.scopes = snapshot;
         d.scope = scope;
-        d.id = this.defers.Len() + 1U;
+        d.id = this.defers.Len() + 1;
         d.outer = this.active;
         scope.defers.AddLast(d);
         this.defers.AddLast(d);
@@ -547,8 +547,8 @@ public class Function {
 
     // ifStmt compiles s, each branch in a scope of its own. An else that is another if is compiled by the same loop rather than by recursion, as stmt and branch would compile it, so that a long chain of them takes no more stack than one
     fun void(ast.Stmt.If*) ifStmt = (s) {
-        var ArrList[Module.Block*]* ends = ArrList::[Module.Block*]New(0U);
-        var ArrList[uint]* held = ArrList::[uint]New(0U);
+        var ArrList[Module.Block*]* ends = ArrList::[Module.Block*]New(0);
+        var ArrList[uint]* held = ArrList::[uint]New(0);
         for(var ast.Stmt.If* link = s; link != null;) {
             var Value* condition = this.x.Condition(link.condition);
             var Module.Block* then = this.fn.AddBlock();
@@ -573,11 +573,11 @@ public class Function {
                 this.branch(otherwise, next, end);
             }
         }
-        for(var uint i = ends.Len(); i > 0U; i--) {
-            this.b.At(ends.Get(i - 1U));
-            if(i > 1U) {
-                this.clearTemps(held.Get(i - 2U));
-                this.close(ends.Get(i - 2U));
+        for(var uint i = ends.Len(); i > 0; i--) {
+            this.b.At(ends.Get(i - 1));
+            if(i > 1) {
+                this.clearTemps(held.Get(i - 2));
+                this.close(ends.Get(i - 2));
             }
         }
     }
@@ -645,20 +645,20 @@ public class Function {
         if(members) {
             subject = this.x.Discriminant(subject);
         }
-        var uint held = 0U;
+        var uint held = 0;
         if(byRuntime) {
             held = this.Temp(t);
             this.x.store(this.x.SlotPlace(held, t), subject);
         }
-        var ArrList[Module.Block*]* bodies = ArrList::[Module.Block*]New(0U);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        var ArrList[Module.Block*]* bodies = ArrList::[Module.Block*]New(0);
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             bodies.AddLast(this.fn.AddBlock());
         }
         var Module.Block* otherwise = this.fn.AddBlock();
         var Module.Block* end = this.fn.AddBlock();
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             var ArrList[ast.Expr*]* values = s.cases.Get(i).values;
-            for(var uint j = 0U; j < values.Len(); j++) {
+            for(var uint j = 0; j < values.Len(); j++) {
                 var Value* v = this.x.As(values.Get(j), t);
                 if(members) {
                     v = this.x.Discriminant(v);
@@ -667,8 +667,8 @@ public class Function {
                 if(byRuntime) {
                     var Value* id = this.p.TypeID(t);
                     var Value* left = this.x.WordsOf(this.x.load(this.x.SlotPlace(held, t)), t);
-                    var Value* equal = this.p.Call(this.b, "zamrt_eq", ArrList::[Value*]New(5U, this.threadValue(), id, left, id, this.x.WordsOf(v, t)));
-                    matches = this.b.ICmp("ne", equal, Value::Uint(IrType::Int(8U), 0U));
+                    var Value* equal = this.p.Call(this.b, "zamrt_eq", ArrList::[Value*]New(5, this.threadValue(), id, left, id, this.x.WordsOf(v, t)));
+                    matches = this.b.ICmp("ne", equal, Value::Uint(IrType::Int(8), 0));
                 } else if(k == Expressions.Kind::Float) {
                     matches = this.b.FCmp("oeq", this.x.toFloat(subject), this.x.toFloat(v));
                 } else {
@@ -682,10 +682,10 @@ public class Function {
         this.b.Br(otherwise);
 
         var Loop* loop = this.pushLoop(null, end);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             loop.continueTo = otherwise;
-            if(i + 1U < bodies.Len()) {
-                loop.continueTo = bodies.Get(i + 1U);
+            if(i + 1 < bodies.Len()) {
+                loop.continueTo = bodies.Get(i + 1);
             }
             this.branch(bodies.Get(i), s.cases.Get(i).body, end);
         }
@@ -708,9 +708,9 @@ public class Function {
             name = s.target.value{str};
         }
         var Loop* loop = null;
-        for(var uint i = this.loops.Len(); i > 0U && loop == null; i--) {
-            if(name == "" || this.loops.Get(i - 1U).name == name) {
-                loop = this.loops.Get(i - 1U);
+        for(var uint i = this.loops.Len(); i > 0 && loop == null; i--) {
+            if(name == "" || this.loops.Get(i - 1).name == name) {
+                loop = this.loops.Get(i - 1);
             }
         }
         if(loop == null) {
@@ -740,7 +740,7 @@ public class Function {
         if(!this.b.Terminated()) {
             this.runDefers(scope);
         }
-        if(scope.defers.Len() > 0U) {
+        if(scope.defers.Len() > 0) {
             scope.resume = end;
         }
         this.popScope();
@@ -772,8 +772,8 @@ public class Function {
     // runDefers runs the statements scope deferred, last first
     fun void(Scope*) runDefers = (scope) {
         var ArrList[Scope*]* scopes = this.scopes;
-        for(var uint i = scope.defers.Len(); i > 0U && this.reason == ""; i--) {
-            this.runDeferred(scope.defers.Get(i - 1U));
+        for(var uint i = scope.defers.Len(); i > 0 && this.reason == ""; i--) {
+            this.runDeferred(scope.defers.Get(i - 1));
         }
         this.scopes = scopes;
     }
@@ -783,11 +783,11 @@ public class Function {
         this.setDeferred(d.outer);
         var uint active = this.active;
         this.active = d.outer;
-        var ArrList[Scope*]* scopes = ArrList::[Scope*]New(0U);
-        for(var uint i = 0U; i < d.scopes.Len(); i++) {
+        var ArrList[Scope*]* scopes = ArrList::[Scope*]New(0);
+        for(var uint i = 0; i < d.scopes.Len(); i++) {
             scopes.AddLast(d.scopes.Get(i));
         }
-        scopes.AddLast(Function::newScope(0U));
+        scopes.AddLast(Function::newScope(0));
         this.scopes = scopes;
         this.stmt(d.stmt);
         this.active = active;
@@ -795,34 +795,34 @@ public class Function {
 
     // defersFrom runs the defers of every scope from depth inward
     fun void(uint) defersFrom = (depth) {
-        var ArrList[Scope*]* open = ArrList::[Scope*]New(0U);
-        for(var uint i = 0U; i < this.scopes.Len(); i++) {
+        var ArrList[Scope*]* open = ArrList::[Scope*]New(0);
+        for(var uint i = 0; i < this.scopes.Len(); i++) {
             open.AddLast(this.scopes.Get(i));
         }
         for(var uint i = open.Len(); i > depth && this.reason == ""; i--) {
-            this.runDefers(open.Get(i - 1U));
+            this.runDefers(open.Get(i - 1));
         }
     }
 
     // setDeferred records id as the innermost defer where the function is running
     fun void(uint) setDeferred = (id) {
         if(this.deferred == null) {
-            this.deferred = this.entryAlloca(1U, 0U);
+            this.deferred = this.entryAlloca(1, 0);
         }
-        this.b.Store(Program::Word(id), this.deferred, true, 0U);
+        this.b.Store(Program::Word(id), this.deferred, true, 0);
     }
 
     // landing gives the function its landing pad, which its entry sets up
     fun void() landing = () {
         var Module.Block* landing = this.fn.AddBlock();
         var Module.Block* unwind = this.fn.AddBlock();
-        var Value* handler = this.entryAlloca(Function::handlerWords, 16U);
-        var HashMap[uint, Module.Block*]* blocks = HashMap::[uint, Module.Block*]New(0U);
-        var ArrList[Value*]* ids = ArrList::[Value*]New(0U);
-        var ArrList[Module.Block*]* targets = ArrList::[Module.Block*]New(0U);
+        var Value* handler = this.entryAlloca(Function::handlerWords, 16);
+        var HashMap[uint, Module.Block*]* blocks = HashMap::[uint, Module.Block*]New(0);
+        var ArrList[Value*]* ids = ArrList::[Value*]New(0);
+        var ArrList[Module.Block*]* targets = ArrList::[Module.Block*]New(0);
         var Module.Block* recovered = null;
         var ArrList[Scope*]* scopes = this.scopes;
-        for(var uint i = 0U; i < this.defers.Len() && this.reason == ""; i++) {
+        for(var uint i = 0; i < this.defers.Len() && this.reason == ""; i++) {
             var Defer* d = this.defers.Get(i);
             this.b.At(Function::blockOf(this.fn, d.id, blocks, ids, targets));
             this.runDeferred(d);
@@ -830,9 +830,9 @@ public class Function {
                 continue;
             }
             var Module.Block* next = unwind;
-            if(d.outer != 0U) {
+            if(d.outer != 0) {
                 next = Function::blockOf(this.fn, d.outer, blocks, ids, targets);
-                if(this.defers.Get(d.outer - 1U).scope == d.scope) {
+                if(this.defers.Get(d.outer - 1).scope == d.scope) {
                     this.b.Br(next);
                     continue;
                 }
@@ -848,29 +848,29 @@ public class Function {
                 }
                 resume = recovered;
             }
-            var Value* panicking = this.p.Call(this.b, "zamrt_panicking", ArrList::[Value*]New(2U, this.threadValue(), handler));
-            this.b.CondBr(this.b.ICmp("ne", panicking, Value::Uint(IrType::Int(8U), 0U)), next, resume);
+            var Value* panicking = this.p.Call(this.b, "zamrt_panicking", ArrList::[Value*]New(2, this.threadValue(), handler));
+            this.b.CondBr(this.b.ICmp("ne", panicking, Value::Uint(IrType::Int(8), 0)), next, resume);
         }
         this.scopes = scopes;
 
         this.b.At(landing);
-        var Value* innermost = this.b.Load(IrType::Int(64U), this.deferred, true, 0U);
+        var Value* innermost = this.b.Load(IrType::Int(64), this.deferred, true, 0);
         this.b.Switch(innermost, unwind, ids, targets);
 
         this.b.At(unwind);
-        this.p.Call(this.b, "zamrt_unwind", ArrList::[Value*]New(2U, this.threadValue(), handler));
+        this.p.Call(this.b, "zamrt_unwind", ArrList::[Value*]New(2, this.threadValue(), handler));
         this.b.Unreachable();
 
         this.b.At(this.entry);
-        this.locate(this.startLine, 0U);
-        this.b.Store(Program::Word(0U), this.deferred, true, 0U);
-        this.p.Call(this.b, "zamrt_handler_push", ArrList::[Value*]New(3U, this.threadValue(), handler, this.frameValue()));
-        var ArrList[Value*]* args = ArrList::[Value*]New(1U, handler);
+        this.locate(this.startLine, 0);
+        this.b.Store(Program::Word(0), this.deferred, true, 0);
+        this.p.Call(this.b, "zamrt_handler_push", ArrList::[Value*]New(3, this.threadValue(), handler, this.frameValue()));
+        var ArrList[Value*]* args = ArrList::[Value*]New(1, handler);
         if(this.p.setjmpFrame) {
             args.AddLast(Value::Null());
         }
         var Value* jumped = this.b.Call(this.p.setjmp.ty, this.p.setjmp.Ref(), args);
-        this.b.CondBr(this.b.ICmp("eq", jumped, Value::Uint(IrType::Int(32U), 0U)), this.body, landing);
+        this.b.CondBr(this.b.ICmp("eq", jumped, Value::Uint(IrType::Int(32), 0)), this.body, landing);
     }
 
     // blockOf answers the landing block that runs the defer id
@@ -888,8 +888,8 @@ public class Function {
 
     // spill answers a word of the function's own holding v
     fun Value*(Value*) spill = (v) {
-        var Value* at = this.entryAlloca(1U, 0U);
-        this.b.Store(v, at, false, 0U);
+        var Value* at = this.entryAlloca(1, 0);
+        this.b.Store(v, at, false, 0);
         return at;
     }
 
@@ -898,8 +898,8 @@ public class Function {
         var Module.Block* at = this.b.Block();
         var str location = this.b.Location;
         this.b.At(this.entry);
-        this.locate(this.startLine, 0U);
-        var Value* v = this.b.Alloca(IrType::Int(64U), Program::Word(words), align);
+        this.locate(this.startLine, 0);
+        var Value* v = this.b.Alloca(IrType::Int(64), Program::Word(words), align);
         this.b.At(at);
         this.b.Location = location;
         return v;
@@ -907,7 +907,7 @@ public class Function {
 
     static fun Scope*(uint) newScope = (active) {
         var Scope* s = new(Scope);
-        s.defers = ArrList::[Defer*]New(0U);
+        s.defers = ArrList::[Defer*]New(0);
         s.active = active;
         return s;
     }
@@ -922,7 +922,7 @@ public class Function {
                 return true;
             case (ast.Stmt.Kind::Block) {
                 var ArrList[ast.Stmt*]* statements = s{ast.Stmt.Block*}.statements;
-                for(var uint i = 0U; i < statements.Len(); i++) {
+                for(var uint i = 0; i < statements.Len(); i++) {
                     if(Function::defersIn(statements.Get(i))) {
                         return true;
                     }
@@ -940,7 +940,7 @@ public class Function {
                 return Function::defersIn(s{ast.Stmt.Label*}.target);
             case (ast.Stmt.Kind::Switch) {
                 var ast.Stmt.Switch* w = s{ast.Stmt.Switch*};
-                for(var uint i = 0U; i < w.cases.Len(); i++) {
+                for(var uint i = 0; i < w.cases.Len(); i++) {
                     if(Function::defersIn(w.cases.Get(i).body)) {
                         return true;
                     }
@@ -956,14 +956,14 @@ public class Function {
         var ast.Decl* d = this.p.model.Outer(f);
         var ArrList[ast.Field.Value*]* values = Function::EnumValues(d);
         var Type* backing = null;
-        var uint stride = 1U;
+        var uint stride = 1;
         if(d{ast.Decl.Enum*}.primitive != null) {
             backing = this.p.model.TypeOf(d{ast.Decl.Enum*}.primitive);
             stride = this.p.layout.FieldInfo(backing).0;
         }
-        var uint index = 0U;
+        var uint index = 0;
         for(; values.Get(index) != f; index++) {}
-        this.b.Store(Program::Word(index * stride), this.staticAt(this.p.statics.FieldSlot(f)), false, 0U);
+        this.b.Store(Program::Word(index * stride), this.staticAt(this.p.statics.FieldSlot(f)), false, 0);
         if(f.value != null) {
             var Expressions.Place* pl = new(Expressions.Place);
             pl.address = this.staticAt(this.p.statics.ValueSlot(d) + index);
@@ -971,11 +971,11 @@ public class Function {
             pl.width = stride;
             this.x.store(pl, this.x.As(f.value, backing));
         } else if(f.init != null) {
-            var Value* receiver = this.b.Cast("ptrtoint", this.staticAt(this.p.statics.FieldSlot(f)), IrType::Int(64U));
+            var Value* receiver = this.b.Cast("ptrtoint", this.staticAt(this.p.statics.FieldSlot(f)), IrType::Int(64));
             var Type* self = Type.Wrapped::New(null, ast.Type.Wrap::Pointer, this.p.members.SelfType(d));
             var ArrList[ast.Expr*]* arguments = f.arguments;
             if(arguments == null) {
-                arguments = ArrList::[ast.Expr*]New(0U);
+                arguments = ArrList::[ast.Expr*]New(0);
             }
             this.x.MethodCallOn(receiver, self, f.init.value{str}, arguments, false);
         }
@@ -983,8 +983,8 @@ public class Function {
 
     // EnumValues answers the values of the enum d, in the order they are written
     static fun ArrList[ast.Field.Value*]*(ast.Decl*) EnumValues = (d) {
-        var ArrList[ast.Field.Value*]* values = ArrList::[ast.Field.Value*]New(0U);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        var ArrList[ast.Field.Value*]* values = ArrList::[ast.Field.Value*]New(0);
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             if(d.fields.Get(i).kind == ast.Field.Kind::Value) {
                 values.AddLast(d.fields.Get(i){ast.Field.Value*});
             }
@@ -994,7 +994,7 @@ public class Function {
 
     // staticAt answers the address of the static slot slot
     fun Value*(uint) staticAt = (slot) {
-        return this.b.Gep(IrType::Int(8U), this.Statics(), ArrList::[Value*]New(1U, Program::Word(this.p.statics.Offsets().Get(slot))), true);
+        return this.b.Gep(IrType::Int(8), this.Statics(), ArrList::[Value*]New(1, Program::Word(this.p.statics.Offsets().Get(slot))), true);
     }
 
     // Statics answers where the static region begins, asked once, in the entry
@@ -1003,8 +1003,8 @@ public class Function {
             var Module.Block* at = this.b.Block();
             var str location = this.b.Location;
             this.b.At(this.entry);
-            this.locate(this.startLine, 0U);
-            this.statics = this.p.Call(this.b, "zamrt_statics", ArrList::[Value*]New(1U, this.threadValue()));
+            this.locate(this.startLine, 0);
+            this.statics = this.p.Call(this.b, "zamrt_statics", ArrList::[Value*]New(1, this.threadValue()));
             this.b.At(at);
             this.b.Location = location;
         }
@@ -1040,15 +1040,15 @@ public class Function {
         var Type.Tuple* tuple = t{Type.Tuple*};
         var Value* v = this.x.Of(s.init);
         var ArrList[uint]* offsets = this.p.layout.Tuple(tuple).2;
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < tuple.types.Len() && this.reason == ""; i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < tuple.types.Len() && this.reason == ""; i++) {
             var Expressions.Place* pl = new(Expressions.Place);
-            pl.address = this.b.Gep(IrType::Int(8U), v, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), false);
+            pl.address = this.b.Gep(IrType::Int(8), v, ArrList::[Value*]New(1, Program::Word(offsets.Get(i))), false);
             pl.ty = tuple.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
             values.AddLast(this.x.convert(this.x.load(pl), pl.ty, this.ground(this.p.model.TypeOf(s.variables.Get(i).declared))));
         }
-        for(var uint i = 0U; i < s.variables.Len() && this.reason == ""; i++) {
+        for(var uint i = 0; i < s.variables.Len() && this.reason == ""; i++) {
             var ast.Stmt.Variable* variable = s.variables.Get(i);
             if(variable.name.kind == TokenKind::Underscore) {
                 continue;
@@ -1077,8 +1077,8 @@ public class Function {
             this.column = position.1;
             this.locate(this.line, this.column);
         }
-        var Value* line = this.b.Gep(IrType::Int(64U), this.frameValue(), ArrList::[Value*]New(1U, Program::Word(Function::lineWord)), true);
-        this.b.Store(Program::Word(position.0), line, true, 0U);
+        var Value* line = this.b.Gep(IrType::Int(64), this.frameValue(), ArrList::[Value*]New(1, Program::Word(Function::lineWord)), true);
+        this.b.Store(Program::Word(position.0), line, true, 0);
     }
 
     // cover sets the byte of the statement tok starts, when the program is compiled for coverage and the statement is covered
@@ -1090,14 +1090,14 @@ public class Function {
         if(!ok) {
             return;
         }
-        var Value* at = this.b.Gep(IrType::Int(8U), this.p.counters.Ref(), ArrList::[Value*]New(1U, Program::Word(slot)), true);
-        this.b.Store(Value::Uint(IrType::Int(8U), 1U), at, false, 0U);
+        var Value* at = this.b.Gep(IrType::Int(8), this.p.counters.Ref(), ArrList::[Value*]New(1, Program::Word(slot)), true);
+        this.b.Store(Value::Uint(IrType::Int(8), 1), at, false, 0);
     }
 
     // lineOf answers the line tok lies on in the file of the declaration being compiled, or 0 where that is unknown
     fun uint(Token*) lineOf = (tok) {
         if(tok == null || this.decl == null) {
-            return 0U;
+            return 0;
         }
         return SourceErr::Position(this.p.model.Source(this.decl).lineStarts, tok.offset).0;
     }
@@ -1116,7 +1116,7 @@ public class Function {
         }
         var uint variable = this.p.debug.Variable(name, this.scope, this.file, this.line, t);
         var str location = this.b.Location;
-        this.locate(this.line, 0U);
+        this.locate(this.line, 0);
         this.b.Instr("call void @llvm.dbg.declare(metadata ptr " + this.frame + ", metadata !" + variable{str} + ", metadata !DIExpression(DW_OP_plus_uconst, " + ((Function::headerWords + slot) * Layout::Word){str} + "))");
         this.b.Location = location;
     }
@@ -1124,15 +1124,15 @@ public class Function {
     // fallthrough returns from the function, answering what its return slot holds
     fun void() fallthrough = () {
         if(this.returns != null) {
-            this.x.Copy(this.fn.params.Get(3U), this.slot(this.returnSlot), this.x.Words(this.returns) * Layout::Word, false);
+            this.x.Copy(this.fn.params.Get(3), this.slot(this.returnSlot), this.x.Words(this.returns) * Layout::Word, false);
         }
-        this.p.Call(this.b, "zamrt_frame_pop", ArrList::[Value*]New(2U, this.threadValue(), this.frameValue()));
+        this.p.Call(this.b, "zamrt_frame_pop", ArrList::[Value*]New(2, this.threadValue(), this.frameValue()));
         this.b.RetVoid();
     }
 
     // copyArgument copies the argument word at word of args into a slot of a local of type t declared at name, answering the local
     fun Local*(Value*, uint, Token*, Type*) copyArgument = (args, word, name, t) {
-        var Value* from = this.b.Gep(IrType::Int(64U), args, ArrList::[Value*]New(1U, Program::Word(word)), true);
+        var Value* from = this.b.Gep(IrType::Int(64), args, ArrList::[Value*]New(1, Program::Word(word)), true);
         var Local* local = new(Local);
         local.slot = this.declare(name, t);
         local.ty = t;
@@ -1178,11 +1178,11 @@ public class Function {
     }
 
     fun Value*(uint) slot = (slot) {
-        return this.b.Gep(IrType::Int(64U), this.slots, ArrList::[Value*]New(1U, Program::Word(slot)), true);
+        return this.b.Gep(IrType::Int(64), this.slots, ArrList::[Value*]New(1, Program::Word(slot)), true);
     }
 
     fun Value*() threadValue = () {
-        return this.fn.params.Get(0U);
+        return this.fn.params.Get(0);
     }
 
     fun Value*() frameValue = () {

@@ -20,7 +20,7 @@ public namespace SubtypingTest {
         var Subtyping* subtyping;
 
         fun Type*(str) Of = (name) {
-            for(var uint i = 0U; i < this.main.fields.Len(); i++) {
+            for(var uint i = 0; i < this.main.fields.Len(); i++) {
                 var ast.Field* f = this.main.fields.Get(i);
                 if(f.kind == ast.Field.Kind::Member && f.name.value{str} == name) {
                     return this.model.TypeOf(f{ast.Field.Member*}.declared);
@@ -37,7 +37,7 @@ public namespace SubtypingTest {
     }
 
     private fun Types*() types = () {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" +
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" +
             "    abstract Shape {}\n" +
             "    class Square <: Shape* {\n" +
             "        fun int() Area = () {\n" +
@@ -100,12 +100,12 @@ public namespace SubtypingTest {
             "    var int() plain;\n" +
             "    var int$() constant;\n" +
             "}\n"));
-        if(!Assert::[uint]Equal(0U, parsed.1.Len())) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, parsed.1.Len())) {
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        if(!Assert::[uint]Equal(0U, validated.1.Len())) {
-            Assert::Fatal(validated.1.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, validated.1.Len())) {
+            Assert::Fatal(validated.1.Get(0).Err());
         }
         var Types* t = new(Types);
         t.model = validated.0;
@@ -161,9 +161,9 @@ public namespace SubtypingTest {
     public fun void(uint, str...) Params = (argC, argV) {
         var Types* t = SubtypingTest::types();
         var ast.Decl* holder = t.model.Nested(t.main, "Holder");
-        var Type* u = t.model.TypeOf(holder.fields.Get(0U){ast.Field.Member*}.declared);
-        var Type* l = t.model.TypeOf(holder.fields.Get(1U){ast.Field.Member*}.declared);
-        var Type* e = t.model.TypeOf(holder.fields.Get(2U){ast.Field.Member*}.declared);
+        var Type* u = t.model.TypeOf(holder.fields.Get(0){ast.Field.Member*}.declared);
+        var Type* l = t.model.TypeOf(holder.fields.Get(1){ast.Field.Member*}.declared);
+        var Type* e = t.model.TypeOf(holder.fields.Get(2){ast.Field.Member*}.declared);
         Assert::True(t.subtyping.Is(u, t.Of("shape")), "U <: Shape*");
         Assert::True(t.subtyping.Is(u, t.Of("opaque")), "U <: void*");
         Assert::False(t.subtyping.Is(u, t.Of("square")), "U <: Square*");
@@ -176,14 +176,14 @@ public namespace SubtypingTest {
     public fun void(uint, str...) Bounds = (argC, argV) {
         var Types* t = SubtypingTest::types();
         var ArrList[ast.Generic*]* holder = t.model.Nested(t.main, "Holder").generics;
-        Assert::[str]Equal("", t.subtyping.Bound(holder, ArrList::[Type*]New(3U, t.Of("square"), t.Of("shape"), t.Of("kind"))));
-        Assert::[str]Equal("type argument int for U is not a subtype of Shape*", t.subtyping.Bound(holder, ArrList::[Type*]New(3U, t.Of("i"), t.Of("shape"), t.Of("kind"))));
-        Assert::[str]Equal("type argument Big* for L is not a supertype of Square*", t.subtyping.Bound(holder, ArrList::[Type*]New(3U, t.Of("square"), t.Of("big"), t.Of("kind"))));
-        Assert::[str]Equal("type argument int for E is not an enum", t.subtyping.Bound(holder, ArrList::[Type*]New(3U, t.Of("square"), t.Of("shape"), t.Of("i"))));
-        Assert::[str]Equal("", t.subtyping.Bound(holder, ArrList::[Type*]New(1U, t.Of("i"))));
+        Assert::[str]Equal("", t.subtyping.Bound(holder, ArrList::[Type*]New(3, t.Of("square"), t.Of("shape"), t.Of("kind"))));
+        Assert::[str]Equal("type argument int for U is not a subtype of Shape*", t.subtyping.Bound(holder, ArrList::[Type*]New(3, t.Of("i"), t.Of("shape"), t.Of("kind"))));
+        Assert::[str]Equal("type argument Big* for L is not a supertype of Square*", t.subtyping.Bound(holder, ArrList::[Type*]New(3, t.Of("square"), t.Of("big"), t.Of("kind"))));
+        Assert::[str]Equal("type argument int for E is not an enum", t.subtyping.Bound(holder, ArrList::[Type*]New(3, t.Of("square"), t.Of("shape"), t.Of("i"))));
+        Assert::[str]Equal("", t.subtyping.Bound(holder, ArrList::[Type*]New(1, t.Of("i"))));
 
         var ArrList[ast.Generic*]* ord = t.model.Nested(t.main, "Ord").generics;
-        Assert::[str]Equal("", t.subtyping.Bound(ord, ArrList::[Type*]New(1U, t.Of("num"))));
-        Assert::[str]Equal("type argument int for T is not a subtype of Cmp[int]*", t.subtyping.Bound(ord, ArrList::[Type*]New(1U, t.Of("i"))));
+        Assert::[str]Equal("", t.subtyping.Bound(ord, ArrList::[Type*]New(1, t.Of("num"))));
+        Assert::[str]Equal("type argument int for T is not a subtype of Cmp[int]*", t.subtyping.Bound(ord, ArrList::[Type*]New(1, t.Of("i"))));
     }
 }

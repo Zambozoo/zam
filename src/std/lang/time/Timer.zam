@@ -50,6 +50,6 @@ public class Timer {
 
     public fun void() Delete = () {
         native(STD_TIMER_FREE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

@@ -18,7 +18,7 @@ public enum Modifier : str {
     public static fun str(Set) Names = (set) {
         var str out = "";
         var Arr[Modifier]* all = Enums::[Modifier]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(all.Get(i).In(set)) {
                 if(out != "") {
                     out = out + " ";
@@ -36,6 +36,6 @@ public enum Modifier : str {
 
     // In reports whether the modifier is in set
     public fun bool(Set) In = (set) {
-        return (set & this.Bit()) != 0U;
+        return (set & this.Bit()) != 0;
     }
 }

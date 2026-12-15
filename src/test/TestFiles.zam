@@ -63,15 +63,15 @@ public namespace TestFiles {
 
     // Discover answers the tests of each of paths in program
     public fun (ArrList[TestFiles.File*]*, Err*)(ProjectParser.Program*, ArrList[str]*, Regex*) Discover = (program, paths, pattern) {
-        var ArrList[TestFiles.File*]* files = ArrList::[TestFiles.File*]New(0U);
-        for(var uint i = 0U; i < paths.Len(); i++) {
+        var ArrList[TestFiles.File*]* files = ArrList::[TestFiles.File*]New(0);
+        for(var uint i = 0; i < paths.Len(); i++) {
             var Source* source, bool ok = program.sources.Get(paths.Get(i));
             if(!ok) {
                 return (null, Errs::Unparsed(paths.Get(i)));
             }
             var ast.Decl* d = source.file.decl;
             var str base = io.Paths::Base(paths.Get(i));
-            var str want = Strs::Slice(base, 0U, Strs::ByteLen(base) - Strs::ByteLen(Path::TestExtension)) + TestFiles::RootSuffix;
+            var str want = Strs::Slice(base, 0, Strs::ByteLen(base) - Strs::ByteLen(Path::TestExtension)) + TestFiles::RootSuffix;
             var str name = d.name.value{str};
             if(name != want) {
                 return (null, SourceErr::At(Errs::Misnamed(base, want, name), source.path, source.lineStarts, d.start));
@@ -82,8 +82,8 @@ public namespace TestFiles {
             var TestFiles.File* file = new(TestFiles.File);
             file.path = paths.Get(i);
             file.decl = name;
-            file.tests = ArrList::[str]New(0U);
-            for(var uint j = 0U; j < d.fields.Len(); j++) {
+            file.tests = ArrList::[str]New(0);
+            for(var uint j = 0; j < d.fields.Len(); j++) {
                 var ast.Field.Method* method = d.fields.Get(j){ast.Field.Method*};
                 if(method == null || !ast.Modifier::Static.In(method.modifiers) || !ast.Modifier::Public.In(method.modifiers) || method.signature.Text() != TestFiles::mainType) {
                     continue;
@@ -93,7 +93,7 @@ public namespace TestFiles {
                     file.tests.AddLast(test);
                 }
             }
-            if(file.tests.Len() > 0U) {
+            if(file.tests.Len() > 0) {
                 files.AddLast(file);
             }
         }
@@ -102,14 +102,14 @@ public namespace TestFiles {
 
     // Resolve answers the test files targets name
     public fun (ArrList[str]*, Err*)(Arr[str]*) Resolve = (targets) {
-        var ArrList[str]* paths = ArrList::[str]New(0U);
-        var HashSet[str]* seen = HashSet::[str]New(0U);
-        for(var uint i = 0U; i < targets.Len(); i++) {
+        var ArrList[str]* paths = ArrList::[str]New(0);
+        var HashSet[str]* seen = HashSet::[str]New(0);
+        for(var uint i = 0; i < targets.Len(); i++) {
             var str target = targets.Get(i);
             var str dir = FS::ToSlash(target);
             var bool recursive = Strs::HasSuffix(dir, TestFiles::RecursiveSuffix);
             if(recursive) {
-                dir = Strs::Slice(dir, 0U, Strs::ByteLen(dir) - Strs::ByteLen(TestFiles::RecursiveSuffix));
+                dir = Strs::Slice(dir, 0, Strs::ByteLen(dir) - Strs::ByteLen(TestFiles::RecursiveSuffix));
             }
             if(dir == "") {
                 dir = ".";
@@ -121,7 +121,7 @@ public namespace TestFiles {
                 return (null, Errs::Missing(target));
             }
 
-            var ArrList[str]* found = ArrList::[str]New(0U);
+            var ArrList[str]* found = ArrList::[str]New(0);
             if(FS::IsDir(path)) {
                 var ArrList[str]* listed;
                 listed, err = TestFiles::List(path, recursive);
@@ -134,7 +134,7 @@ public namespace TestFiles {
             } else {
                 found.AddLast(path);
             }
-            for(var uint j = 0U; j < found.Len(); j++) {
+            for(var uint j = 0; j < found.Len(); j++) {
                 if(seen.Add(found.Get(j))) {
                     paths.AddLast(found.Get(j));
                 }
@@ -145,15 +145,15 @@ public namespace TestFiles {
 
     // List answers the test files in dir, sorted, and those in the directories beneath it when recursive
     public fun (ArrList[str]*, Err*)(str, bool) List = (dir, recursive) {
-        var ArrList[str]* files = ArrList::[str]New(0U);
+        var ArrList[str]* files = ArrList::[str]New(0);
         var Err* err = TestFiles::walk(dir, recursive, files);
         if(err != null) {
             return (null, Errs::Unlistable(dir, err));
         }
         var Arr[str]* sorted = files.Arr();
         Sort::[str]SortArr(sorted);
-        var ArrList[str]* out = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < sorted.Len(); i++) {
+        var ArrList[str]* out = ArrList::[str]New(0);
+        for(var uint i = 0; i < sorted.Len(); i++) {
             out.AddLast(sorted.Get(i));
         }
         return (out, null);
@@ -165,7 +165,7 @@ public namespace TestFiles {
         if(err != null) {
             return err;
         }
-        for(var uint i = 0U; i < names.Len(); i++) {
+        for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
             var str path = io.Paths::Join(dir, name);
             if(!FS::IsLink(path) && FS::IsDir(path)) {

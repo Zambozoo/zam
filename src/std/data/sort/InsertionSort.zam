@@ -5,16 +5,16 @@ import {
 
 public namespace InsertionSort {
     public fun[A] void(uint, A...) Sort = (len, arr) {
-        for (var uint i = 1U; i < len; i++) {
+        for (var uint i = 1; i < len; i++) {
             var A key = arr[i];
-            var uint j = i - 1U;
+            var uint j = i - 1;
 
             for (;j != Uints::Max && arr[j] > key;) {
-                arr[j + 1U] = arr[j];
-                j = j - 1U;
+                arr[j + 1] = arr[j];
+                j = j - 1;
             }
 
-            arr[j + 1U] = key;
+            arr[j + 1] = key;
         }
     }
 

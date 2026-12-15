@@ -8,9 +8,9 @@ import "ArrList.zam";
 
 public namespace ArrListTest {
     public fun void(uint, str...) AddLast = (argC, argV) {
-        var ArrList[int]* l = ArrList::[int]New(0U);
+        var ArrList[int]* l = ArrList::[int]New(0);
         l.AddLast(1);
-        Assert::[uint]Equal(1U, l.Len());
+        Assert::[uint]Equal(1, l.Len());
     }
 }
 ```

@@ -13,16 +13,16 @@ public namespace Streams {
         var (str, Err*) out;
         var Buffer* b = Buffer::New();
         defer b.Delete();
-        var byte* chunk = new(byte, 16384U);
+        var byte* chunk = new(byte, 16384);
         defer free(chunk);
         out.1 = null;
         for {
-            var (uint, Err*) p = s.Read(chunk, 16384U);
+            var (uint, Err*) p = s.Read(chunk, 16384);
             if(p.1 != null) {
                 out.1 = p.1;
                 break;
             }
-            if(p.0 == 0U) {
+            if(p.0 == 0) {
                 break;
             }
             b.Write(chunk, p.0);
@@ -33,13 +33,13 @@ public namespace Streams {
 
     // WriteAll writes all n bytes at b, writing again after a short write.
     public static fun Err*(Stream*, byte*, uint) WriteAll = (s, b, n) {
-        var uint done = 0U;
+        var uint done = 0;
         for(; done < n;) {
             var (uint, Err*) p = s.Write(b + done, n - done);
             if(p.1 != null) {
                 return p.1;
             }
-            if(p.0 == 0U) {
+            if(p.0 == 0) {
                 return StrErr::New("stream accepted no bytes");
             }
             done = done + p.0;
@@ -56,17 +56,17 @@ public namespace Streams {
     // many bytes it copied.
     public static fun (uint, Err*)(Stream*, Stream*) Copy = (dst, src) {
         var (uint, Err*) out;
-        out.0 = 0U;
+        out.0 = 0;
         out.1 = null;
-        var byte* chunk = new(byte, 16384U);
+        var byte* chunk = new(byte, 16384);
         defer free(chunk);
         for {
-            var (uint, Err*) p = src.Read(chunk, 16384U);
+            var (uint, Err*) p = src.Read(chunk, 16384);
             if(p.1 != null) {
                 out.1 = p.1;
                 break;
             }
-            if(p.0 == 0U) {
+            if(p.0 == 0) {
                 break;
             }
             var Err* e = Streams::WriteAll(dst, chunk, p.0);

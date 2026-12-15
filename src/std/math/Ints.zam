@@ -37,8 +37,8 @@ public namespace Ints {
     // PowInt returns x to the n, wrapping on overflow.
     public static fun int(int, uint) Pow = (x, n) {
         var int r = 1;
-        for(; n > 0U; n = n >> 1U) {
-            if((n & 1U) == 1U) {
+        for(; n > 0; n = n >> 1) {
+            if((n & 1) == 1) {
                 r = r * x;
             }
             x = x * x;

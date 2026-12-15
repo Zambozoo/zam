@@ -36,7 +36,7 @@ public enum Target {
         var Arr[Target]* all = Enums::[Target]All();
         var str out = "";
         var str sep = "";
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             out = out + sep + all.Get(i).name;
             sep = ", ";
         }
@@ -46,7 +46,7 @@ public enum Target {
     // Parse answers the target called name.
     public static fun (Target, Err*)(str) Parse = (name) {
         var Arr[Target]* all = Enums::[Target]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             if(all.Get(i).name == name) {
                 return (all.Get(i), null);
             }

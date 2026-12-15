@@ -31,21 +31,21 @@ public namespace ZigTest {
         }
         var Module* m = Module::New();
         m.triple = host.triple;
-        var IrType* i64 = IrType::Int(64U);
-        var Module.Function* f = m.AddFunction("answer", IrType::Function(i64, ArrList::[IrType*]New(0U), false));
+        var IrType* i64 = IrType::Int(64);
+        var Module.Function* f = m.AddFunction("answer", IrType::Function(i64, ArrList::[IrType*]New(0), false));
         var Builder* b = Builder::New(f);
         b.At(f.AddBlock());
         b.Ret(Value::Int(i64, 42));
         var ArrList[byte]* object;
         object, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
-        if(!Assert::True(err == null, "the module does not compile") || !Assert::True(object.Len() > 4U, "the object is empty")) {
+        if(!Assert::True(err == null, "the module does not compile") || !Assert::True(object.Len() > 4, "the object is empty")) {
             return;
         }
-        var uint b0 = object.Get(0U){uint};
-        var uint b1 = object.Get(1U){uint};
-        var bool macho = b0 == 207U && b1 == 250U;
-        var bool elf = b0 == 127U && b1 == 69U;
-        var bool coff = (b0 == 100U && b1 == 134U) || (b0 == 100U && b1 == 170U);
+        var uint b0 = object.Get(0){uint};
+        var uint b1 = object.Get(1){uint};
+        var bool macho = b0 == 207 && b1 == 250;
+        var bool elf = b0 == 127 && b1 == 69;
+        var bool coff = (b0 == 100 && b1 == 134) || (b0 == 100 && b1 == 170);
         Assert::True(macho || elf || coff, "the object opens with no object file's magic");
     }
 
@@ -55,12 +55,12 @@ public namespace ZigTest {
             return;
         }
         var Arr[Optimization]* all = Enums::[Optimization]All();
-        for(var uint i = 0U; i < all.Len(); i++) {
+        for(var uint i = 0; i < all.Len(); i++) {
             var Module* m = Module::New();
             m.triple = host.triple;
-            var IrType* i64 = IrType::Int(64U);
-            var Module.Function* f = m.AddFunction("answer", IrType::Function(i64, ArrList::[IrType*]New(0U), false));
-            m.AddFunction("external", IrType::Function(i64, ArrList::[IrType*]New(0U), false));
+            var IrType* i64 = IrType::Int(64);
+            var Module.Function* f = m.AddFunction("answer", IrType::Function(i64, ArrList::[IrType*]New(0), false));
+            m.AddFunction("external", IrType::Function(i64, ArrList::[IrType*]New(0), false));
             var Builder* b = Builder::New(f);
             b.At(f.AddBlock());
             b.Ret(Value::Int(i64, 42));

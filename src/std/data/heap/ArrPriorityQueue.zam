@@ -6,7 +6,7 @@ import {
 
 // Array-based min max priority queue of values B ordered by priorities A
 public class ArrPriorityQueue[A, B] {
-    static var uint$ minCap = 8U;
+    static var uint$ minCap = 8;
 
     var A* arr;
     var B* vals;
@@ -26,8 +26,8 @@ public class ArrPriorityQueue[A, B] {
         }
         this.arr = new(A, this.cap);
         this.vals = new(B, this.cap);
-        this.len = 0U;
-        for(var uint i = 0U; i < len; i++) {
+        this.len = 0;
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i].0, args[i].1);
         }
     }
@@ -35,7 +35,7 @@ public class ArrPriorityQueue[A, B] {
     // minLevel reports whether slot i lies on a level ordered by minimum.
     private fun bool(uint) minLevel = (i) {
         var bool even = true;
-        for(var uint x = i + 1U; x > 1U; x = x >> 1U) {
+        for(var uint x = i + 1; x > 1; x = x >> 1) {
             even = !even;
         }
         return even;
@@ -67,8 +67,8 @@ public class ArrPriorityQueue[A, B] {
     }
 
     private fun void(uint, bool) bubbleUpAlong = (i, min) {
-        for(; i >= 3U;) {
-            var uint g = ((i - 1U) / 2U - 1U) / 2U;
+        for(; i >= 3;) {
+            var uint g = ((i - 1) / 2 - 1) / 2;
             if(!this.before(i, g, min)) {
                 return;
             }
@@ -78,10 +78,10 @@ public class ArrPriorityQueue[A, B] {
     }
 
     private fun void(uint) bubbleUp = (i) {
-        if(i == 0U) {
+        if(i == 0) {
             return;
         }
-        var uint p = (i - 1U) / 2U;
+        var uint p = (i - 1) / 2;
         var bool min = this.minLevel(i);
         if(this.before(p, i, min)) {
             this.swap(i, p);
@@ -94,17 +94,17 @@ public class ArrPriorityQueue[A, B] {
     private fun void(uint) trickleDown = (i) {
         var bool min = this.minLevel(i);
         for {
-            var uint first = 2U * i + 1U;
+            var uint first = 2 * i + 1;
             if(first >= this.len) {
                 return;
             }
             var uint m = first;
             var bool grandchild = false;
-            for(var uint c = first; c <= first + 1U && c < this.len; c++) {
+            for(var uint c = first; c <= first + 1 && c < this.len; c++) {
                 if(this.before(c, m, min)) {
                     m = c;
                 }
-                for(var uint g = 2U * c + 1U; g <= 2U * c + 2U && g < this.len; g++) {
+                for(var uint g = 2 * c + 1; g <= 2 * c + 2 && g < this.len; g++) {
                     if(this.before(g, m, min)) {
                         m = g;
                         grandchild = true;
@@ -121,7 +121,7 @@ public class ArrPriorityQueue[A, B] {
             if(!grandchild) {
                 return;
             }
-            var uint p = (m - 1U) / 2U;
+            var uint p = (m - 1) / 2;
             if(this.before(p, m, min)) {
                 this.swap(m, p);
             }
@@ -131,18 +131,18 @@ public class ArrPriorityQueue[A, B] {
 
     // maxIndex returns the slot holding the maximum.
     private fun uint() maxIndex = () {
-        if(this.len < 3U) {
-            return this.len - 1U;
+        if(this.len < 3) {
+            return this.len - 1;
         }
         if(this.arr[1] < this.arr[2]) {
-            return 2U;
+            return 2;
         }
-        return 1U;
+        return 1;
     }
 
     private fun (A, B)(uint) removeAt = (i) {
         var (A, B) old = this.entry(i);
-        var uint last = this.len - 1U;
+        var uint last = this.len - 1;
         this.arr[i] = this.arr[last];
         this.vals[i] = this.vals[last];
         this.len = last;
@@ -159,15 +159,15 @@ public class ArrPriorityQueue[A, B] {
         }
         var A* old = this.arr;
         var B* oldVals = this.vals;
-        if(this.cap == 0U) {
+        if(this.cap == 0) {
             this.cap = ArrPriorityQueue::minCap;
         }
         for(; this.cap < n;) {
-            this.cap = this.cap * 2U;
+            this.cap = this.cap * 2;
         }
         var A* arr = new(A, this.cap);
         var B* vals = new(B, this.cap);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             arr[i] = old[i];
             vals[i] = oldVals[i];
         }
@@ -182,36 +182,36 @@ public class ArrPriorityQueue[A, B] {
     }
 
     public fun void(A, B) Add = (k, v) {
-        this.reserve(this.len + 1U);
+        this.reserve(this.len + 1);
         this.arr[this.len] = k;
         this.vals[this.len] = v;
         this.len++;
-        this.bubbleUp(this.len - 1U);
+        this.bubbleUp(this.len - 1);
     }
 
     public fun (A, B)() GetMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrPriorityQueue is empty");
         }
-        return this.entry(0U);
+        return this.entry(0);
     }
 
     public fun (A, B)() GetMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrPriorityQueue is empty");
         }
         return this.entry(this.maxIndex());
     }
 
     public fun (A, B)() RemoveMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrPriorityQueue is empty");
         }
-        return this.removeAt(0U);
+        return this.removeAt(0);
     }
 
     public fun (A, B)() RemoveMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrPriorityQueue is empty");
         }
         return this.removeAt(this.maxIndex());
@@ -223,26 +223,26 @@ public class ArrPriorityQueue[A, B] {
             System::Panic("ArrPriorityQueue merged with itself");
         }
         this.reserve(this.len + other.len);
-        for(var uint i = 0U; i < other.len; i++) {
+        for(var uint i = 0; i < other.len; i++) {
             this.arr[this.len] = other.arr[i];
             this.vals[this.len] = other.vals[i];
             this.len++;
         }
-        other.len = 0U;
-        for(var uint i = this.len / 2U; i > 0U; i--) {
-            this.trickleDown(i - 1U);
+        other.len = 0;
+        for(var uint i = this.len / 2; i > 0; i--) {
+            this.trickleDown(i - 1);
         }
     }
 
     public fun void() Clear = () {
         this.Delete();
-        this.Init(0U);
+        this.Init(0);
     }
 
     // Arr returns the entries in no particular order.
     public fun Arr[(A, B)]*() Arr = () {
         var (A, B)* a = new((A, B), this.len);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             a[i].0 = this.arr[i];
             a[i].1 = this.vals[i];
         }
@@ -253,14 +253,14 @@ public class ArrPriorityQueue[A, B] {
     public fun Iter[A, B]*() Iter = () {
         var Iter[A, B]* i = new(Iter[A, B]);
         i.h = this;
-        i.i = 0U;
+        i.i = 0;
         return i;
     }
 
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + this.arr[i]{str} + ": " + this.vals[i]{str};
             spacer = ", ";
         }
@@ -272,8 +272,8 @@ public class ArrPriorityQueue[A, B] {
     public fun void() Delete = () {
         var A* arr = this.arr;
         var B* vals = this.vals;
-        this.len = 0U;
-        this.cap = 0U;
+        this.len = 0;
+        this.cap = 0;
         this.arr = null;
         this.vals = null;
         free(arr);
@@ -303,7 +303,7 @@ public class ArrPriorityQueue[A, B] {
 
         public fun ((A, B), bool)() Prev = () {
             var ((A, B), bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

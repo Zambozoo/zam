@@ -16,9 +16,9 @@ import {
 public class Alias <: ast.Walker* {
     // State is how far the type an alias names has been expanded
     enum State : uint {
-        Unexpanded(0U),
-        Expanding(1U),
-        Expanded(2U);
+        Unexpanded(0),
+        Expanding(1),
+        Expanded(2);
     }
 
     var Model* model;
@@ -34,11 +34,11 @@ public class Alias <: ast.Walker* {
     public static fun ArrList[Err*]*(Model*) Run = (m) {
         var Alias* x = new(Alias);
         x.model = m;
-        x.errs = ArrList::[Err*]New(0U);
-        x.states = HashMap::[ast.Decl.Alias*, State]New(0U);
-        x.stack = ArrList::[ast.Decl.Alias*]New(0U);
+        x.errs = ArrList::[Err*]New(0);
+        x.states = HashMap::[ast.Decl.Alias*, State]New(0);
+        x.stack = ArrList::[ast.Decl.Alias*]New(0);
 
-        var ArrList[ast.Decl.Alias*]* aliases = ArrList::[ast.Decl.Alias*]New(0U);
+        var ArrList[ast.Decl.Alias*]* aliases = ArrList::[ast.Decl.Alias*]New(0);
         var Iter[(str, Source*)]* all = m.Program().sources.Iter();
         for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
             if(next.0.1.file.decl != null) {
@@ -46,17 +46,17 @@ public class Alias <: ast.Walker* {
             }
         }
 
-        for(var uint i = 0U; i < aliases.Len(); i++) {
+        for(var uint i = 0; i < aliases.Len(); i++) {
             x.checkParameters(aliases.Get(i));
         }
-        if(x.errs.Len() > 0U) {
+        if(x.errs.Len() > 0) {
             return x.errs;
         }
 
-        for(var uint i = 0U; i < aliases.Len(); i++) {
+        for(var uint i = 0; i < aliases.Len(); i++) {
             x.expandAlias(aliases.Get(i));
         }
-        if(x.errs.Len() > 0U) {
+        if(x.errs.Len() > 0) {
             return x.errs;
         }
 
@@ -72,7 +72,7 @@ public class Alias <: ast.Walker* {
         if(d.kind == ast.Field.Kind::Alias) {
             aliases.AddLast(d{ast.Decl.Alias*});
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 Alias::collect(nested, aliases);
@@ -92,7 +92,7 @@ public class Alias <: ast.Walker* {
         if(d.generics == null) {
             return;
         }
-        for(var uint i = 0U; i < d.generics.Len(); i++) {
+        for(var uint i = 0; i < d.generics.Len(); i++) {
             this.VisitGeneric(d.generics.Get(i));
         }
     }
@@ -126,9 +126,9 @@ public class Alias <: ast.Walker* {
         if(target.generics == null) {
             return;
         }
-        var ArrList[str]* used = ArrList::[str]New(0U);
+        var ArrList[str]* used = ArrList::[str]New(0);
         Alias::paramNames(this.model.Written(target.aliased), used);
-        for(var uint i = 0U; i < target.generics.Len(); i++) {
+        for(var uint i = 0; i < target.generics.Len(); i++) {
             var str name = target.generics.Get(i).name.value{str};
             if(!Alias::holds(used, name)) {
                 this.fail(target, target.name, "alias " + target.name.value{str} + " does not use its parameter " + name);
@@ -144,7 +144,7 @@ public class Alias <: ast.Walker* {
         } else if(ok && state == State::Expanding) {
             var str names = "";
             var bool found = false;
-            for(var uint i = 0U; i < this.stack.Len(); i++) {
+            for(var uint i = 0; i < this.stack.Len(); i++) {
                 found = found || this.stack.Get(i) == target;
                 if(found) {
                     names = names + this.stack.Get(i).name.value{str} + " -> ";
@@ -206,7 +206,7 @@ public class Alias <: ast.Walker* {
             }
             case (ast.Type.Kind::Reference) {
                 if(Alias::aliasOf(current) != null) {
-                    return this.use(t{ast.Type.Reference*}, ArrList::[Type*]New(0U), t, in);
+                    return this.use(t{ast.Type.Reference*}, ArrList::[Type*]New(0), t, in);
                 }
             }
             case (ast.Type.Kind::Generic) {
@@ -226,13 +226,13 @@ public class Alias <: ast.Walker* {
 
     // expandAll expands each of ts
     fun (ArrList[Type*]*, bool)(ArrList[ast.Type*]*, ast.Decl*) expandAll = (ts, in) {
-        var ArrList[Type*]* expanded = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* expanded = ArrList::[Type*]New(0);
         if(ts == null) {
             return (expanded, false);
         }
         var bool changed = false;
         var bool whole = true;
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             var Type* before = this.model.TypeOf(ts.Get(i));
             var Type* after = this.expand(ts.Get(i), in);
             whole = whole && after != null;
@@ -249,7 +249,7 @@ public class Alias <: ast.Walker* {
     fun Type*(ast.Type.Reference*, ArrList[Type*]*, ast.Type*, ast.Decl*) use = (reference, arguments, written, in) {
         var Type* current = this.model.TypeOf(written);
         var ast.Decl.Alias* target = Alias::aliasOf(this.model.TypeOf(reference));
-        var uint arity = 0U;
+        var uint arity = 0;
         if(target.generics != null) {
             arity = target.generics.Len();
         }
@@ -264,8 +264,8 @@ public class Alias <: ast.Walker* {
             return current;
         }
 
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-        for(var uint i = 0U; i < arity; i++) {
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+        for(var uint i = 0; i < arity; i++) {
             bindings.Put(target.generics.Get(i), arguments.Get(i));
         }
         this.model.addUse(Model.Use::New(target, arguments, reference, in));
@@ -320,14 +320,14 @@ public class Alias <: ast.Walker* {
 
     // allParamNames adds to names the name of every generic parameter written in ts
     static fun void(ArrList[Type*]*, ArrList[str]*) allParamNames = (ts, names) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             Alias::paramNames(ts.Get(i), names);
         }
     }
 
     // holds reports whether names holds name
     static fun bool(ArrList[str]*, str) holds = (names, name) {
-        for(var uint i = 0U; i < names.Len(); i++) {
+        for(var uint i = 0; i < names.Len(); i++) {
             if(names.Get(i) == name) {
                 return true;
             }

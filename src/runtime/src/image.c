@@ -38,9 +38,8 @@ static void parseAndValidate(ZamImage *image, const char *label) {
 
     if (image->header[ZAMHEADER_MAGIC] != magicWord())
         zam_die(ZAMEXIT_IMAGE, "%s is not a Zamylene image\n", label);
-    bool previous = image->header[ZAMHEADER_VERSION] == ZAMVERSION_PREVIOUS_WORD;
-    image->primitiveCount = previous ? ZAMVERSION_PREVIOUS_PRIMITIVES : ZAMPRIMITIVE_COUNT;
-    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD && !previous) {
+    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD &&
+        image->header[ZAMHEADER_VERSION] != ZAMVERSION_PREVIOUS_WORD) {
        ZamWord version = image->header[ZAMHEADER_VERSION];
         zam_die(ZAMEXIT_IMAGE,
                 "%s is image version %llu.%llu.%llu; this runtime reads "
@@ -123,7 +122,7 @@ void zam_image_load(ZamImage *image, const uint8_t *bytes, size_t byteCount) {
 }
 
 ZamTypeBucket zam_image_bucket_of(const ZamImage *image, uint16_t declID) {
-    if (declID < image->primitiveCount)
+    if (declID < ZAMPRIMITIVE_COUNT)
         return ZAMBUCKET_PRIMITIVE;
 
     // The buckets are contiguous and in header order, so the last start index
@@ -150,7 +149,7 @@ const uint8_t *zam_image_type_definition(const ZamImage *image,
     if (declID >= image->typeDefinitionCount)
         zam_die(ZAMEXIT_PANIC, "type id %u is past the %llu the image defines\n",
                 declID, (unsigned long long)image->typeDefinitionCount);
-    if (declID < image->primitiveCount)
+    if (declID < ZAMPRIMITIVE_COUNT)
         zam_die(ZAMEXIT_PANIC, "type id %u is a primitive and has no definition\n",
                 declID);
     return image->body + image->typeDefinitionMap[declID];

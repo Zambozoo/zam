@@ -31,12 +31,12 @@ public namespace ProgramTest {
     }
 
     private fun (Module*, ArrList[str]*)(str, bool) loweringCovered = (body, cover) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
         var Model* m = validated.0;
@@ -48,7 +48,7 @@ public namespace ProgramTest {
         if(cover) {
             covered = collected.Statements();
         }
-        return Program::Lower(m, "", ArrList::[byte]New(3U, 1{byte}, 2{byte}, 3{byte}), ids, layout, statics, collected.Natives().Arr(), HashMap::[str, str]New(0U), covered);
+        return Program::Lower(m, "", ArrList::[byte]New(3, 1{byte}, 2{byte}, 3{byte}), ids, layout, statics, collected.Natives().Arr(), HashMap::[str, str]New(0), covered);
     }
 
     public fun void(uint, str...) Empty = (argC, argV) {
@@ -92,9 +92,9 @@ public namespace ProgramTest {
         Assert::True(!Strs::Contains(text, "zam_static.Main.Color.Green: "), text);
         Assert::True(Strs::Contains(text, "call ptr (ptr) @zamrt_statics(ptr %p0)"), text);
         var str main = Strs::Slice(text, Strs::Index(text, "define internal void @Main.main(").0, Strs::ByteLen(text));
-        main = Strs::Slice(main, 0U, Strs::Index(main, "\n}\n").0);
+        main = Strs::Slice(main, 0, Strs::Index(main, "\n}\n").0);
         var uint at = Strs::Index(main, "@zamrt_statics(ptr %p0)").0;
-        Assert::False(Strs::Contains(Strs::Slice(main, at + 1U, Strs::ByteLen(main)), "@zamrt_statics(ptr %p0)"), main);
+        Assert::False(Strs::Contains(Strs::Slice(main, at + 1, Strs::ByteLen(main)), "@zamrt_statics(ptr %p0)"), main);
 
         var Target host, Err* err = Zig::Host(FS::TempDir());
         if(Assert::True(err == null, "zig reports no host")) {
@@ -282,7 +282,7 @@ public namespace ProgramTest {
         var str text = m.Text();
         Assert::True(!Strs::Contains(text, "Main.stores: "), text);
         var str body = Strs::Slice(text, Strs::Index(text, "define internal void @Main.stores(").0, Strs::ByteLen(text));
-        body = Strs::Slice(body, 0U, Strs::Index(body, "\n}\n").0);
+        body = Strs::Slice(body, 0, Strs::Index(body, "\n}\n").0);
         var uint first, bool ok = Strs::Index(body, "@zamrt_record_write(");
         if(!Assert::True(ok, body)) {
             return;
@@ -387,8 +387,8 @@ public namespace ProgramTest {
             "        }\n" +
             "    }\n");
         var str text = lowered.0.Text();
-        if(Assert::True(lowered.1.Len() == 1U, lowered.1.Len(){str} + " functions trap")) {
-            Assert::True(Strs::Contains(lowered.1.Get(0U), "Main.used"), lowered.1.Get(0U));
+        if(Assert::True(lowered.1.Len() == 1, lowered.1.Len(){str} + " functions trap")) {
+            Assert::True(Strs::Contains(lowered.1.Get(0), "Main.used"), lowered.1.Get(0));
         }
         Assert::True(!Strs::Contains(text, "@Main.unused"), text);
         Assert::True(Strs::Contains(text, "@zamrt_call_native(ptr %p0, i64 "), text);

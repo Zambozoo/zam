@@ -25,7 +25,7 @@ public namespace UnixSocket {
     // removed when the listener closes.
     public static fun (Socket.Listener*, Err*)(str) Listen = (path) {
         var (Socket.Listener*, Err*) out;
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_NET_LISTEN){void(bool, str, int, uint*, str*)}(true, path, 0, &h, &errStr);
         out.0 = null;

@@ -42,7 +42,7 @@ public class Regex {
 
     static var int$ maxRepeat = 1000;
     static var int$ maxCodePoint = 1114111;
-    static var uint$ maxProgram = 100000U;
+    static var uint$ maxProgram = 100000;
 
     var str source;
     var ArrList[int]* ops;
@@ -69,9 +69,9 @@ public class Regex {
         }
         var Regex* re = new(Regex);
         re.source = src;
-        re.ops = ArrList::[int]New(0U);
-        re.xs = ArrList::[int]New(0U);
-        re.ys = ArrList::[int]New(0U);
+        re.ops = ArrList::[int]New(0);
+        re.xs = ArrList::[int]New(0);
+        re.ys = ArrList::[int]New(0);
         re.ranges = p.ranges;
         re.tooBig = false;
         re.emit(root);
@@ -158,14 +158,14 @@ public class Regex {
             if(n.hi < 0) {
                 this.emit(Node::Unary(Regex::kindStar, n.a));
             } else {
-                var ArrList[int]* splits = ArrList::[int]New(0U);
+                var ArrList[int]* splits = ArrList::[int]New(0);
                 for(var int i = n.lo; i < n.hi; i++) {
                     var int split = this.add(Regex::opSplit, 0, 0);
                     this.xs.Set(split{uint}, split + 1);
                     splits.AddLast(split);
                     this.emit(n.a);
                 }
-                for(var uint i = 0U; i < splits.Len(); i++) {
+                for(var uint i = 0; i < splits.Len(); i++) {
                     this.ys.Set(splits.Get(i){uint}, this.ops.Len(){int});
                 }
             }
@@ -227,9 +227,9 @@ public class Regex {
         public fun void(str) Init = (s) {
             this.src = Strs::Chars(s);
             this.n = this.src.Len();
-            this.pos = 0U;
+            this.pos = 0;
             this.err = null;
-            this.ranges = ArrList::[int]New(0U);
+            this.ranges = ArrList::[int]New(0);
         }
 
         public fun void(str) Fail = (msg) {
@@ -324,7 +324,7 @@ public class Regex {
         // position, answering null and leaving the position where it was when
         // what is there is not one, which makes the { a literal.
         private fun Node*(Node*) parseCounted = (atom) {
-            var uint i = this.pos + 1U;
+            var uint i = this.pos + 1;
             var (int, uint) lo = this.digits(i);
             if(lo.0 < 0) {
                 return null;
@@ -332,21 +332,21 @@ public class Regex {
             i = lo.1;
             var int hi = lo.0;
             if(i < this.n && this.src.Get(i){int} == ','{int}) {
-                var (int, uint) upper = this.digits(i + 1U);
+                var (int, uint) upper = this.digits(i + 1);
                 hi = upper.0;
                 i = upper.1;
             }
             if(i >= this.n || this.src.Get(i){int} != '}'{int}) {
                 return null;
             }
-            if(hi < 0 && this.src.Get(i - 1U){int} != ','{int}) {
+            if(hi < 0 && this.src.Get(i - 1){int} != ','{int}) {
                 return null;
             }
             if(lo.0 > Regex::maxRepeat || hi > Regex::maxRepeat || (hi >= 0 && hi < lo.0)) {
                 this.Fail("invalid repeat count");
                 return null;
             }
-            this.pos = i + 1U;
+            this.pos = i + 1;
             var Node* n = Node::Unary(Regex::kindRepeat, atom);
             n.lo = lo.0;
             n.hi = hi;
@@ -400,8 +400,8 @@ public class Regex {
         // parseGroup reads what follows a ( up to and including its ).
         private fun Node*() parseGroup = () {
             if(this.More() && this.Peek() == '?'{int}) {
-                if(this.pos + 1U < this.n && this.src.Get(this.pos + 1U){int} == ':'{int}) {
-                    this.pos = this.pos + 2U;
+                if(this.pos + 1 < this.n && this.src.Get(this.pos + 1){int} == ':'{int}) {
+                    this.pos = this.pos + 2;
                 } else {
                     this.Fail("invalid or unsupported Perl syntax");
                     return null;
@@ -440,7 +440,7 @@ public class Regex {
             if(this.perl(e)) {
                 var Node* n = Node::New(Regex::kindClass);
                 n.cp = start{int};
-                n.lo = ((this.ranges.Len() - start) / 2U){int};
+                n.lo = ((this.ranges.Len() - start) / 2){int};
                 return n;
             }
             var int c = this.simple(e);
@@ -497,7 +497,7 @@ public class Regex {
         }
 
         private fun void(int, bool) addPerl = (kind, negated) {
-            var ArrList[int]* base = ArrList::[int]New(0U);
+            var ArrList[int]* base = ArrList::[int]New(0);
             if(kind == 0) {
                 this.pair(base, 48, 57);
             } else if(kind == 1) {
@@ -511,17 +511,17 @@ public class Regex {
                 this.pair(base, 32, 32);
             }
             if(!negated) {
-                for(var uint i = 0U; i < base.Len(); i++) {
+                for(var uint i = 0; i < base.Len(); i++) {
                     this.ranges.AddLast(base.Get(i));
                 }
                 return;
             }
             var int next = 0;
-            for(var uint i = 0U; i < base.Len(); i = i + 2U) {
+            for(var uint i = 0; i < base.Len(); i = i + 2) {
                 if(base.Get(i) > next) {
                     this.pair(this.ranges, next, base.Get(i) - 1);
                 }
-                next = base.Get(i + 1U) + 1;
+                next = base.Get(i + 1) + 1;
             }
             if(next <= Regex::maxCodePoint) {
                 this.pair(this.ranges, next, Regex::maxCodePoint);
@@ -571,7 +571,7 @@ public class Regex {
                     }
                 }
                 var int hi = lo;
-                if(this.pos + 1U < this.n && this.Peek() == '-'{int} && this.src.Get(this.pos + 1U){int} != ']'{int}) {
+                if(this.pos + 1 < this.n && this.Peek() == '-'{int} && this.src.Get(this.pos + 1){int} != ']'{int}) {
                     this.pos++;
                     hi = this.Peek();
                     this.pos++;
@@ -599,7 +599,7 @@ public class Regex {
                 n = Node::New(Regex::kindNClass);
             }
             n.cp = start{int};
-            n.lo = ((this.ranges.Len() - start) / 2U){int};
+            n.lo = ((this.ranges.Len() - start) / 2){int};
             return n;
         }
     }
@@ -618,18 +618,18 @@ public class Regex {
             this.re = re;
             this.text = Strs::Chars(s);
             this.n = this.text.Len();
-            this.seen = ArrList::[int]New(0U);
-            for(var uint i = 0U; i < re.ops.Len(); i++) {
+            this.seen = ArrList::[int]New(0);
+            for(var uint i = 0; i < re.ops.Len(); i++) {
                 this.seen.AddLast(0);
             }
         }
 
         public fun bool() Run = () {
-            var ArrList[int]* current = ArrList::[int]New(0U);
-            var ArrList[int]* next = ArrList::[int]New(0U);
-            for(var uint p = 0U; p <= this.n; p++) {
+            var ArrList[int]* current = ArrList::[int]New(0);
+            var ArrList[int]* next = ArrList::[int]New(0);
+            for(var uint p = 0; p <= this.n; p++) {
                 this.add(current, 0, p, p{int} + 1);
-                for(var uint i = 0U; i < current.Len(); i++) {
+                for(var uint i = 0; i < current.Len(); i++) {
                     var int pc = current.Get(i);
                     var int op = this.re.ops.Get(pc{uint});
                     if(op == Regex::opMatch) {
@@ -650,7 +650,7 @@ public class Regex {
                         ok = !this.inClass(pc, c);
                     }
                     if(ok) {
-                        this.add(next, pc + 1, p + 1U, p{int} + 2);
+                        this.add(next, pc + 1, p + 1, p{int} + 2);
                     }
                 }
                 current.Clear();
@@ -675,7 +675,7 @@ public class Regex {
                 this.add(list, this.re.xs.Get(pc{uint}), p, step);
                 this.add(list, this.re.ys.Get(pc{uint}), p, step);
             } else if(op == Regex::opBol) {
-                if(p == 0U) {
+                if(p == 0) {
                     this.add(list, pc + 1, p, step);
                 }
             } else if(op == Regex::opEol) {
@@ -698,8 +698,8 @@ public class Regex {
         private fun bool(int, int) inClass = (pc, c) {
             var uint start = this.re.xs.Get(pc{uint}){uint};
             var uint count = this.re.ys.Get(pc{uint}){uint};
-            for(var uint i = 0U; i < count; i++) {
-                if(c >= this.re.ranges.Get(start + 2U * i) && c <= this.re.ranges.Get(start + 2U * i + 1U)) {
+            for(var uint i = 0; i < count; i++) {
+                if(c >= this.re.ranges.Get(start + 2 * i) && c <= this.re.ranges.Get(start + 2 * i + 1)) {
                     return true;
                 }
             }
@@ -718,8 +718,8 @@ public class Regex {
         // point and one that is not, in either order.
         private fun bool(uint) boundary = (p) {
             var bool before = false;
-            if(p > 0U) {
-                before = this.wordAt(p - 1U);
+            if(p > 0) {
+                before = this.wordAt(p - 1);
             }
             return before != this.wordAt(p);
         }

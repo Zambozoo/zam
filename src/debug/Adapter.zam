@@ -15,7 +15,7 @@ public namespace Adapter {
     // Name is the program looked for on the path
     public var str$ Name = "lldb-dap";
     // Installed are where lldb-dap is looked for when it is not on the path
-    public var Arr[str]*$ Installed = Arr::[str]New(4U,
+    public var Arr[str]*$ Installed = Arr::[str]New(4,
         "/Library/Developer/CommandLineTools/usr/bin/lldb-dap",
         "/Applications/Xcode.app/Contents/Developer/usr/bin/lldb-dap",
         "/opt/homebrew/opt/llvm/bin/lldb-dap",
@@ -43,7 +43,7 @@ public namespace Adapter {
             name = name + ".exe";
         }
         var Arr[str]* dirs = Strs::Split(path, separator);
-        for(var uint i = 0U; i < dirs.Len(); i++) {
+        for(var uint i = 0; i < dirs.Len(); i++) {
             var str dir = dirs.Get(i);
             if(dir == "") {
                 continue;
@@ -53,7 +53,7 @@ public namespace Adapter {
                 return (FS::FromSlash(candidate), null);
             }
         }
-        for(var uint i = 0U; i < candidates.Len(); i++) {
+        for(var uint i = 0; i < candidates.Len(); i++) {
             if(FS::Exists(candidates.Get(i))) {
                 return (candidates.Get(i), null);
             }

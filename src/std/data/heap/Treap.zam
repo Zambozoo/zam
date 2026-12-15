@@ -24,9 +24,9 @@ public class Treap[A] {
     }
 
     public fun void(uint, A...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.root = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i]);
         }
     }
@@ -97,10 +97,10 @@ public class Treap[A] {
         }
     }
 
-    // union merges the subtree b into the subtree in the link slot, keeping the
+    // meld merges the subtree b into the subtree in the link slot, keeping the
     // lower priority on top and splitting the other around it. Only the pieces
     // not yet linked in are pinned, so pins never overlap.
-    private fun void(Node[A]**, Node[A]*) union = (link, b) {
+    private fun void(Node[A]**, Node[A]*) meld = (link, b) {
         if(b == null) {
             return;
         }
@@ -123,9 +123,9 @@ public class Treap[A] {
         hi.Init(null, Treap::[A]markTree, null);
         this.split(b, a.val, &(lo.s), &(hi.s));
         rest.s = null;
-        this.union(&(a.left), lo.s);
+        this.meld(&(a.left), lo.s);
         lo.s = null;
-        this.union(&(a.right), hi.s);
+        this.meld(&(a.right), hi.s);
         hi.s = null;
     }
 
@@ -159,7 +159,7 @@ public class Treap[A] {
         }
         i = this.fill(n.left, a, i);
         a[i] = n.val;
-        return this.fill(n.right, a, i + 1U);
+        return this.fill(n.right, a, i + 1);
     }
 
     private static fun[A] void(Node[A]*) markTree = (n) {
@@ -190,7 +190,7 @@ public class Treap[A] {
     }
 
     public fun A() GetMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Treap is empty");
         }
         var Node[A]* n = this.root;
@@ -201,7 +201,7 @@ public class Treap[A] {
     }
 
     public fun A() GetMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Treap is empty");
         }
         var Node[A]* n = this.root;
@@ -212,7 +212,7 @@ public class Treap[A] {
     }
 
     public fun A() RemoveMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Treap is empty");
         }
         var A v = this.GetMin();
@@ -222,7 +222,7 @@ public class Treap[A] {
     }
 
     public fun A() RemoveMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Treap is empty");
         }
         var A v = this.GetMax();
@@ -236,10 +236,10 @@ public class Treap[A] {
         if(other{void*} == this{void*}) {
             System::Panic("Treap merged with itself");
         }
-        this.union(&(this.root), other.root);
+        this.meld(&(this.root), other.root);
         this.len = this.len + other.len;
         other.root = null;
-        other.len = 0U;
+        other.len = 0;
     }
 
     public fun void() Clear = () {
@@ -249,7 +249,7 @@ public class Treap[A] {
     // Arr returns the elements in ascending order.
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        this.fill(this.root, a, 0U);
+        this.fill(this.root, a, 0);
         return Arr::[A]New(this.len, a...);
     }
 
@@ -258,7 +258,7 @@ public class Treap[A] {
     public fun Iter[A]*() Iter = () {
         var Iter[A]* i = new(Iter[A]);
         i.items = this.Arr();
-        i.i = 0U;
+        i.i = 0;
         return i;
     }
 
@@ -271,7 +271,7 @@ public class Treap[A] {
     public fun void() Delete = () {
         var Node[A]* n = this.root;
         this.root = null;
-        this.len = 0U;
+        this.len = 0;
         this.freeAll(n);
     }
 
@@ -300,7 +300,7 @@ public class Treap[A] {
 
         public fun (A, bool)() Prev = () {
             var (A, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

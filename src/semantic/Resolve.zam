@@ -33,8 +33,8 @@ public class Resolve <: ast.Walker* {
     public static fun ArrList[Err*]*(Model*) Run = (m) {
         var Resolve* r = new(Resolve);
         r.model = m;
-        r.errs = ArrList::[Err*]New(0U);
-        r.scopes = ArrList::[ArrList[ast.Import*]*]New(0U);
+        r.errs = ArrList::[Err*]New(0);
+        r.scopes = ArrList::[ArrList[ast.Import*]*]New(0);
         var Source* obj, bool ok = m.Program().sources.Get(ProjectParser::ObjPath);
         if(ok && obj.file.decl != null) {
             var Type* named = Type.Named::New(null, obj.file.decl, "std.Obj", "");
@@ -75,17 +75,17 @@ public class Resolve <: ast.Walker* {
     }
 
     fun void(ast.Stmt.Block*) VisitStmtBlock = (s) {
-        this.scopes.AddLast(ArrList::[ast.Import*]New(0U));
+        this.scopes.AddLast(ArrList::[ast.Import*]New(0));
         super.VisitStmtBlock(s);
         this.scopes.RemoveLast();
     }
 
     fun void(ast.Stmt.Imports*) VisitStmtImports = (s) {
-        if(this.scopes.Len() == 0U) {
+        if(this.scopes.Len() == 0) {
             return;
         }
-        var ArrList[ast.Import*]* scope = this.scopes.Get(this.scopes.Len() - 1U);
-        for(var uint i = 0U; i < s.imports.Len(); i++) {
+        var ArrList[ast.Import*]* scope = this.scopes.Get(this.scopes.Len() - 1);
+        for(var uint i = 0; i < s.imports.Len(); i++) {
             scope.AddLast(s.imports.Get(i));
         }
     }
@@ -132,9 +132,9 @@ public class Resolve <: ast.Walker* {
         if(ts == null) {
             return null;
         }
-        var ArrList[Type*]* resolved = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* resolved = ArrList::[Type*]New(0);
         var bool whole = true;
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             var Type* t = this.resolve(ts.Get(i));
             whole = whole && t != null;
             resolved.AddLast(t);
@@ -265,7 +265,7 @@ public class Resolve <: ast.Walker* {
         }
         var ast.Decl* d = found.0;
         var Type* named = this.named(ref, d);
-        var uint count = 0U;
+        var uint count = 0;
         if(t.arguments != null) {
             count = t.arguments.Len();
         }
@@ -305,10 +305,10 @@ public class Resolve <: ast.Walker* {
 
     // param answers the generic parameter t names
     fun Type*(ast.Type.Reference*) param = (t) {
-        if(t.ids.Len() != 1U) {
+        if(t.ids.Len() != 1) {
             return null;
         }
-        var str name = t.ids.Get(0U).value{str};
+        var str name = t.ids.Get(0).value{str};
         if(this.method != null) {
             var ast.Generic* g = Resolve::paramNamed(this.method.generics, name);
             if(g != null) {
@@ -326,14 +326,14 @@ public class Resolve <: ast.Walker* {
 
     // lookup finds the declaration t names
     fun (ast.Decl*, str)(ast.Type.Reference*) lookup = (t) {
-        var ArrList[str]* ids = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < t.ids.Len(); i++) {
+        var ArrList[str]* ids = ArrList::[str]New(0);
+        for(var uint i = 0; i < t.ids.Len(); i++) {
             ids.AddLast(t.ids.Get(i).value{str});
         }
 
-        for(var uint i = this.scopes.Len(); i > 0U; i--) {
-            var ArrList[ast.Import*]* scope = this.scopes.Get(i - 1U);
-            if(scope.Len() > 0U) {
+        for(var uint i = this.scopes.Len(); i > 0; i--) {
+            var ArrList[ast.Import*]* scope = this.scopes.Get(i - 1);
+            if(scope.Len() > 0) {
                 var (ast.Decl*, str) found = this.imported(ids, scope);
                 if(found.0 != null || found.1 != "") {
                     return found;
@@ -344,13 +344,13 @@ public class Resolve <: ast.Walker* {
         // The nearest declaration with a name for the head binds it
         for(var ast.Decl* outer = this.decl; outer != null; outer = this.model.Outer(outer)) {
             var ast.Decl* head = outer;
-            if(outer.name == null || outer.name.value{str} != ids.Get(0U)) {
-                head = this.model.Nested(outer, ids.Get(0U));
+            if(outer.name == null || outer.name.value{str} != ids.Get(0)) {
+                head = this.model.Nested(outer, ids.Get(0));
                 if(head == null) {
                     continue;
                 }
             }
-            var ast.Decl* d = this.nested(head, ids, 1U);
+            var ast.Decl* d = this.nested(head, ids, 1);
             if(d == null) {
                 return (null, Resolve::notFound(ids));
             }
@@ -366,26 +366,26 @@ public class Resolve <: ast.Walker* {
 
     // imported finds what ids name among imports
     fun (ast.Decl*, str)(ArrList[str]*, ArrList[ast.Import*]*) imported = (ids, imports) {
-        if(ids.Len() > 1U) {
-            var (ast.Decl*, str) found = this.importedDecl(ids, imports, ids.Get(0U), 1U);
+        if(ids.Len() > 1) {
+            var (ast.Decl*, str) found = this.importedDecl(ids, imports, ids.Get(0), 1);
             if(found.0 != null || found.1 != "") {
                 return found;
             }
         }
-        return this.importedDecl(ids, imports, "", 0U);
+        return this.importedDecl(ids, imports, "", 0);
     }
 
     // importedDecl finds the declaration ids name from the one at from
     fun (ast.Decl*, str)(ArrList[str]*, ArrList[ast.Import*]*, str, uint) importedDecl = (ids, imports, id, from) {
-        var ArrList[ast.Decl*]* found = ArrList::[ast.Decl*]New(0U);
-        var ArrList[str]* paths = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < imports.Len(); i++) {
+        var ArrList[ast.Decl*]* found = ArrList::[ast.Decl*]New(0);
+        var ArrList[str]* paths = ArrList::[str]New(0);
+        for(var uint i = 0; i < imports.Len(); i++) {
             var ast.Import* imp = imports.Get(i);
             if(id == "" && imp.name != null) {
                 continue;
             }
             var ArrList[Source*]* files = this.model.Imported(imp);
-            for(var uint j = 0U; j < files.Len(); j++) {
+            for(var uint j = 0; j < files.Len(); j++) {
                 var Source* s = files.Get(j);
                 var ast.Decl* fileDecl = s.file.decl;
                 if(id != "" && Resolve::importID(imp, s.path) != id) {
@@ -393,21 +393,21 @@ public class Resolve <: ast.Walker* {
                 } else if(fileDecl == null || fileDecl.name == null || fileDecl.name.value{str} != ids.Get(from)) {
                     continue;
                 }
-                var ast.Decl* d = this.nested(fileDecl, ids, from + 1U);
+                var ast.Decl* d = this.nested(fileDecl, ids, from + 1);
                 if(d != null && !Resolve::holds(found, d)) {
                     found.AddLast(d);
                     paths.AddLast(Path::Display(s.path));
                 }
             }
         }
-        if(found.Len() == 0U) {
+        if(found.Len() == 0) {
             return (null, "");
-        } else if(found.Len() == 1U) {
-            return (found.Get(0U), "");
+        } else if(found.Len() == 1) {
+            return (found.Get(0), "");
         }
         var Arr[str]* sorted = paths.Arr();
         Sort::[str]SortArr(sorted);
-        return (null, "declaration " + Strs::Quote(Resolve::joined(ids)) + " is ambiguous between " + sorted.Get(0U) + " and " + sorted.Get(1U) + "; alias one of their imports");
+        return (null, "declaration " + Strs::Quote(Resolve::joined(ids)) + " is ambiguous between " + sorted.Get(0) + " and " + sorted.Get(1) + "; alias one of their imports");
     }
 
     // nested answers the declaration ids name from the one at from
@@ -421,8 +421,8 @@ public class Resolve <: ast.Walker* {
     // named answers t as naming d
     fun Type*(ast.Type.Reference*, ast.Decl*) named = (t, d) {
         var str names = "";
-        for(var uint i = 0U; i < t.ids.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < t.ids.Len(); i++) {
+            if(i > 0) {
                 names = names + ".";
             }
             names = names + t.ids.Get(i).value{str};
@@ -449,7 +449,7 @@ public class Resolve <: ast.Walker* {
         if(generics == null) {
             return null;
         }
-        for(var uint i = 0U; i < generics.Len(); i++) {
+        for(var uint i = 0; i < generics.Len(); i++) {
             var ast.Generic* g = generics.Get(i);
             if(g.name != null && g.name.value{str} == name) {
                 return g;
@@ -480,7 +480,7 @@ public class Resolve <: ast.Walker* {
 
     // holds reports whether ds holds d
     static fun bool(ArrList[ast.Decl*]*, ast.Decl*) holds = (ds, d) {
-        for(var uint i = 0U; i < ds.Len(); i++) {
+        for(var uint i = 0; i < ds.Len(); i++) {
             if(ds.Get(i) == d) {
                 return true;
             }
@@ -490,8 +490,8 @@ public class Resolve <: ast.Walker* {
 
     static fun str(ArrList[str]*) joined = (ids) {
         var str out = "";
-        for(var uint i = 0U; i < ids.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < ids.Len(); i++) {
+            if(i > 0) {
                 out = out + ".";
             }
             out = out + ids.Get(i);

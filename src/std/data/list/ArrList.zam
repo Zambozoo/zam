@@ -29,22 +29,22 @@ public class ArrList[A] {
         if(cap < len) {
             cap = len;
         }
-        this.len = 0U;
+        this.len = 0;
         this.arr = new(A, cap);
         this.cap = cap;
-        this.start = cap / 4U;
-        for(var uint i = 0U; i < len; i++) {
+        this.start = cap / 4;
+        for(var uint i = 0; i < len; i++) {
             this.arr[(this.start + i) % cap] = args[i];
         }
         this.len = len;
     }
 
     private fun void() grow = () {
-        var uint newCap = this.cap * 2U;
-        if(newCap == 0U) {
-            newCap = 1U;
+        var uint newCap = this.cap * 2;
+        if(newCap == 0) {
+            newCap = 1;
         }
-        var uint newStart = newCap / 4U;
+        var uint newStart = newCap / 4;
         var A* a = new(A, newCap);
         if(this.start + this.len <= this.cap) {
             Arrs::[A]Copy(this.len, this.arr + this.start, a + newStart);
@@ -64,17 +64,17 @@ public class ArrList[A] {
     }
 
     public fun A() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
         return this.arr[this.start];
     }
 
     public fun A() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
-        return this.arr[(this.start + this.len - 1U) % this.cap];
+        return this.arr[(this.start + this.len - 1) % this.cap];
     }
 
     public fun A(uint) Get = (i) {
@@ -85,7 +85,7 @@ public class ArrList[A] {
     }
 
     public fun A(A) SetFirst = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
         var A old = this.arr[this.start];
@@ -94,10 +94,10 @@ public class ArrList[A] {
     }
 
     public fun A(A) SetLast = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
-        var uint p = (this.start + this.len - 1U) % this.cap;
+        var uint p = (this.start + this.len - 1) % this.cap;
         var A old = this.arr[p];
         this.arr[p] = v;
         return old;
@@ -117,7 +117,7 @@ public class ArrList[A] {
         if(this.len == this.cap) {
             this.grow();
         }
-        var uint p = (this.start + this.cap - 1U) % this.cap;
+        var uint p = (this.start + this.cap - 1) % this.cap;
         this.arr[p] = v;
         this.len++;
         this.start = p;
@@ -136,7 +136,7 @@ public class ArrList[A] {
             System::Panic("Arr out of bounds");
         } else if(i == this.len) {
             return this.AddLast(v);
-        } else if(i == 0U) {
+        } else if(i == 0) {
             return this.AddFirst(v);
         }
 
@@ -145,7 +145,7 @@ public class ArrList[A] {
         }
 
         var uint srcPhys = (this.start + i) % this.cap;
-        var uint dstPhys = (this.start + i + 1U) % this.cap;
+        var uint dstPhys = (this.start + i + 1) % this.cap;
         var uint count = this.len - i;
         // Counted before the shift, so the last element is within what Mark
         // walks once it has moved out of the slot it was in.
@@ -153,30 +153,30 @@ public class ArrList[A] {
         if(srcPhys + count <= this.cap && dstPhys + count <= this.cap) {
             Arrs::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
         } else {
-            for(var uint j = this.len - 1U; j > i; j--) {
-                this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j - 1U) % this.cap];
+            for(var uint j = this.len - 1; j > i; j--) {
+                this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j - 1) % this.cap];
             }
         }
         this.arr[(this.start + i) % this.cap] = v;
     }
 
     public fun A() RemoveFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
         var A old = this.arr[this.start];
         var A zero;
         this.arr[this.start] = zero;
-        this.start = (this.start + 1U) % this.cap;
+        this.start = (this.start + 1) % this.cap;
         this.len--;
         return old;
     }
 
     public fun A() RemoveLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("Arr out of bounds");
         }
-        var uint p = (this.start + this.len - 1U) % this.cap;
+        var uint p = (this.start + this.len - 1) % this.cap;
         var A old = this.arr[p];
         var A zero;
         this.arr[p] = zero;
@@ -190,18 +190,18 @@ public class ArrList[A] {
         }
         var A old = this.arr[(this.start + i) % this.cap];
 
-        var uint srcPhys = (this.start + i + 1U) % this.cap;
+        var uint srcPhys = (this.start + i + 1) % this.cap;
         var uint dstPhys = (this.start + i) % this.cap;
-        var uint count = this.len - i - 1U;
+        var uint count = this.len - i - 1;
         if(srcPhys + count <= this.cap && dstPhys + count <= this.cap) {
             Arrs::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
         } else {
-            for(var uint j = i; j + 1U < this.len; j++) {
-                this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j + 1U) % this.cap];
+            for(var uint j = i; j + 1 < this.len; j++) {
+                this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j + 1) % this.cap];
             }
         }
         var A zero;
-        this.arr[(this.start + this.len - 1U) % this.cap] = zero;
+        this.arr[(this.start + this.len - 1) % this.cap] = zero;
         this.len--;
         return old;
     }
@@ -212,13 +212,13 @@ public class ArrList[A] {
 
     public fun void() Clear = () {
         var A* old = this.arr;
-        this.InitWithCap(1U, 0U);
+        this.InitWithCap(1, 0);
         free(old);
     }
 
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             a[i] = this.arr[(this.start + i) % this.cap];
         }
         return Arr::[A]New(this.len, a...);
@@ -233,7 +233,7 @@ public class ArrList[A] {
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + this.arr[(this.start + i) % this.cap]{str};
             spacer = ", ";
         }
@@ -244,9 +244,9 @@ public class ArrList[A] {
     // freed.
     public fun void() Delete = () {
         var A* arr = this.arr;
-        this.len = 0U;
-        this.cap = 0U;
-        this.start = 0U;
+        this.len = 0;
+        this.cap = 0;
+        this.start = 0;
         this.arr = null;
         free(arr);
     }
@@ -254,7 +254,7 @@ public class ArrList[A] {
     // Live elements of a circular buffer are at most two runs: from start to the
     // end of the buffer, then from its front.
     public fun void() Mark = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             return;
         }
         var uint first = this.cap - this.start;
@@ -271,7 +271,7 @@ public class ArrList[A] {
         var uint i;
 
         public fun void(ArrList[A]*) Init = (l) {
-            this.InitWithIndex(l, 0U);
+            this.InitWithIndex(l, 0);
         }
 
         public fun void(ArrList[A]*, uint) InitWithIndex = (l, i) {
@@ -296,7 +296,7 @@ public class ArrList[A] {
 
         public fun (A, bool)() Prev = () {
             var (A, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

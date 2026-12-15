@@ -144,7 +144,7 @@ public namespace System {
         BigEndian,
         LittleEndian;
 
-        private static var uint one = 1U;
+        private static var uint one = 1;
 
         public static fun Endian() Endianness = () {
             var byte* bytes = (&one){uint}{void*}{byte*};
@@ -200,7 +200,7 @@ public namespace System {
         SIGPWR(sig(32));
 
         // names is each signal's name, in the order they are declared.
-        private static var Arr[str]*$ names = Arr::[str]New(33U, "SIGHUP", "SIGINT", "SIGQUIT", "SIGILL", "SIGABRT", "SIGFPE", "SIGKILL", "SIGSEGV", "SIGPIPE", "SIGALRM", "SIGTERM", "SIGSTOP", "SIGCONT", "SIGCHLD", "SIGUSR1", "SIGUSR2",
+        private static var Arr[str]*$ names = Arr::[str]New(33, "SIGHUP", "SIGINT", "SIGQUIT", "SIGILL", "SIGABRT", "SIGFPE", "SIGKILL", "SIGSEGV", "SIGPIPE", "SIGALRM", "SIGTERM", "SIGSTOP", "SIGCONT", "SIGCHLD", "SIGUSR1", "SIGUSR2",
             "SIGBUS", "SIGTRAP", "SIGSYS", "SIGXCPU", "SIGXFSZ", "SIGVTALRM", "SIGPROF", "SIGWINCH", "SIGIO", "SIGURG", "SIGTSTP", "SIGTTIN", "SIGTTOU",
             "SIGEMT", "SIGINFO", "SIGSTKFLT", "SIGPWR");
 

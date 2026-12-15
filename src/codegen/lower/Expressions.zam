@@ -4,6 +4,7 @@ import {
     std("lang/Flts.zam");
     std("lang/Psts.zam");
     std("lang/Strs.zam");
+    std("lang/Uints.zam");
     "../../syntax/Token.zam";
     "../../syntax/TokenKind.zam";
     ast = "../../syntax/ast/*";
@@ -68,19 +69,25 @@ class Expressions {
         var uint width;
         // heap is whether the place is in the heap, where storing a reference is recorded for the collector
         var bool heap;
+        // bits is where a bit field lies in the unit of width bytes at address, or null for a whole value
+        var Layout.Bits* bits;
+        // overlaid is whether the place is a union's member, which the collector does not look into
+        var bool overlaid;
     }
 
     // nullMember and nullDereference are ZAMPANIC_NULL_MEMBER and ZAMPANIC_NULL_DEREFERENCE
-    static var uint$ nullMember = 1U;
-    static var uint$ nullDereference = 2U;
+    static var uint$ nullMember = 1;
+    static var uint$ nullDereference = 2;
 
     // stringBytesOffset is how far past a string pointer its bytes begin
-    static var uint$ stringBytesOffset = 16U;
+    static var uint$ stringBytesOffset = 16;
 
     // positOne is the posit 1
-    static var uint$ positOne = 4611686018427387904U;
+    static var uint$ positOne = 4611686018427387904;
+    // wordBits is how many bits a word holds
+    static var uint$ wordBits = 64;
     // flt8Shift is how far an E5M2 byte lies above the bottom of the binary16 it is the high byte of
-    static var uint$ flt8Shift = 8U;
+    static var uint$ flt8Shift = 8;
 
     var Function* e;
     var Program* p;
@@ -120,7 +127,7 @@ class Expressions {
         pl.address = this.e.slot(slot);
         pl.ty = t;
         pl.width = Layout::Word;
-        if(this.kindOf(t) == Kind::Aggregate || Numbers::Bits(Expressions::numberKeyword(t)) != 0U) {
+        if(this.kindOf(t) == Kind::Aggregate || Numbers::Bits(Expressions::numberKeyword(t)) != 0) {
             pl.width = this.p.layout.FieldInfo(t).0;
         }
         return pl;
@@ -128,7 +135,7 @@ class Expressions {
 
     // resultAt answers the value of t a call left in the words at address, a narrow number laid out as a frame holds it
     fun Value*(Value*, Type*) resultAt = (address, t) {
-        var Place* pl = this.SlotPlace(0U, t);
+        var Place* pl = this.SlotPlace(0, t);
         pl.address = address;
         return this.load(pl);
     }
@@ -139,7 +146,7 @@ class Expressions {
             return v;
         }
         var uint width = this.p.layout.FieldInfo(t).0;
-        if(width < Layout::Word && Numbers::Bits(Expressions::numberKeyword(t)) != 0U) {
+        if(width < Layout::Word && Numbers::Bits(Expressions::numberKeyword(t)) != 0) {
             v = this.zext(this.encode(v, t, width));
         }
         return this.e.spill(v);
@@ -151,11 +158,11 @@ class Expressions {
         if(d == null || this.kindOf(t) != Kind::Aggregate) {
             return;
         } else if(d.kind == ast.Field.Kind::Class) {
-            this.p.Call(this.b, "zamrt_stamp", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(t), address));
+            this.p.Call(this.b, "zamrt_stamp", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(t), address));
         } else if(d.kind != ast.Field.Kind::Struct) {
             return;
         }
-        this.initialize(this.b.Cast("ptrtoint", address, IrType::Int(64U)), Program::stripConst(t));
+        this.initialize(this.b.Cast("ptrtoint", address, IrType::Int(64)), Program::stripConst(t));
     }
 
     // Copy copies n bytes from src to dst
@@ -166,7 +173,7 @@ class Expressions {
     // Of lowers x
     fun Value*(ast.Expr*) Of = (x) {
         if(this.e.reason != "") {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         switch(x.kind) {
             case (ast.Expr.Kind::Symbol)
@@ -209,7 +216,7 @@ class Expressions {
                 }
                 var Place* pl = this.place(x);
                 if(pl == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
                 return this.load(pl);
             }
@@ -232,7 +239,7 @@ class Expressions {
 
     // Condition lowers x, a bool, to a bit
     fun Value*(ast.Expr*) Condition = (x) {
-        return this.b.ICmp("ne", this.Of(x), Program::Word(0U));
+        return this.b.ICmp("ne", this.Of(x), Program::Word(0));
     }
 
     fun Value*(ast.Expr*) symbol = (x) {
@@ -247,17 +254,17 @@ class Expressions {
             case (TokenKind::CharLiteral)
                 return Program::Word(tok.value{char}{int}{uint});
             case (TokenKind::True)
-                return Program::Word(1U);
+                return Program::Word(1);
             case (TokenKind::False, TokenKind::Null)
-                return Program::Word(0U);
+                return Program::Word(0);
             case (TokenKind::This, TokenKind::Super) {
                 if(this.e.self == null) {
                     return this.unsupported("this outside an instance method");
                 }
-                return this.b.Load(IrType::Int(64U), this.e.slot(this.e.self.slot), false, 0U);
+                return this.b.Load(IrType::Int(64), this.e.slot(this.e.self.slot), false, 0);
             }
             case (TokenKind::StringLiteral)
-                return this.b.Cast("ptrtoint", this.e.staticAt(this.p.statics.LiteralSlot(tok.value{str})), IrType::Int(64U));
+                return this.b.Cast("ptrtoint", this.e.staticAt(this.p.statics.LiteralSlot(tok.value{str})), IrType::Int(64));
             case (TokenKind::Identifier) {
                 var Value* method = this.methodValueOf(x);
                 if(method != null) {
@@ -265,7 +272,7 @@ class Expressions {
                 }
                 var Place* pl = this.place(x);
                 if(pl == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
                 return this.load(pl);
             }
@@ -298,9 +305,9 @@ class Expressions {
     // pathPlace answers the member the last name of p selects, out of what each name before it comes to
     fun Place*(ast.Expr.Path*) pathPlace = (p) {
         var ArrList[Type*]* types = this.p.model.PathTypes(p);
-        var Place* pl = this.namePlace(p, p.ids.Get(0U));
-        for(var uint i = 1U; i < p.ids.Len() && pl != null; i++) {
-            pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1U)), p.ids.Get(i).value{str});
+        var Place* pl = this.namePlace(p, p.ids.Get(0));
+        for(var uint i = 1; i < p.ids.Len() && pl != null; i++) {
+            pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1)), p.ids.Get(i).value{str});
         }
         return pl;
     }
@@ -311,7 +318,7 @@ class Expressions {
         if(binding != null && binding.kind == Model.Binding.Kind::Static) {
             return this.StaticPlace(binding.field);
         } else if(binding != null && binding.kind == Model.Binding.Kind::Instance && this.e.self != null) {
-            var Value* self = this.b.Load(IrType::Int(64U), this.e.slot(this.e.self.slot), false, 0U);
+            var Value* self = this.b.Load(IrType::Int(64), this.e.slot(this.e.self.slot), false, 0);
             return this.memberPlace(self, this.e.self.ty, tok.value{str});
         } else if(binding == null || binding.kind != Model.Binding.Kind::Local) {
             this.e.Unsupported("name " + tok.value{str});
@@ -368,21 +375,21 @@ class Expressions {
             }
         }
         if(x.tail != null) {
-            var Value* count = Program::Word(1U);
+            var Value* count = Program::Word(1);
             if(x.count != null) {
                 count = this.Of(x.count);
             }
             var Value* tail = this.As(x.tail, Type.Primitive::New(null, TokenKind::Uint));
-            var Value* tailed = this.p.Call(this.b, "zamrt_new_tailed", ArrList::[Value*]New(4U, this.e.threadValue(), this.p.TypeID(element), count, tail));
-            return this.keep(this.b.Cast("ptrtoint", tailed, IrType::Int(64U)), pointer);
+            var Value* tailed = this.p.Call(this.b, "zamrt_new_tailed", ArrList::[Value*]New(4, this.e.threadValue(), this.p.TypeID(element), count, tail));
+            return this.keep(this.b.Cast("ptrtoint", tailed, IrType::Int(64)), pointer);
         } else if(x.count != null) {
-            var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(element), this.Of(x.count)));
-            return this.keep(this.b.Cast("ptrtoint", run, IrType::Int(64U)), pointer);
+            var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(element), this.Of(x.count)));
+            return this.keep(this.b.Cast("ptrtoint", run, IrType::Int(64)), pointer);
         } else if(!object) {
             return this.unsupported("new " + element.Text());
         }
-        var Value* allocated = this.p.Call(this.b, "zamrt_new_of", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(element), Program::Word(1U)));
-        var Value* v = this.keep(this.b.Cast("ptrtoint", allocated, IrType::Int(64U)), pointer);
+        var Value* allocated = this.p.Call(this.b, "zamrt_new_of", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(element), Program::Word(1)));
+        var Value* v = this.keep(this.b.Cast("ptrtoint", allocated, IrType::Int(64)), pointer);
         this.initialize(v, bare);
         return v;
     }
@@ -394,14 +401,14 @@ class Expressions {
             return;
         }
         var Value* args = this.e.slot(this.e.Temp(Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t)));
-        this.b.Store(v, args, this.e.volatile, 0U);
-        this.b.Call(this.p.entryType, init.Ref(), ArrList::[Value*]New(4U, this.e.threadValue(), Value::Null(), args, Value::Null()));
+        this.b.Store(v, args, this.e.volatile, 0);
+        this.b.Call(this.p.entryType, init.Ref(), ArrList::[Value*]New(4, this.e.threadValue(), Value::Null(), args, Value::Null()));
     }
 
     // keep roots v, of type t, in a temporary when it is a reference the collector visits
     fun Value*(Value*, Type*) keep = (v, t) {
         if(this.p.Rooted(t)) {
-            this.b.Store(v, this.e.slot(this.e.Temp(t)), this.e.volatile, 0U);
+            this.b.Store(v, this.e.slot(this.e.Temp(t)), this.e.volatile, 0);
         }
         return v;
     }
@@ -427,7 +434,7 @@ class Expressions {
             if(array == null) {
                 return null;
             }
-            base = this.b.Cast("ptrtoint", array.address, IrType::Int(64U));
+            base = this.b.Cast("ptrtoint", array.address, IrType::Int(64));
             element = t{Type.Array*}.inner;
         } else if(t.kind == Type.Kind::Wrapped && t{Type.Wrapped*}.wrap == ast.Type.Wrap::Pointer) {
             base = this.Of(x.target);
@@ -476,7 +483,7 @@ class Expressions {
         var Layout.Shape* shape = this.p.layout.Of(pointee);
         var uint offset, bool ok = shape.offsets.Get(name);
         var Type* member = null;
-        for(var uint i = 0U; i < shape.fields.Len() && member == null; i++) {
+        for(var uint i = 0; i < shape.fields.Len() && member == null; i++) {
             var Members.Field* f = shape.fields.Get(i);
             if(!f.IsMethod() && f.name == name) {
                 member = f.signature;
@@ -500,16 +507,22 @@ class Expressions {
             this.nullCheck(obj, Expressions::nullMember);
             base = this.b.Cast("inttoptr", obj, IrType::Ptr());
         }
-        pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(Layout::Header(d) + offset)), false);
+        var Layout.Bits* bits, bool packed = shape.bits.Get(name);
+        if(packed) {
+            pl.bits = bits;
+            pl.width = bits.unit;
+        }
+        pl.overlaid = Members::IsUnion(d);
+        pl.address = this.b.Gep(IrType::Int(8), base, ArrList::[Value*]New(1, Program::Word(Layout::Header(d) + offset)), false);
         return pl;
     }
 
     // elementPlace answers the element name, a number, of the tuple obj points at, or of the one at base unless it is null
     fun Place*(Value*, Value*, Type.Tuple*, str) elementPlace = (obj, base, tuple, name) {
-        var uint index = 0U;
+        var uint index = 0;
         var (byte*, uint) digits = Strs::ToBytes(name);
-        for(var uint i = 0U; i < digits.1; i++) {
-            index = index * 10U + (digits.0[i] - '0'{byte}){uint};
+        for(var uint i = 0; i < digits.1; i++) {
+            index = index * 10 + (digits.0[i] - '0'{byte}){uint};
         }
         var Place* pl = this.heapPlace(tuple.types.Get(index));
         if(pl == null) {
@@ -518,7 +531,7 @@ class Expressions {
             this.nullCheck(obj, Expressions::nullMember);
             base = this.b.Cast("inttoptr", obj, IrType::Ptr());
         }
-        pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(this.p.layout.Tuple(tuple).2.Get(index))), false);
+        pl.address = this.b.Gep(IrType::Int(8), base, ArrList::[Value*]New(1, Program::Word(this.p.layout.Tuple(tuple).2.Get(index))), false);
         return pl;
     }
 
@@ -528,7 +541,7 @@ class Expressions {
         if(!this.Held(t)) {
             this.e.Unsupported("a value of type " + t.Text() + " where it lies");
             return null;
-        } else if(width != 1U && width != 2U && width != 4U && width != Layout::Word && this.kindOf(t) != Kind::Aggregate) {
+        } else if(width != 1 && width != 2 && width != 4 && width != Layout::Word && this.kindOf(t) != Kind::Aggregate) {
             this.e.Unsupported("a value " + width{str} + " bytes wide where it lies");
             return null;
         }
@@ -543,9 +556,9 @@ class Expressions {
     fun void(Value*, uint) nullCheck = (v, code) {
         var Module.Block* none = this.e.fn.AddBlock();
         var Module.Block* ok = this.e.fn.AddBlock();
-        this.b.CondBr(this.b.ICmp("eq", v, Program::Word(0U)), none, ok);
+        this.b.CondBr(this.b.ICmp("eq", v, Program::Word(0)), none, ok);
         this.b.At(none);
-        this.p.Call(this.b, "zamrt_panic", ArrList::[Value*]New(2U, this.e.threadValue(), Value::Uint(IrType::Int(32U), code)));
+        this.p.Call(this.b, "zamrt_panic", ArrList::[Value*]New(2, this.e.threadValue(), Value::Uint(IrType::Int(32), code)));
         this.b.Unreachable();
         this.b.At(ok);
     }
@@ -556,10 +569,48 @@ class Expressions {
             return this.unsupported("a value of type " + pl.ty.Text());
         } else if(this.kindOf(pl.ty) == Kind::Aggregate) {
             return pl.address;
+        } else if(pl.bits != null) {
+            return this.loadBits(pl);
         } else if(pl.width == Layout::Word) {
-            return this.b.Load(IrType::Int(64U), pl.address, false, 0U);
+            return this.b.Load(IrType::Int(64), pl.address, false, 0);
         }
-        return this.decode(this.b.Load(IrType::Int(pl.width * 8U), pl.address, false, 0U), pl.ty);
+        return this.decode(this.b.Load(IrType::Int(pl.width * 8), pl.address, false, 0), pl.ty);
+    }
+
+    // loadBits reads the bit field at pl out of its unit: shifted up past the bits above it, then down past those below, by sign for an int
+    fun Value*(Place*) loadBits = (pl) {
+        var Value* unit = this.loadUnit(pl, false);
+        var Value* high = this.b.Binary("shl", unit, Program::Word(Expressions::wordBits - pl.bits.offset - pl.bits.width));
+        var str down = "lshr";
+        if(Expressions::numberKeyword(pl.ty) == TokenKind::Int) {
+            down = "ashr";
+        }
+        return this.b.Binary(down, high, Program::Word(Expressions::wordBits - pl.bits.width));
+    }
+
+    // storeBits writes the low bits of v into the bit field at pl, keeping the rest of its unit
+    fun void(Place*, Value*, bool) storeBits = (pl, v, volatile) {
+        var uint mask = Uints::Max;
+        if(pl.bits.width < Expressions::wordBits) {
+            mask = (1U << pl.bits.width) - 1;
+        }
+        mask = mask << pl.bits.offset;
+        var Value* kept = this.b.Binary("and", this.loadUnit(pl, volatile), Program::Word(Uints::Max ^ mask));
+        var Value* placed = this.b.Binary("and", this.b.Binary("shl", v, Program::Word(pl.bits.offset)), Program::Word(mask));
+        var Value* unit = this.b.Binary("or", kept, placed);
+        if(pl.width != Layout::Word) {
+            unit = this.b.Cast("trunc", unit, IrType::Int(pl.width * 8));
+        }
+        this.b.Store(unit, pl.address, volatile, 0);
+    }
+
+    // loadUnit reads the unit of bytes a bit field at pl lies in as a word
+    fun Value*(Place*, bool) loadUnit = (pl, volatile) {
+        var Value* unit = this.b.Load(IrType::Int(pl.width * 8), pl.address, volatile, 0);
+        if(pl.width == Layout::Word) {
+            return unit;
+        }
+        return this.zext(unit);
     }
 
     // decode answers the word a value of t holds from raw, how a narrow one of t lies in memory: an integer extended by its sign, a float widened to a double, a posit moved to the top of 64 bits
@@ -567,17 +618,17 @@ class Expressions {
         var TokenKind k = Expressions::numberKeyword(t);
         switch(k) {
             case (TokenKind::Int8, TokenKind::Int16, TokenKind::Int32)
-                return this.b.Cast("sext", raw, IrType::Int(64U));
+                return this.b.Cast("sext", raw, IrType::Int(64));
             case (TokenKind::Float32)
                 return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", raw, IrType::Float()), IrType::Double()));
             case (TokenKind::Float16)
                 return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", raw, IrType::Half()), IrType::Double()));
             case (TokenKind::Float8) {
-                var Value* half = this.b.Binary("shl", this.b.Cast("zext", raw, IrType::Int(16U)), Value::Uint(IrType::Int(16U), Expressions::flt8Shift));
+                var Value* half = this.b.Binary("shl", this.b.Cast("zext", raw, IrType::Int(16)), Value::Uint(IrType::Int(16), Expressions::flt8Shift));
                 return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", half, IrType::Half()), IrType::Double()));
             }
             case (TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
-                return this.b.Binary("shl", this.zext(raw), Program::Word(64U - Numbers::Bits(k)));
+                return this.b.Binary("shl", this.zext(raw), Program::Word(64 - Numbers::Bits(k)));
         }
         return this.zext(raw);
     }
@@ -587,40 +638,40 @@ class Expressions {
         var TokenKind k = Expressions::numberKeyword(t);
         switch(k) {
             case (TokenKind::Float32)
-                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Float()), IrType::Int(32U));
+                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Float()), IrType::Int(32));
             case (TokenKind::Float16)
-                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16U));
+                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16));
             case (TokenKind::Float8) {
-                var Value* half = this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16U));
-                return this.b.Cast("trunc", this.b.Binary("lshr", half, Value::Uint(IrType::Int(16U), Expressions::flt8Shift)), IrType::Int(8U));
+                var Value* half = this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16));
+                return this.b.Cast("trunc", this.b.Binary("lshr", half, Value::Uint(IrType::Int(16), Expressions::flt8Shift)), IrType::Int(8));
             }
             case (TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
-                return this.b.Cast("trunc", this.b.Binary("lshr", v, Program::Word(64U - Numbers::Bits(k))), IrType::Int(width * 8U));
+                return this.b.Cast("trunc", this.b.Binary("lshr", v, Program::Word(64 - Numbers::Bits(k))), IrType::Int(width * 8));
         }
-        return this.b.Cast("trunc", v, IrType::Int(width * 8U));
+        return this.b.Cast("trunc", v, IrType::Int(width * 8));
     }
 
     // fit answers the word v, a number of t's family, as a value of t: an integer wrapped to its width, a float rounded to its precision, a posit rounded to its bits
     public fun Value*(Value*, Type*) Fit = (v, t) {
         var TokenKind k = Expressions::numberKeyword(t);
         var uint bits = Numbers::Bits(k);
-        if(bits == 0U || bits == 64U || k == TokenKind::Byte) {
+        if(bits == 0 || bits == 64 || k == TokenKind::Byte) {
             return this.narrow(v, this.kindOf(t));
         }
         switch(Numbers::FamilyOf(k)) {
             case (Numbers.Family::Signed)
-                return this.b.Cast("sext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64U));
+                return this.b.Cast("sext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64));
             case (Numbers.Family::Unsigned)
-                return this.b.Cast("zext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64U));
+                return this.b.Cast("zext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64));
             case (Numbers.Family::Float) {
                 if(k == TokenKind::Float8) {
-                    return this.p.Call(this.b, "zamrt_flt8_round", ArrList::[Value*]New(1U, v));
+                    return this.p.Call(this.b, "zamrt_flt8_round", ArrList::[Value*]New(1, v));
                 }
                 var IrType* narrow = k == TokenKind::Float32 ? IrType::Float() : IrType::Half();
                 return this.fromFloat(this.b.Cast("fpext", this.b.Cast("fptrunc", this.toFloat(v), narrow), IrType::Double()));
             }
         }
-        return this.p.Call(this.b, "zam_posit_narrow", ArrList::[Value*]New(2U, v, Program::Word(bits)));
+        return this.p.Call(this.b, "zam_posit_narrow", ArrList::[Value*]New(2, v, Program::Word(bits)));
     }
 
     // numberKeyword answers the keyword of t without const when it is a primitive, or Identifier
@@ -640,36 +691,43 @@ class Expressions {
         }
         var bool volatile = this.e.volatile && !pl.heap;
         var ast.Decl* d = Members::DeclOf(Program::stripConst(pl.ty));
-        if(this.kindOf(pl.ty) == Kind::Aggregate && d != null && d.kind == ast.Field.Kind::Class) {
+        if(pl.overlaid && this.kindOf(pl.ty) == Kind::Aggregate) {
+            this.Copy(pl.address, v, pl.width, volatile);
+            this.p.Live(Program::stripConst(pl.ty));
+            this.p.Call(this.b, "zamrt_stamp", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(pl.ty), pl.address));
+            return;
+        } else if(this.kindOf(pl.ty) == Kind::Aggregate && d != null && d.kind == ast.Field.Kind::Class) {
             if(pl.heap) {
                 var uint header = Layout::Header(d);
-                var ArrList[Value*]* past = ArrList::[Value*]New(1U, Program::Word(header));
-                this.Copy(this.b.Gep(IrType::Int(8U), pl.address, past, false), this.b.Gep(IrType::Int(8U), v, past, false), pl.width - header, false);
+                var ArrList[Value*]* past = ArrList::[Value*]New(1, Program::Word(header));
+                this.Copy(this.b.Gep(IrType::Int(8), pl.address, past, false), this.b.Gep(IrType::Int(8), v, past, false), pl.width - header, false);
             } else {
                 this.Copy(pl.address, v, pl.width, volatile);
                 this.p.Live(Program::stripConst(pl.ty));
-                this.p.Call(this.b, "zamrt_stamp", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(pl.ty), pl.address));
+                this.p.Call(this.b, "zamrt_stamp", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(pl.ty), pl.address));
             }
         } else if(this.kindOf(pl.ty) == Kind::Aggregate) {
             this.Copy(pl.address, v, pl.width, volatile);
+        } else if(pl.bits != null) {
+            this.storeBits(pl, v, volatile);
         } else if(pl.width == Layout::Word) {
-            this.b.Store(v, pl.address, volatile, 0U);
+            this.b.Store(v, pl.address, volatile, 0);
         } else {
-            this.b.Store(this.encode(v, pl.ty, pl.width), pl.address, volatile, 0U);
+            this.b.Store(this.encode(v, pl.ty, pl.width), pl.address, volatile, 0);
         }
-        if(pl.heap && this.p.Rooted(pl.ty)) {
-            this.p.Call(this.b, "zamrt_record_write", ArrList::[Value*]New(3U, this.e.threadValue(), pl.address, Program::Word(pl.width)));
+        if(pl.heap && !pl.overlaid && this.p.Rooted(pl.ty)) {
+            this.p.Call(this.b, "zamrt_record_write", ArrList::[Value*]New(3, this.e.threadValue(), pl.address, Program::Word(pl.width)));
         }
     }
 
     fun Value*(ast.Expr.NAry*) nary = (x) {
         switch(x.operator) {
             case (TokenKind::Equal) {
-                var Place* pl = this.place(x.operands.Get(0U));
+                var Place* pl = this.place(x.operands.Get(0));
                 if(pl == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
-                var Value* v = this.As(x.operands.Get(1U), pl.ty);
+                var Value* v = this.As(x.operands.Get(1), pl.ty);
                 this.store(pl, v);
                 return v;
             }
@@ -682,10 +740,10 @@ class Expressions {
             case (TokenKind::Spaceship)
                 return this.spaceship(x);
             case (TokenKind::Subtype) {
-                var Value* child = this.Of(x.operands.Get(0U));
-                var Value* parent = this.Of(x.operands.Get(1U));
-                var Value* answer = this.p.Call(this.b, "zamrt_subtype_of", ArrList::[Value*]New(3U, this.e.threadValue(), child, parent));
-                return this.zext(this.b.ICmp("ne", answer, Value::Uint(IrType::Int(8U), 0U)));
+                var Value* child = this.Of(x.operands.Get(0));
+                var Value* parent = this.Of(x.operands.Get(1));
+                var Value* answer = this.p.Call(this.b, "zamrt_subtype_of", ArrList::[Value*]New(3, this.e.threadValue(), child, parent));
+                return this.zext(this.b.ICmp("ne", answer, Value::Uint(IrType::Int(8), 0)));
             }
             case (TokenKind::Plus, TokenKind::Minus, TokenKind::Star, TokenKind::Slash, TokenKind::Percent, TokenKind::And, TokenKind::Or, TokenKind::Caret, TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater)
                 return this.binary(x);
@@ -702,14 +760,14 @@ class Expressions {
             case (TokenKind::And) {
                 var Place* pl = this.place(x.operand);
                 if(pl == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
-                return this.b.Cast("ptrtoint", pl.address, IrType::Int(64U));
+                return this.b.Cast("ptrtoint", pl.address, IrType::Int(64));
             }
             case (TokenKind::Star) {
                 var Place* pl = this.place(x);
                 if(pl == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
                 return this.load(pl);
             }
@@ -720,9 +778,9 @@ class Expressions {
                 }
                 var Value* v = this.Of(x.operand);
                 if(this.kindOf(t) == Kind::String) {
-                    return this.p.Call(this.b, "zamrt_str_hash", ArrList::[Value*]New(1U, this.b.Cast("inttoptr", v, IrType::Ptr())));
+                    return this.p.Call(this.b, "zamrt_str_hash", ArrList::[Value*]New(1, this.b.Cast("inttoptr", v, IrType::Ptr())));
                 }
-                return this.p.Call(this.b, "zamrt_hash", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(t), this.WordsOf(v, t)));
+                return this.p.Call(this.b, "zamrt_hash", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(t), this.WordsOf(v, t)));
             }
             case (TokenKind::At)
                 return this.typeOfValue(x.operand);
@@ -737,7 +795,7 @@ class Expressions {
         var Type* typeType = Type.Primitive::New(null, TokenKind::Type);
         if(this.kindOf(t) == Kind::Any) {
             var Value* words = this.e.slot(this.e.Temp(typeType));
-            this.p.Call(this.b, "zamrt_any_type_words", ArrList::[Value*]New(3U, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), words));
+            this.p.Call(this.b, "zamrt_any_type_words", ArrList::[Value*]New(3, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), words));
             return words;
         } else if(!Expressions::virtuallyTyped(t)) {
             return this.p.TypeID(t);
@@ -746,9 +804,9 @@ class Expressions {
         this.Copy(out, this.p.TypeID(t), this.p.layout.FieldInfo(typeType).0, false);
         var Module.Block* known = this.e.fn.AddBlock();
         var Module.Block* done = this.e.fn.AddBlock();
-        this.b.CondBr(this.b.ICmp("ne", v, Program::Word(0U)), known, done);
+        this.b.CondBr(this.b.ICmp("ne", v, Program::Word(0)), known, done);
         this.b.At(known);
-        this.p.Call(this.b, "zamrt_type_of_words", ArrList::[Value*]New(3U, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), out));
+        this.p.Call(this.b, "zamrt_type_of_words", ArrList::[Value*]New(3, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), out));
         this.b.Br(done);
         this.b.At(done);
         return out;
@@ -769,8 +827,8 @@ class Expressions {
 
     // runtimeComparison compares two values through the runtime, by their contents or by the Eq and Cmp of the instances they point at
     fun Value*(ast.Expr.NAry*) runtimeComparison = (x) {
-        var ast.Expr* l = x.operands.Get(0U);
-        var ast.Expr* r = x.operands.Get(1U);
+        var ast.Expr* l = x.operands.Get(0);
+        var ast.Expr* r = x.operands.Get(1);
         var Type* lt = this.typeOf(l);
         var Type* rt = this.typeOf(r);
         var Value* left = this.Of(l);
@@ -778,9 +836,9 @@ class Expressions {
         if(this.kindOf(lt) == Kind::String && this.kindOf(rt) == Kind::String) {
             return this.stringComparison(x, left, right);
         }
-        var ArrList[Value*]* args = ArrList::[Value*]New(5U, this.e.threadValue(), this.p.TypeID(lt), this.WordsOf(left, lt), this.p.TypeID(rt), this.WordsOf(right, rt));
+        var ArrList[Value*]* args = ArrList::[Value*]New(5, this.e.threadValue(), this.p.TypeID(lt), this.WordsOf(left, lt), this.p.TypeID(rt), this.WordsOf(right, rt));
         if(x.operator == TokenKind::EqualEqual || x.operator == TokenKind::BangEqual) {
-            var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_eq", args), Value::Uint(IrType::Int(8U), 0U));
+            var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_eq", args), Value::Uint(IrType::Int(8), 0));
             if(x.operator == TokenKind::BangEqual) {
                 equal = this.b.Not(equal);
             }
@@ -791,9 +849,9 @@ class Expressions {
 
     // stringComparison compares the strings left and right by their bytes
     fun Value*(ast.Expr.NAry*, Value*, Value*) stringComparison = (x, left, right) {
-        var ArrList[Value*]* args = ArrList::[Value*]New(2U, this.b.Cast("inttoptr", left, IrType::Ptr()), this.b.Cast("inttoptr", right, IrType::Ptr()));
+        var ArrList[Value*]* args = ArrList::[Value*]New(2, this.b.Cast("inttoptr", left, IrType::Ptr()), this.b.Cast("inttoptr", right, IrType::Ptr()));
         if(x.operator == TokenKind::EqualEqual || x.operator == TokenKind::BangEqual) {
-            var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_str_eq", args), Value::Uint(IrType::Int(8U), 0U));
+            var Value* equal = this.b.ICmp("ne", this.p.Call(this.b, "zamrt_str_eq", args), Value::Uint(IrType::Int(8), 0));
             if(x.operator == TokenKind::BangEqual) {
                 equal = this.b.Not(equal);
             }
@@ -807,13 +865,13 @@ class Expressions {
         if(x.operator == TokenKind::Spaceship) {
             return order;
         }
-        return this.zext(this.b.ICmp(Expressions::predicate(x.operator, true), order, Program::Word(0U)));
+        return this.zext(this.b.ICmp(Expressions::predicate(x.operator, true), order, Program::Word(0)));
     }
 
     fun Value*(ast.Expr.Unary*) step = (x) {
         var Place* pl = this.place(x.operand);
         if(pl == null) {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         var Kind k = this.kindOf(pl.ty);
         if(!Expressions::primitive(k)) {
@@ -842,11 +900,11 @@ class Expressions {
         var bool isOr = x.operator == TokenKind::OrOr;
         var Value* decided = Value::New(IrType::Int(1U), isOr ? "true" : "false");
         var Module.Block* end = this.e.fn.AddBlock();
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0U);
-        for(var uint i = 0U; i < x.operands.Len(); i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0);
+        for(var uint i = 0; i < x.operands.Len(); i++) {
             var Value* v = this.Condition(x.operands.Get(i));
-            if(i + 1U == x.operands.Len()) {
+            if(i + 1 == x.operands.Len()) {
                 values.AddLast(v);
                 blocks.AddLast(this.b.Block());
                 this.b.Br(end);
@@ -863,8 +921,8 @@ class Expressions {
             this.b.At(next);
         }
         this.b.At(end);
-        var Module.Instr* phi = this.b.Phi(IrType::Int(1U));
-        for(var uint i = 0U; i < values.Len(); i++) {
+        var Module.Instr* phi = this.b.Phi(IrType::Int(1));
+        for(var uint i = 0; i < values.Len(); i++) {
             Builder::Incoming(phi, values.Get(i), blocks.Get(i));
         }
         return this.zext(Builder::PhiValue(phi));
@@ -881,9 +939,9 @@ class Expressions {
         var Module.Block* otherwise = this.e.fn.AddBlock();
         var Module.Block* end = this.e.fn.AddBlock();
         this.b.CondBr(condition, then, otherwise);
-        var ArrList[Module.Block*]* arms = ArrList::[Module.Block*]New(2U, then, otherwise);
-        var ArrList[ast.Expr*]* exprs = ArrList::[ast.Expr*]New(2U, x.then, x.otherwise);
-        for(var uint i = 0U; i < 2U; i++) {
+        var ArrList[Module.Block*]* arms = ArrList::[Module.Block*]New(2, then, otherwise);
+        var ArrList[ast.Expr*]* exprs = ArrList::[ast.Expr*]New(2, x.then, x.otherwise);
+        for(var uint i = 0; i < 2; i++) {
             this.b.At(arms.Get(i));
             this.store(out, this.As(exprs.Get(i), t));
             this.b.Br(end);
@@ -899,23 +957,23 @@ class Expressions {
             return this.unsupported("coalescing a value of type " + t.Text());
         }
         var Module.Block* end = this.e.fn.AddBlock();
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0U);
-        for(var uint i = 0U; i < x.operands.Len(); i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0);
+        for(var uint i = 0; i < x.operands.Len(); i++) {
             var Value* v = this.As(x.operands.Get(i), t);
             values.AddLast(v);
             blocks.AddLast(this.b.Block());
-            if(i + 1U == x.operands.Len()) {
+            if(i + 1 == x.operands.Len()) {
                 this.b.Br(end);
                 break;
             }
             var Module.Block* next = this.e.fn.AddBlock();
-            this.b.CondBr(this.b.ICmp("ne", v, Program::Word(0U)), end, next);
+            this.b.CondBr(this.b.ICmp("ne", v, Program::Word(0)), end, next);
             this.b.At(next);
         }
         this.b.At(end);
-        var Module.Instr* phi = this.b.Phi(IrType::Int(64U));
-        for(var uint i = 0U; i < values.Len(); i++) {
+        var Module.Instr* phi = this.b.Phi(IrType::Int(64));
+        for(var uint i = 0; i < values.Len(); i++) {
             Builder::Incoming(phi, values.Get(i), blocks.Get(i));
         }
         return Builder::PhiValue(phi);
@@ -931,19 +989,19 @@ class Expressions {
         var Module.Block* otherwise = this.e.fn.AddBlock();
         var Module.Block* end = this.e.fn.AddBlock();
         this.b.CondBr(condition, then, otherwise);
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0U);
-        var ArrList[Module.Block*]* arms = ArrList::[Module.Block*]New(2U, then, otherwise);
-        var ArrList[ast.Expr*]* exprs = ArrList::[ast.Expr*]New(2U, x.then, x.otherwise);
-        for(var uint i = 0U; i < 2U; i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0);
+        var ArrList[Module.Block*]* arms = ArrList::[Module.Block*]New(2, then, otherwise);
+        var ArrList[ast.Expr*]* exprs = ArrList::[ast.Expr*]New(2, x.then, x.otherwise);
+        for(var uint i = 0; i < 2; i++) {
             this.b.At(arms.Get(i));
             values.AddLast(this.As(exprs.Get(i), t));
             blocks.AddLast(this.b.Block());
             this.b.Br(end);
         }
         this.b.At(end);
-        var Module.Instr* phi = this.b.Phi(IrType::Int(64U));
-        for(var uint i = 0U; i < 2U; i++) {
+        var Module.Instr* phi = this.b.Phi(IrType::Int(64));
+        for(var uint i = 0; i < 2; i++) {
             Builder::Incoming(phi, values.Get(i), blocks.Get(i));
         }
         return Builder::PhiValue(phi);
@@ -956,24 +1014,24 @@ class Expressions {
         if(!Expressions::primitive(k)) {
             return this.unsupported("a value of type " + t.Text());
         } else if(x.operator == TokenKind::Bang) {
-            return this.zext(this.b.ICmp("eq", v, Program::Word(0U)));
+            return this.zext(this.b.ICmp("eq", v, Program::Word(0)));
         } else if(x.operator == TokenKind::Tilde && k == Kind::Bool) {
-            return this.b.Binary("xor", v, Program::Word(1U));
+            return this.b.Binary("xor", v, Program::Word(1));
         } else if(x.operator == TokenKind::Tilde) {
             return this.Fit(this.b.Not(v), t);
         } else if(k == Kind::Float) {
             return this.fromFloat(this.b.FNeg(this.toFloat(v)));
         }
-        return this.Fit(this.b.Binary("sub", Program::Word(0U), v), t);
+        return this.Fit(this.b.Binary("sub", Program::Word(0), v), t);
     }
 
     // comparedAs answers the type both operands of the comparison x are compared as: the other operand's when one is a literal, else the wider of two numbers of one family, else the first operand's
     fun Type*(ast.Expr.NAry*) comparedAs = (x) {
-        var Type* l = this.typeOf(x.operands.Get(0U));
-        var Type* r = this.typeOf(x.operands.Get(1U));
-        if(Numbers::Literal(x.operands.Get(0U)) && !Numbers::Literal(x.operands.Get(1U))) {
+        var Type* l = this.typeOf(x.operands.Get(0));
+        var Type* r = this.typeOf(x.operands.Get(1));
+        if(Numbers::Literal(x.operands.Get(0)) && !Numbers::Literal(x.operands.Get(1))) {
             return r;
-        } else if(Numbers::Literal(x.operands.Get(1U))) {
+        } else if(Numbers::Literal(x.operands.Get(1))) {
             return l;
         } else if(Numbers::Widens(Expressions::numberKeyword(l), Expressions::numberKeyword(r))) {
             return r;
@@ -985,16 +1043,16 @@ class Expressions {
         var Type* t = this.comparedAs(x);
         var Kind k = this.kindOf(t);
         if(this.MemberEnum(t)) {
-            var Value* l = this.Discriminant(this.As(x.operands.Get(0U), t));
-            var Value* r = this.Discriminant(this.As(x.operands.Get(1U), t));
+            var Value* l = this.Discriminant(this.As(x.operands.Get(0), t));
+            var Value* r = this.Discriminant(this.As(x.operands.Get(1), t));
             return this.zext(this.b.ICmp(Expressions::predicate(x.operator, false), l, r));
         } else if(this.byRuntime(t, k)) {
             return this.runtimeComparison(x);
         } else if(k != Kind::Pointer && k != Kind::Enum && !Expressions::primitive(k)) {
             return this.unsupported("a value of type " + t.Text());
         }
-        var Value* left = this.As(x.operands.Get(0U), t);
-        var Value* right = this.As(x.operands.Get(1U), t);
+        var Value* left = this.As(x.operands.Get(0), t);
+        var Value* right = this.As(x.operands.Get(1), t);
         if(k == Kind::Float) {
             return this.zext(this.floatComparison(x.operator, left, right));
         }
@@ -1009,7 +1067,7 @@ class Expressions {
 
     // Discriminant answers the discriminant of the value of an enum with members at v, its first word
     fun Value*(Value*) Discriminant = (v) {
-        return this.b.Load(IrType::Int(64U), v, false, 0U);
+        return this.b.Load(IrType::Int(64), v, false, 0);
     }
 
     // floatComparison compares two floats
@@ -1044,8 +1102,8 @@ class Expressions {
         } else if(!Expressions::primitive(k)) {
             return this.unsupported("comparing values of type " + t.Text());
         }
-        var Value* left = this.As(x.operands.Get(0U), t);
-        var Value* right = this.As(x.operands.Get(1U), t);
+        var Value* left = this.As(x.operands.Get(0), t);
+        var Value* right = this.As(x.operands.Get(1), t);
         if(members) {
             left = this.Discriminant(left);
             right = this.Discriminant(right);
@@ -1075,8 +1133,8 @@ class Expressions {
         } else if(!Expressions::primitive(k)) {
             return this.unsupported("a value of type " + t.Text());
         }
-        var Value* v = this.As(x.operands.Get(0U), t);
-        for(var uint i = 1U; i < x.operands.Len(); i++) {
+        var Value* v = this.As(x.operands.Get(0), t);
+        for(var uint i = 1; i < x.operands.Len(); i++) {
             var Value* right = this.As(x.operands.Get(i), t);
             v = this.Fit(this.binaryOp(x.operator, k, v, right), t);
         }
@@ -1087,13 +1145,13 @@ class Expressions {
     fun Value*(TokenKind, Kind, Value*, Value*) binaryOp = (op, k, left, right) {
         if(k == Kind::Posit) {
             if(op == TokenKind::Plus) {
-                return this.p.Call(this.b, "zam_posit_add", ArrList::[Value*]New(2U, left, right));
+                return this.p.Call(this.b, "zam_posit_add", ArrList::[Value*]New(2, left, right));
             } else if(op == TokenKind::Minus) {
-                return this.p.Call(this.b, "zam_posit_sub", ArrList::[Value*]New(2U, left, right));
+                return this.p.Call(this.b, "zam_posit_sub", ArrList::[Value*]New(2, left, right));
             } else if(op == TokenKind::Star) {
-                return this.p.Call(this.b, "zam_posit_mul", ArrList::[Value*]New(2U, left, right));
+                return this.p.Call(this.b, "zam_posit_mul", ArrList::[Value*]New(2, left, right));
             } else if(op == TokenKind::Slash) {
-                return this.p.Call(this.b, "zam_posit_div", ArrList::[Value*]New(2U, left, right));
+                return this.p.Call(this.b, "zam_posit_div", ArrList::[Value*]New(2, left, right));
             }
             return this.unsupported("posit " + op.text);
         } else if(k == Kind::Float) {
@@ -1142,13 +1200,13 @@ class Expressions {
         if(op == TokenKind::LessLess) {
             back = TokenKind::GreaterGreater;
         }
-        var Value* backward = this.shiftBy(back, left, this.b.Binary("sub", Program::Word(0U), count));
-        var Value* negative = this.b.ICmp("slt", count, Program::Word(0U));
+        var Value* backward = this.shiftBy(back, left, this.b.Binary("sub", Program::Word(0), count));
+        var Value* negative = this.b.ICmp("slt", count, Program::Word(0));
         return this.b.Select(negative, backward, forward);
     }
 
     fun Value*(TokenKind, Value*, Value*) shiftBy = (op, left, count) {
-        var Value* by = this.b.Binary("and", count, Program::Word(63U));
+        var Value* by = this.b.Binary("and", count, Program::Word(63));
         if(op == TokenKind::LessLess) {
             return this.b.Binary("shl", left, by);
         } else if(op == TokenKind::GreaterGreater) {
@@ -1161,18 +1219,18 @@ class Expressions {
     fun Value*(Value*, Value*, bool, bool) division = (left, right, signed, quotient) {
         var Module.Block* zero = this.e.fn.AddBlock();
         var Module.Block* ok = this.e.fn.AddBlock();
-        this.b.CondBr(this.b.ICmp("eq", right, Program::Word(0U)), zero, ok);
+        this.b.CondBr(this.b.ICmp("eq", right, Program::Word(0)), zero, ok);
         this.b.At(zero);
-        this.p.Call(this.b, "zamrt_panic", ArrList::[Value*]New(2U, this.e.threadValue(), Value::Uint(IrType::Int(32U), 0U)));
+        this.p.Call(this.b, "zamrt_panic", ArrList::[Value*]New(2, this.e.threadValue(), Value::Uint(IrType::Int(32), 0)));
         this.b.Unreachable();
         this.b.At(ok);
         if(!signed) {
             return this.b.Binary(quotient ? "udiv" : "urem", left, right);
         }
         var Value* overflows = this.b.Binary("and",
-            this.b.ICmp("eq", left, Program::Word(1U << 63U)),
-            this.b.ICmp("eq", right, Value::Int(IrType::Int(64U), -1)));
-        var Value* divisor = this.b.Select(overflows, Program::Word(1U), right);
+            this.b.ICmp("eq", left, Program::Word(1U << 63)),
+            this.b.ICmp("eq", right, Value::Int(IrType::Int(64), -1)));
+        var Value* divisor = this.b.Select(overflows, Program::Word(1), right);
         return this.b.Binary(quotient ? "sdiv" : "srem", left, divisor);
     }
 
@@ -1204,9 +1262,9 @@ class Expressions {
             d.entry = this.p.functionFor(method).Ref();
         } else {
             var ArrList[ast.Type*]* written = x.callee{ast.Expr.Static*}.arguments;
-            var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
-            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-            for(var uint i = 0U; i < written.Len(); i++) {
+            var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
+            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+            for(var uint i = 0; i < written.Len(); i++) {
                 var Type* argument = this.e.ground(this.p.model.TypeOf(written.Get(i)));
                 if(argument == null || Type::ContainsParam(argument)) {
                     return this.unsupported("an open instantiation of " + method.name.value{str});
@@ -1244,10 +1302,10 @@ class Expressions {
         } else if(ft.parameters.Len() != x.arguments.Len()) {
             return this.unsupported("a native call with variadic arguments");
         }
-        var ArrList[uint]* slots = ArrList::[uint]New(0U);
-        var ArrList[Type*]* params = ArrList::[Type*]New(0U);
-        var uint argWords = 0U;
-        for(var uint i = 0U; i < ft.parameters.Len(); i++) {
+        var ArrList[uint]* slots = ArrList::[uint]New(0);
+        var ArrList[Type*]* params = ArrList::[Type*]New(0);
+        var uint argWords = 0;
+        for(var uint i = 0; i < ft.parameters.Len(); i++) {
             var Type* param = ft.parameters.Get(i);
             if(!this.Held(param)) {
                 return this.unsupported("an argument of type " + param.Text());
@@ -1257,7 +1315,7 @@ class Expressions {
             argWords = argWords + this.Words(param);
         }
         var Value* result = Value::Null();
-        var uint resultWords = 0U;
+        var uint resultWords = 0;
         if(!Function::isVoid(ft.returns)) {
             if(!this.Held(ft.returns)) {
                 return this.unsupported("a result of type " + ft.returns.Text());
@@ -1267,33 +1325,33 @@ class Expressions {
                 result = this.e.slot(this.e.Temp(ft.returns));
             }
         }
-        for(var uint i = 0U; i < ft.parameters.Len() && this.e.reason == ""; i++) {
+        for(var uint i = 0; i < ft.parameters.Len() && this.e.reason == ""; i++) {
             this.store(this.SlotPlace(slots.Get(i), ft.parameters.Get(i)), this.As(x.arguments.Get(i), ft.parameters.Get(i)));
         }
         var Value* args = Value::Null();
-        if(slots.Len() > 0U) {
-            args = this.e.slot(slots.Get(0U));
+        if(slots.Len() > 0) {
+            args = this.e.slot(slots.Get(0));
         }
         if(this.e.reason != "") {
-            return Program::Word(0U);
+            return Program::Word(0);
         } else if(spawn != null) {
             var Value* resultType = Value::Null();
-            if(resultWords > 0U) {
+            if(resultWords > 0) {
                 resultType = this.p.TypeID(ft.returns);
             }
             var Module.Function* entry = this.p.NativeEntry(index, argWords, resultWords);
-            var Value* info = this.spawnInfo(ft, null, params, null, 0U);
-            var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, resultType));
-            spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
-            return Program::Word(0U);
+            var Value* info = this.spawnInfo(ft, null, params, null, 0);
+            var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, resultType));
+            spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64)), spawn.threadType);
+            return Program::Word(0);
         }
-        this.p.Call(this.b, "zamrt_call_native", ArrList::[Value*]New(6U, this.e.threadValue(), Program::Word(index), args, Program::Word(argWords), result, Program::Word(resultWords)));
-        if(resultWords == 0U) {
-            return Program::Word(0U);
+        this.p.Call(this.b, "zamrt_call_native", ArrList::[Value*]New(6, this.e.threadValue(), Program::Word(index), args, Program::Word(argWords), result, Program::Word(resultWords)));
+        if(resultWords == 0) {
+            return Program::Word(0);
         } else if(this.kindOf(ft.returns) == Kind::Aggregate) {
             return result;
         }
-        return this.b.Load(IrType::Int(64U), result, false, 0U);
+        return this.b.Load(IrType::Int(64), result, false, 0);
     }
 
     // spawnIntrinsic starts a thread computing the intrinsic id that x calls as ft, its arguments evaluated here, but for an enum intrinsic's enum, which its entry is compiled for
@@ -1302,16 +1360,16 @@ class Expressions {
             return this.unsupported("native " + id + " as " + ft.Text());
         }
         var Type* enumType = null;
-        var uint first = 0U;
+        var uint first = 0;
         if(Strs::HasPrefix(id, "STD_ENUM_")) {
-            if(x.arguments.Len() == 0U || x.arguments.Get(0U).kind != ast.Expr.Kind::TypeValue) {
+            if(x.arguments.Len() == 0 || x.arguments.Get(0).kind != ast.Expr.Kind::TypeValue) {
                 return this.unsupported("native " + id + " passed no enum's type value first");
             }
-            enumType = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0U){ast.Expr.TypeValue*}.named));
-            first = 1U;
+            enumType = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0){ast.Expr.TypeValue*}.named));
+            first = 1;
         }
-        var ArrList[uint]* slots = ArrList::[uint]New(0U);
-        var ArrList[Type*]* params = ArrList::[Type*]New(0U);
+        var ArrList[uint]* slots = ArrList::[uint]New(0);
+        var ArrList[Type*]* params = ArrList::[Type*]New(0);
         for(var uint i = first; i < ft.parameters.Len(); i++) {
             var Type* param = this.e.ground(ft.parameters.Get(i));
             if(!this.Held(param)) {
@@ -1320,21 +1378,21 @@ class Expressions {
             params.AddLast(param);
             slots.AddLast(this.e.Temp(param));
         }
-        for(var uint i = 0U; i < params.Len() && this.e.reason == ""; i++) {
+        for(var uint i = 0; i < params.Len() && this.e.reason == ""; i++) {
             this.store(this.SlotPlace(slots.Get(i), params.Get(i)), this.As(x.arguments.Get(first + i), params.Get(i)));
         }
         if(this.e.reason != "") {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         var Value* args = Value::Null();
-        if(slots.Len() > 0U) {
-            args = this.e.slot(slots.Get(0U));
+        if(slots.Len() > 0) {
+            args = this.e.slot(slots.Get(0));
         }
         var Module.Function* entry = this.p.IntrinsicEntry(id, ft, enumType, params);
-        var Value* info = this.spawnInfo(ft, null, params, null, 0U);
-        var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, Value::Null()));
-        spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
-        return Program::Word(0U);
+        var Value* info = this.spawnInfo(ft, null, params, null, 0);
+        var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry.Ref(), Value::Null(), info, args, Value::Null()));
+        spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64)), spawn.threadType);
+        return Program::Word(0);
     }
 
     // nativeIntrinsic computes the native intrinsic id over x's arguments and writes what it answers through the pointer passed last
@@ -1342,8 +1400,8 @@ class Expressions {
         if(x.arguments.Len() != ft.parameters.Len()) {
             return this.unsupported("native " + id + " as " + ft.Text());
         }
-        var ArrList[Value*]* args = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < ft.parameters.Len(); i++) {
+        var ArrList[Value*]* args = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < ft.parameters.Len(); i++) {
             var Type* param = ft.parameters.Get(i);
             if(!this.Held(param)) {
                 return this.unsupported("an argument of type " + param.Text());
@@ -1357,48 +1415,48 @@ class Expressions {
     fun Value*(Type.Function*, str, ArrList[Value*]*) IntrinsicOf = (ft, id, args) {
         var (uint, str, str) shape = Expressions::intrinsicOf(id);
         var uint arity = shape.0;
-        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 1U || args.Len() != ft.parameters.Len()) {
+        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 1 || args.Len() != ft.parameters.Len()) {
             return this.unsupported("native " + id + " as " + ft.Text());
         }
         var Value* out = this.b.Cast("inttoptr", args.Get(arity), IrType::Ptr());
-        var IrType* i64 = IrType::Int(64U);
+        var IrType* i64 = IrType::Int(64);
         var Value* v = null;
         if(shape.1 == "same") {
-            v = args.Get(0U);
+            v = args.Get(0);
         } else if(shape.1 == "int") {
-            this.p.Intrinsic(shape.2, i64, ArrList::[IrType*]New(1U, i64));
-            v = this.p.Call(this.b, shape.2, ArrList::[Value*]New(1U, args.Get(0U)));
+            this.p.Intrinsic(shape.2, i64, ArrList::[IrType*]New(1, i64));
+            v = this.p.Call(this.b, shape.2, ArrList::[Value*]New(1, args.Get(0)));
         } else if(shape.1 == "count") {
-            this.p.Intrinsic(shape.2, i64, ArrList::[IrType*]New(2U, i64, IrType::Int(1U)));
-            v = this.p.Call(this.b, shape.2, ArrList::[Value*]New(2U, args.Get(0U), Value::Uint(IrType::Int(1U), 0U)));
+            this.p.Intrinsic(shape.2, i64, ArrList::[IrType*]New(2, i64, IrType::Int(1)));
+            v = this.p.Call(this.b, shape.2, ArrList::[Value*]New(2, args.Get(0), Value::Uint(IrType::Int(1), 0)));
         } else {
-            var ArrList[IrType*]* params = ArrList::[IrType*]New(0U);
-            var ArrList[Value*]* floats = ArrList::[Value*]New(0U);
-            for(var uint i = 0U; i < arity; i++) {
+            var ArrList[IrType*]* params = ArrList::[IrType*]New(0);
+            var ArrList[Value*]* floats = ArrList::[Value*]New(0);
+            for(var uint i = 0; i < arity; i++) {
                 params.AddLast(IrType::Double());
                 floats.AddLast(this.toFloat(args.Get(i)));
             }
             this.p.Intrinsic(shape.2, IrType::Double(), params);
             v = this.fromFloat(this.p.Call(this.b, shape.2, floats));
         }
-        this.b.Store(v, out, false, 0U);
-        return Program::Word(0U);
+        this.b.Store(v, out, false, 0);
+        return Program::Word(0);
     }
 
     // enumIntrinsic computes the enum intrinsic id from the enum x's first argument names, writing what it answers through the pointer passed last
     fun Value*(ast.Expr.Call*, Type.Function*, str) enumIntrinsic = (x, ft, id) {
-        var uint arity = 0U;
+        var uint arity = 0;
         if(id == "STD_ENUM_ORDINAL" || id == "STD_ENUM_ADDRESS") {
-            arity = 1U;
+            arity = 1;
         }
-        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 2U || x.arguments.Len() != ft.parameters.Len()) {
+        if(!Function::isVoid(ft.returns) || ft.parameters.Len() != arity + 2 || x.arguments.Len() != ft.parameters.Len()) {
             return this.unsupported("native " + id + " as " + ft.Text());
-        } else if(x.arguments.Get(0U).kind != ast.Expr.Kind::TypeValue) {
+        } else if(x.arguments.Get(0).kind != ast.Expr.Kind::TypeValue) {
             return this.unsupported("native " + id + " passed no enum's type value first");
         }
-        var Type* t = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0U){ast.Expr.TypeValue*}.named));
-        var ArrList[Value*]* args = ArrList::[Value*]New(0U);
-        for(var uint i = 1U; i < ft.parameters.Len(); i++) {
+        var Type* t = this.e.ground(this.p.model.TypeOf(x.arguments.Get(0){ast.Expr.TypeValue*}.named));
+        var ArrList[Value*]* args = ArrList::[Value*]New(0);
+        for(var uint i = 1; i < ft.parameters.Len(); i++) {
             var Type* param = this.e.ground(ft.parameters.Get(i));
             if(!this.Held(param)) {
                 return this.unsupported("an argument of type " + param.Text());
@@ -1410,12 +1468,12 @@ class Expressions {
 
     // EnumIntrinsicOf computes the enum intrinsic id, called as ft, for the enum t over args, all but the enum's type value, writing what it answers through the pointer passed last
     fun Value*(Type.Function*, str, Type*, ArrList[Value*]*) EnumIntrinsicOf = (ft, id, t, args) {
-        var uint arity = 0U;
+        var uint arity = 0;
         if(id == "STD_ENUM_ORDINAL" || id == "STD_ENUM_ADDRESS") {
-            arity = 1U;
+            arity = 1;
         }
         var ast.Decl* d = Members::DeclOf(Program::stripConst(t));
-        if(!Function::isVoid(ft.returns) || args.Len() != arity + 1U) {
+        if(!Function::isVoid(ft.returns) || args.Len() != arity + 1) {
             return this.unsupported("native " + id + " as " + ft.Text());
         } else if(d == null || d.kind != ast.Field.Kind::Enum) {
             return this.unsupported("native " + id + " passed " + t.Text() + ", which is not an enum");
@@ -1423,34 +1481,34 @@ class Expressions {
         var Value* out = this.b.Cast("inttoptr", args.Get(arity), IrType::Ptr());
         var ArrList[ast.Field.Value*]* values = Function::EnumValues(d);
         var bool members = this.MemberEnum(t);
-        var uint stride = 1U;
+        var uint stride = 1;
         if(d{ast.Decl.Enum*}.primitive != null) {
             stride = this.p.layout.FieldInfo(this.p.model.TypeOf(d{ast.Decl.Enum*}.primitive)).0;
         }
         if(id == "STD_ENUM_LEN") {
-            this.b.Store(Program::Word(values.Len()), out, false, 0U);
+            this.b.Store(Program::Word(values.Len()), out, false, 0);
         } else if(id == "STD_ENUM_ORDINAL") {
-            this.b.Store(this.enumOrdinal(args.Get(0U), members, stride), out, false, 0U);
+            this.b.Store(this.enumOrdinal(args.Get(0), members, stride), out, false, 0);
         } else if(id == "STD_ENUM_ADDRESS") {
-            if(values.Len() == 0U) {
+            if(values.Len() == 0) {
                 return this.unsupported("native " + id + " of " + t.Text() + ", which has no values");
             }
-            var IrType* i64 = IrType::Int(64U);
-            var ArrList[Value*]* offsets = ArrList::[Value*]New(0U);
-            for(var uint i = 0U; i < values.Len(); i++) {
+            var IrType* i64 = IrType::Int(64);
+            var ArrList[Value*]* offsets = ArrList::[Value*]New(0);
+            for(var uint i = 0; i < values.Len(); i++) {
                 offsets.AddLast(Program::Word(this.p.statics.Offsets().Get(this.p.statics.FieldSlot(values.Get(i)))));
             }
             var Module.Global* table = this.p.module.AddGlobal(d.name.value{str} + ".offsets." + this.p.Unnamed(){str}, IrType::Array(offsets.Len(), i64), Value::Array(i64, offsets));
             table.constant = true;
             table.linkage = "private";
-            var Value* at = this.b.Gep(i64, table.Ref(), ArrList::[Value*]New(1U, this.enumOrdinal(args.Get(0U), members, stride)), true);
-            var Value* address = this.b.Gep(IrType::Int(8U), this.e.Statics(), ArrList::[Value*]New(1U, this.b.Load(i64, at, false, 0U)), true);
-            this.b.Store(this.b.Cast("ptrtoint", address, i64), out, false, 0U);
+            var Value* at = this.b.Gep(i64, table.Ref(), ArrList::[Value*]New(1, this.enumOrdinal(args.Get(0), members, stride)), true);
+            var Value* address = this.b.Gep(IrType::Int(8), this.e.Statics(), ArrList::[Value*]New(1, this.b.Load(i64, at, false, 0)), true);
+            this.b.Store(this.b.Cast("ptrtoint", address, i64), out, false, 0);
         } else {
             var uint size = this.p.layout.FieldInfo(t).0;
-            for(var uint i = 0U; i < values.Len(); i++) {
+            for(var uint i = 0; i < values.Len(); i++) {
                 var Place* pl = new(Place);
-                pl.address = this.b.Gep(IrType::Int(8U), out, ArrList::[Value*]New(1U, Program::Word(i * size)), false);
+                pl.address = this.b.Gep(IrType::Int(8), out, ArrList::[Value*]New(1, Program::Word(i * size)), false);
                 pl.ty = t;
                 pl.width = size;
                 pl.heap = true;
@@ -1461,7 +1519,7 @@ class Expressions {
                 }
             }
         }
-        return Program::Word(0U);
+        return Program::Word(0);
     }
 
     // enumOrdinal answers where the enum value v stands among its enum's values: its discriminant, the first word v points at when it has members, over the stride its backing values lie at
@@ -1476,79 +1534,79 @@ class Expressions {
     static fun (uint, str, str)(str) intrinsicOf = (id) {
         switch(id) {
             case ("STD_BITS_ONES")
-                return (1U, "int", "llvm.ctpop.i64");
+                return (1, "int", "llvm.ctpop.i64");
             case ("STD_BITS_LEADING_ZEROS")
-                return (1U, "count", "llvm.ctlz.i64");
+                return (1, "count", "llvm.ctlz.i64");
             case ("STD_BITS_TRAILING_ZEROS")
-                return (1U, "count", "llvm.cttz.i64");
+                return (1, "count", "llvm.cttz.i64");
             case ("STD_BITS_REVERSE_BYTES")
-                return (1U, "int", "llvm.bswap.i64");
+                return (1, "int", "llvm.bswap.i64");
             case ("STD_BITS_FROM_FLT", "STD_BITS_TO_FLT", "STD_BITS_FROM_PST", "STD_BITS_TO_PST")
-                return (1U, "same", "");
+                return (1, "same", "");
             case ("STD_MATH_FLOOR")
-                return (1U, "float", "llvm.floor.f64");
+                return (1, "float", "llvm.floor.f64");
             case ("STD_MATH_CEIL")
-                return (1U, "float", "llvm.ceil.f64");
+                return (1, "float", "llvm.ceil.f64");
             case ("STD_MATH_TRUNC")
-                return (1U, "float", "llvm.trunc.f64");
+                return (1, "float", "llvm.trunc.f64");
             case ("STD_MATH_ROUND")
-                return (1U, "float", "llvm.round.f64");
+                return (1, "float", "llvm.round.f64");
             case ("STD_MATH_SQRT")
-                return (1U, "float", "llvm.sqrt.f64");
+                return (1, "float", "llvm.sqrt.f64");
             case ("STD_MATH_FMA")
-                return (3U, "float", "llvm.fma.f64");
+                return (3, "float", "llvm.fma.f64");
             case ("STD_MATH_POW")
-                return (2U, "float", "pow");
+                return (2, "float", "pow");
             case ("STD_MATH_MOD")
-                return (2U, "float", "fmod");
+                return (2, "float", "fmod");
             case ("STD_MATH_REMAINDER")
-                return (2U, "float", "remainder");
+                return (2, "float", "remainder");
             case ("STD_MATH_HYPOT")
-                return (2U, "float", "hypot");
+                return (2, "float", "hypot");
             case ("STD_MATH_ATAN2")
-                return (2U, "float", "atan2");
+                return (2, "float", "atan2");
             case ("STD_MATH_CBRT")
-                return (1U, "float", "cbrt");
+                return (1, "float", "cbrt");
             case ("STD_MATH_EXP")
-                return (1U, "float", "exp");
+                return (1, "float", "exp");
             case ("STD_MATH_EXP2")
-                return (1U, "float", "exp2");
+                return (1, "float", "exp2");
             case ("STD_MATH_EXPM1")
-                return (1U, "float", "expm1");
+                return (1, "float", "expm1");
             case ("STD_MATH_LOG")
-                return (1U, "float", "log");
+                return (1, "float", "log");
             case ("STD_MATH_LOG2")
-                return (1U, "float", "log2");
+                return (1, "float", "log2");
             case ("STD_MATH_LOG10")
-                return (1U, "float", "log10");
+                return (1, "float", "log10");
             case ("STD_MATH_LOG1P")
-                return (1U, "float", "log1p");
+                return (1, "float", "log1p");
             case ("STD_MATH_SIN")
-                return (1U, "float", "sin");
+                return (1, "float", "sin");
             case ("STD_MATH_COS")
-                return (1U, "float", "cos");
+                return (1, "float", "cos");
             case ("STD_MATH_TAN")
-                return (1U, "float", "tan");
+                return (1, "float", "tan");
             case ("STD_MATH_ASIN")
-                return (1U, "float", "asin");
+                return (1, "float", "asin");
             case ("STD_MATH_ACOS")
-                return (1U, "float", "acos");
+                return (1, "float", "acos");
             case ("STD_MATH_ATAN")
-                return (1U, "float", "atan");
+                return (1, "float", "atan");
             case ("STD_MATH_SINH")
-                return (1U, "float", "sinh");
+                return (1, "float", "sinh");
             case ("STD_MATH_COSH")
-                return (1U, "float", "cosh");
+                return (1, "float", "cosh");
             case ("STD_MATH_TANH")
-                return (1U, "float", "tanh");
+                return (1, "float", "tanh");
             case ("STD_MATH_ASINH")
-                return (1U, "float", "asinh");
+                return (1, "float", "asinh");
             case ("STD_MATH_ACOSH")
-                return (1U, "float", "acosh");
+                return (1, "float", "acosh");
             case ("STD_MATH_ATANH")
-                return (1U, "float", "atanh");
+                return (1, "float", "atanh");
         }
-        return (0U, "", "");
+        return (0, "", "");
     }
 
     // methodCall calls the instance method x's callee selects, on the receiver it is selected out of or on this
@@ -1559,7 +1617,7 @@ class Expressions {
             if(binding == null || binding.kind != Model.Binding.Kind::Instance || this.e.self == null || binding.field == null || binding.field.kind != ast.Field.Kind::Method) {
                 return this.closureCall(x);
             }
-            var Value* self = this.b.Load(IrType::Int(64U), this.e.slot(this.e.self.slot), false, 0U);
+            var Value* self = this.b.Load(IrType::Int(64), this.e.slot(this.e.self.slot), false, 0);
             return this.MethodCallOn(self, this.e.self.ty, callee.start.value{str}, x.arguments, false);
         } else if(callee.kind == ast.Expr.Kind::Field) {
             var ast.Expr.Field* f = callee{ast.Expr.Field*};
@@ -1572,18 +1630,18 @@ class Expressions {
         } else if(callee.kind == ast.Expr.Kind::Path) {
             var ast.Expr.Path* path = callee{ast.Expr.Path*};
             var ArrList[Type*]* types = this.p.model.PathTypes(path);
-            var uint last = path.ids.Len() - 1U;
-            if(!this.selectsMethod(this.e.ground(types.Get(last - 1U)), path.ids.Get(last).value{str})) {
+            var uint last = path.ids.Len() - 1;
+            if(!this.selectsMethod(this.e.ground(types.Get(last - 1)), path.ids.Get(last).value{str})) {
                 return this.closureCall(x);
             }
-            var Place* pl = this.namePlace(path, path.ids.Get(0U));
-            for(var uint i = 1U; i < last && pl != null; i++) {
-                pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1U)), path.ids.Get(i).value{str});
+            var Place* pl = this.namePlace(path, path.ids.Get(0));
+            for(var uint i = 1; i < last && pl != null; i++) {
+                pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1)), path.ids.Get(i).value{str});
             }
             if(pl == null) {
-                return Program::Word(0U);
+                return Program::Word(0);
             }
-            return this.receiverCall(this.load(pl), this.e.ground(types.Get(last - 1U)), path.ids.Get(last).value{str}, x.arguments, false);
+            return this.receiverCall(this.load(pl), this.e.ground(types.Get(last - 1)), path.ids.Get(last).value{str}, x.arguments, false);
         }
         return this.closureCall(x);
     }
@@ -1592,7 +1650,7 @@ class Expressions {
     fun Value*(Value*, Type*, str, ArrList[ast.Expr*]*, bool) receiverCall = (v, t, name, arguments, viaSuper) {
         var (Value*, Type*) receiver = this.receiverOf(v, t);
         if(receiver.1 == null) {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         return this.MethodCallOn(receiver.0, receiver.1, name, arguments, viaSuper);
     }
@@ -1601,7 +1659,7 @@ class Expressions {
     fun Value*(Value*, Type*, str, ArrList[ast.Expr*]*, bool) MethodCallOn = (receiver, t, name, arguments, viaSuper) {
         var Dispatch* dispatch = this.methodDispatch(t, name, viaSuper);
         if(dispatch == null) {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         return this.callWith(dispatch, receiver, t, dispatch.signature, arguments);
     }
@@ -1616,8 +1674,8 @@ class Expressions {
         }
         var ArrList[Members.Field*]* fields = this.p.layout.Of(pointee).fields;
         var Members.Field* method = null;
-        var uint index = 0U;
-        for(var uint i = 0U; i < fields.Len() && method == null; i++) {
+        var uint index = 0;
+        for(var uint i = 0; i < fields.Len() && method == null; i++) {
             var Members.Field* f = fields.Get(i);
             if(!f.IsMethod()) {
                 continue;
@@ -1657,13 +1715,13 @@ class Expressions {
     // entryOf answers the entry dispatch finds for the pointer receiver
     fun Value*(Dispatch*, Value*) entryOf = (dispatch, receiver) {
         if(dispatch.closure != null) {
-            return this.p.Call(this.b, "zamrt_closure_entry", ArrList::[Value*]New(2U, this.e.threadValue(), dispatch.closure));
+            return this.p.Call(this.b, "zamrt_closure_entry", ArrList::[Value*]New(2, this.e.threadValue(), dispatch.closure));
         } else if(dispatch.byInterface) {
-            var IrType* i32 = IrType::Int(32U);
-            return this.p.Call(this.b, "zamrt_interface_entry", ArrList::[Value*]New(4U, this.e.threadValue(), this.b.Cast("inttoptr", receiver, IrType::Ptr()),
+            var IrType* i32 = IrType::Int(32);
+            return this.p.Call(this.b, "zamrt_interface_entry", ArrList::[Value*]New(4, this.e.threadValue(), this.b.Cast("inttoptr", receiver, IrType::Ptr()),
                 Value::Uint(i32, dispatch.ifaceID), Value::Uint(i32, dispatch.index)));
         } else if(dispatch.byClass) {
-            return this.p.Call(this.b, "zamrt_virtual_entry", ArrList::[Value*]New(3U, this.e.threadValue(), this.b.Cast("inttoptr", receiver, IrType::Ptr()), Program::Word(dispatch.index)));
+            return this.p.Call(this.b, "zamrt_virtual_entry", ArrList::[Value*]New(3, this.e.threadValue(), this.b.Cast("inttoptr", receiver, IrType::Ptr()), Program::Word(dispatch.index)));
         }
         return dispatch.entry;
     }
@@ -1678,7 +1736,7 @@ class Expressions {
             return false;
         }
         var ArrList[Members.Field*]* fields = this.p.layout.Of(t).fields;
-        for(var uint i = 0U; i < fields.Len(); i++) {
+        for(var uint i = 0; i < fields.Len(); i++) {
             if(fields.Get(i).name == name) {
                 return fields.Get(i).IsMethod();
             }
@@ -1690,9 +1748,9 @@ class Expressions {
     fun (Value*, Type*)(Value*, Type*) receiverOf = (v, t) {
         var Kind k = this.kindOf(t);
         if(k == Kind::Aggregate) {
-            return (this.b.Cast("ptrtoint", v, IrType::Int(64U)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t));
+            return (this.b.Cast("ptrtoint", v, IrType::Int(64)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t));
         } else if(k == Kind::Enum) {
-            return (this.b.Cast("ptrtoint", this.e.spill(v), IrType::Int(64U)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t));
+            return (this.b.Cast("ptrtoint", this.e.spill(v), IrType::Int(64)), Type.Wrapped::New(null, ast.Type.Wrap::Pointer, t));
         } else if(k != Kind::Pointer) {
             this.e.Unsupported("methods of " + t.Text());
             return (v, null);
@@ -1707,31 +1765,31 @@ class Expressions {
         }
         var Dispatch* dispatch = this.methodDispatch(t, name, viaSuper);
         if(dispatch == null) {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         this.nullCheck(v, Expressions::nullMember);
-        var Value* closure = this.p.Call(this.b, "zamrt_new_bound_closure", ArrList::[Value*]New(5U, this.e.threadValue(),
+        var Value* closure = this.p.Call(this.b, "zamrt_new_bound_closure", ArrList::[Value*]New(5, this.e.threadValue(),
             this.p.TypeID(dispatch.signature), this.p.TypeID(t), v, this.entryOf(dispatch, v)));
-        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64U)), dispatch.signature);
+        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64)), dispatch.signature);
     }
 
     // spawnInfo describes the frame a spawned call's thread starts with: the closure it is called through, then its receiver of type self, unless it is null, and arguments as a call lays them out, then the packed values of its variadic, which keep what the pack's run holds rooted for as long as the thread runs
     fun Value*(Type.Function*, Type*, ArrList[Type*]*, Type*, uint) spawnInfo = (ft, self, params, element, packed) {
-        var ArrList[Value*]* roots = ArrList::[Value*]New(1U, this.p.RootOf(0U, ft));
-        var uint slot = 1U;
+        var ArrList[Value*]* roots = ArrList::[Value*]New(1, this.p.RootOf(0, ft));
+        var uint slot = 1;
         if(self != null) {
             if(this.p.Rooted(self)) {
                 roots.AddLast(this.p.RootOf(slot, self));
             }
             slot = slot + this.Words(self);
         }
-        for(var uint i = 0U; i < params.Len(); i++) {
+        for(var uint i = 0; i < params.Len(); i++) {
             if(this.p.Rooted(params.Get(i))) {
                 roots.AddLast(this.p.RootOf(slot, params.Get(i)));
             }
             slot = slot + this.Words(params.Get(i));
         }
-        for(var uint i = 0U; i < packed; i++) {
+        for(var uint i = 0; i < packed; i++) {
             roots.AddLast(this.p.RootOf(slot, element));
             slot = slot + this.Words(element);
         }
@@ -1739,8 +1797,8 @@ class Expressions {
         var Module.Global* table = this.p.module.AddGlobal("zam.spawn.roots." + n{str}, IrType::Array(roots.Len(), this.p.rootType), Value::Array(this.p.rootType, roots));
         table.constant = true;
         table.linkage = "private";
-        var Module.Global* info = this.p.module.AddGlobal("zam.spawn.frame." + n{str}, this.p.frameInfoType, Value::Struct(this.p.frameInfoType, ArrList::[Value*]New(4U,
-            Program::Word(0U), Program::Word(slot), Program::Word(roots.Len()), table.Ref())));
+        var Module.Global* info = this.p.module.AddGlobal("zam.spawn.frame." + n{str}, this.p.frameInfoType, Value::Struct(this.p.frameInfoType, ArrList::[Value*]New(4,
+            Program::Word(0), Program::Word(slot), Program::Word(roots.Len()), table.Ref())));
         info.constant = true;
         info.linkage = "private";
         return info.Ref();
@@ -1753,12 +1811,12 @@ class Expressions {
             if(binding == null || binding.kind != Model.Binding.Kind::Instance || binding.field == null || binding.field.kind != ast.Field.Kind::Method || this.e.self == null) {
                 return null;
             }
-            var Value* self = this.b.Load(IrType::Int(64U), this.e.slot(this.e.self.slot), false, 0U);
+            var Value* self = this.b.Load(IrType::Int(64), this.e.slot(this.e.self.slot), false, 0);
             return this.methodValue(self, this.e.self.ty, x.start.value{str}, false);
         } else if(x.kind == ast.Expr.Kind::Static) {
             var ast.Expr.Static* st = x{ast.Expr.Static*};
             var Model.Binding* binding = this.p.model.Binding(x);
-            if(st.arguments == null || st.arguments.Len() == 0U || binding == null || binding.field == null || binding.field.kind != ast.Field.Kind::Method) {
+            if(st.arguments == null || st.arguments.Len() == 0 || binding == null || binding.field == null || binding.field.kind != ast.Field.Kind::Method) {
                 return null;
             }
             return this.genericMethodValue(binding.field{ast.Field.Method*}, st.arguments);
@@ -1773,17 +1831,17 @@ class Expressions {
         } else if(x.kind == ast.Expr.Kind::Path) {
             var ast.Expr.Path* path = x{ast.Expr.Path*};
             var ArrList[Type*]* types = this.p.model.PathTypes(path);
-            var uint last = path.ids.Len() - 1U;
-            var Type* t = this.e.ground(types.Get(last - 1U));
+            var uint last = path.ids.Len() - 1;
+            var Type* t = this.e.ground(types.Get(last - 1));
             if(!this.selectsMethod(t, path.ids.Get(last).value{str})) {
                 return null;
             }
-            var Place* pl = this.namePlace(path, path.ids.Get(0U));
-            for(var uint i = 1U; i < last && pl != null; i++) {
-                pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1U)), path.ids.Get(i).value{str});
+            var Place* pl = this.namePlace(path, path.ids.Get(0));
+            for(var uint i = 1; i < last && pl != null; i++) {
+                pl = this.memberPlace(this.load(pl), this.e.ground(types.Get(i - 1)), path.ids.Get(i).value{str});
             }
             if(pl == null) {
-                return Program::Word(0U);
+                return Program::Word(0);
             }
             return this.methodValue(this.load(pl), t, path.ids.Get(last).value{str}, false);
         }
@@ -1795,9 +1853,9 @@ class Expressions {
         if(method.generics == null || method.generics.Len() != written.Len()) {
             return this.unsupported("type arguments to " + method.name.value{str});
         }
-        var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-        for(var uint i = 0U; i < written.Len(); i++) {
+        var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+        for(var uint i = 0; i < written.Len(); i++) {
             var Type* argument = this.e.ground(this.p.model.TypeOf(written.Get(i)));
             if(argument == null || Type::ContainsParam(argument)) {
                 return this.unsupported("an open instantiation of " + method.name.value{str});
@@ -1806,9 +1864,9 @@ class Expressions {
             bindings.Put(method.generics.Get(i), argument);
         }
         var Type* signature = this.p.model.TypeOf(method.signature).Instantiate(bindings, null);
-        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5U, this.e.threadValue(), this.p.TypeID(signature),
-            this.p.ConcreteFunction(method, arguments).Ref(), Program::Word(0U), Program::Word(0U)));
-        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64U)), signature);
+        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5, this.e.threadValue(), this.p.TypeID(signature),
+            this.p.ConcreteFunction(method, arguments).Ref(), Program::Word(0), Program::Word(0)));
+        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64)), signature);
     }
 
     // lambdaOf compiles x into a function of its own and answers a closure over it, holding a copy of each local it captures and of the receiver where there is one
@@ -1818,9 +1876,9 @@ class Expressions {
             return this.unsupported("a lambda of this type");
         }
         var ArrList[str]* names = this.p.model.Captures(x);
-        var ArrList[Function.Local*]* captures = ArrList::[Function.Local*]New(0U);
-        var uint words = 0U;
-        for(var uint i = 0U; i < names.Len(); i++) {
+        var ArrList[Function.Local*]* captures = ArrList::[Function.Local*]New(0);
+        var uint words = 0;
+        for(var uint i = 0; i < names.Len(); i++) {
             if(names.Get(i) == "this") {
                 continue;
             }
@@ -1844,25 +1902,25 @@ class Expressions {
         inner.Lambda(t{Type.Function*}, x.parameters, captures, self, x.body);
         inner.Finish();
 
-        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5U, this.e.threadValue(), this.p.TypeID(t), fn.Ref(), Program::Word(count), Program::Word(words)));
-        var Value* entries = this.p.Call(this.b, "zamrt_closure_captures", ArrList::[Value*]New(1U, closure));
-        var ArrList[Function.Local*]* all = ArrList::[Function.Local*]New(0U);
-        for(var uint i = 0U; i < captures.Len(); i++) {
+        var Value* closure = this.p.Call(this.b, "zamrt_new_function_closure", ArrList::[Value*]New(5, this.e.threadValue(), this.p.TypeID(t), fn.Ref(), Program::Word(count), Program::Word(words)));
+        var Value* entries = this.p.Call(this.b, "zamrt_closure_captures", ArrList::[Value*]New(1, closure));
+        var ArrList[Function.Local*]* all = ArrList::[Function.Local*]New(0);
+        for(var uint i = 0; i < captures.Len(); i++) {
             all.AddLast(captures.Get(i));
         }
         if(self != null) {
             all.AddLast(self);
         }
-        var uint base = 0U;
-        for(var uint i = 0U; i < all.Len(); i++) {
+        var uint base = 0;
+        for(var uint i = 0; i < all.Len(); i++) {
             var Function.Local* c = all.Get(i);
-            var Value* at = this.b.Gep(IrType::Int(64U), entries, ArrList::[Value*]New(1U, Program::Word(base)), true);
+            var Value* at = this.b.Gep(IrType::Int(64), entries, ArrList::[Value*]New(1, Program::Word(base)), true);
             this.Copy(at, this.p.TypeID(c.ty), Function::typeIDWords * Layout::Word, false);
-            var Value* value = this.b.Gep(IrType::Int(64U), entries, ArrList::[Value*]New(1U, Program::Word(base + Function::typeIDWords)), true);
+            var Value* value = this.b.Gep(IrType::Int(64), entries, ArrList::[Value*]New(1, Program::Word(base + Function::typeIDWords)), true);
             this.Copy(value, this.e.slot(c.slot), this.Words(c.ty) * Layout::Word, false);
             base = base + Function::typeIDWords + this.Words(c.ty);
         }
-        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64U)), t);
+        return this.keep(this.b.Cast("ptrtoint", closure, IrType::Int(64)), t);
     }
 
     // asyncOf starts a thread running the call x wraps, its arguments evaluated here
@@ -1886,13 +1944,13 @@ class Expressions {
         var Value* target = this.b.Cast("inttoptr", this.Of(x.waited), IrType::Ptr());
         var Type* result = this.typeOf(x);
         if(Function::isVoid(result)) {
-            this.p.Call(this.b, "zamrt_wait", ArrList::[Value*]New(4U, this.e.threadValue(), target, Value::Null(), Value::Null()));
-            return Program::Word(0U);
+            this.p.Call(this.b, "zamrt_wait", ArrList::[Value*]New(4, this.e.threadValue(), target, Value::Null(), Value::Null()));
+            return Program::Word(0);
         } else if(!this.Held(result)) {
             return this.unsupported("waiting on a result of type " + result.Text());
         }
         var Place* out = this.SlotPlace(this.e.Temp(result), result);
-        this.p.Call(this.b, "zamrt_wait", ArrList::[Value*]New(4U, this.e.threadValue(), target, this.p.TypeID(result), out.address));
+        this.p.Call(this.b, "zamrt_wait", ArrList::[Value*]New(4, this.e.threadValue(), target, this.p.TypeID(result), out.address));
         if(this.kindOf(result) == Kind::Aggregate) {
             return out.address;
         }
@@ -1914,14 +1972,14 @@ class Expressions {
     fun Value*(Dispatch*, Value*, Type*, Type.Function*, ArrList[ast.Expr*]*) callWith = (dispatch, receiver, self, ft, arguments) {
         var Spawn* spawn = this.armed;
         this.armed = null;
-        var uint receiverSlot = 0U;
+        var uint receiverSlot = 0;
         if(self != null) {
             receiverSlot = this.e.Temp(self);
         }
         var uint fixed = ft.parameters.Len();
         var Type* element = null;
-        if(fixed > 0U) {
-            var Type* last = ft.parameters.Get(fixed - 1U);
+        if(fixed > 0) {
+            var Type* last = ft.parameters.Get(fixed - 1);
             if(last.kind == Type.Kind::Wrapped && last{Type.Wrapped*}.wrap == ast.Type.Wrap::Variadic) {
                 element = last{Type.Wrapped*}.inner;
                 fixed--;
@@ -1930,9 +1988,9 @@ class Expressions {
         if((element == null && arguments.Len() != fixed) || arguments.Len() < fixed) {
             return this.unsupported(arguments.Len(){str} + " arguments to a function of " + ft.parameters.Len(){str} + " parameters");
         }
-        var ArrList[uint]* slots = ArrList::[uint]New(0U);
-        var ArrList[Type*]* params = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < ft.parameters.Len(); i++) {
+        var ArrList[uint]* slots = ArrList::[uint]New(0);
+        var ArrList[Type*]* params = ArrList::[Type*]New(0);
+        for(var uint i = 0; i < ft.parameters.Len(); i++) {
             var Type* param = Function::bound(ft.parameters.Get(i));
             if(!this.Held(param)) {
                 return this.unsupported("an argument of type " + param.Text());
@@ -1940,15 +1998,15 @@ class Expressions {
             params.AddLast(param);
             slots.AddLast(this.e.Temp(param));
         }
-        var (uint, bool) reserved = (0U, false);
-        var uint packed = 0U;
-        var bool lone = arguments.Len() == fixed + 1U && arguments.Get(fixed).kind == ast.Expr.Kind::Spread;
+        var (uint, bool) reserved = (0, false);
+        var uint packed = 0;
+        var bool lone = arguments.Len() == fixed + 1 && arguments.Get(fixed).kind == ast.Expr.Kind::Spread;
         if(spawn != null && element != null && arguments.Len() > fixed && !lone && this.p.Rooted(element)) {
             if(this.Words(element) * Layout::Word != this.p.layout.FieldInfo(element).0) {
                 return this.unsupported("a pack of " + element.Text());
             }
             reserved = (this.e.Temp(element), true);
-            for(var uint i = fixed + 1U; i < arguments.Len(); i++) {
+            for(var uint i = fixed + 1; i < arguments.Len(); i++) {
                 this.e.Temp(element);
             }
             packed = arguments.Len() - fixed;
@@ -1960,7 +2018,7 @@ class Expressions {
             }
             result = this.e.slot(this.e.Temp(ft.returns));
         }
-        for(var uint i = 0U; i < fixed && this.e.reason == ""; i++) {
+        for(var uint i = 0; i < fixed && this.e.reason == ""; i++) {
             var ast.Expr* argument = arguments.Get(i);
             if(argument.kind == ast.Expr.Kind::Spread) {
                 return this.unsupported("a spread argument");
@@ -1968,17 +2026,17 @@ class Expressions {
             this.store(this.SlotPlace(slots.Get(i), ft.parameters.Get(i)), this.As(argument, ft.parameters.Get(i)));
         }
         if(element != null && this.e.reason == "") {
-            this.b.Store(this.pack(arguments, fixed, element, reserved), this.e.slot(slots.Get(fixed)), this.e.volatile, 0U);
+            this.b.Store(this.pack(arguments, fixed, element, reserved), this.e.slot(slots.Get(fixed)), this.e.volatile, 0);
         }
         var Value* args = Value::Null();
         if(self != null) {
-            this.b.Store(receiver, this.e.slot(receiverSlot), this.e.volatile, 0U);
+            this.b.Store(receiver, this.e.slot(receiverSlot), this.e.volatile, 0);
             args = this.e.slot(receiverSlot);
-        } else if(slots.Len() > 0U) {
-            args = this.e.slot(slots.Get(0U));
+        } else if(slots.Len() > 0) {
+            args = this.e.slot(slots.Get(0));
         }
         if(this.e.reason != "") {
-            return Program::Word(0U);
+            return Program::Word(0);
         }
         var Value* entry = this.entryOf(dispatch, receiver);
         var Value* closure = Value::Null();
@@ -1991,13 +2049,13 @@ class Expressions {
                 resultType = this.p.TypeID(ft.returns);
             }
             var Value* info = this.spawnInfo(ft, self, params, element, packed);
-            var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7U, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry, closure, info, args, resultType));
-            spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64U)), spawn.threadType);
-            return Program::Word(0U);
+            var Value* handle = this.p.Call(this.b, "zamrt_spawn", ArrList::[Value*]New(7, this.e.threadValue(), this.p.TypeID(spawn.threadType), entry, closure, info, args, resultType));
+            spawn.started = this.keep(this.b.Cast("ptrtoint", handle, IrType::Int(64)), spawn.threadType);
+            return Program::Word(0);
         }
-        this.b.Call(this.p.entryType, entry, ArrList::[Value*]New(4U, this.e.threadValue(), closure, args, result));
+        this.b.Call(this.p.entryType, entry, ArrList::[Value*]New(4, this.e.threadValue(), closure, args, result));
         if(Function::isVoid(ft.returns)) {
-            return Program::Word(0U);
+            return Program::Word(0);
         } else if(this.kindOf(ft.returns) == Kind::Aggregate) {
             return result;
         }
@@ -2007,7 +2065,7 @@ class Expressions {
     // pack lays the arguments from from on, which a variadic parameter of element takes, back to back in the caller's frame, rooted where they are references, and answers a fresh run holding them, or null for none; a lone spread passes on the run it spreads
     fun Value*(ArrList[ast.Expr*]*, uint, Type*, (uint, bool)) pack = (arguments, from, element, reserved) {
         var uint n = arguments.Len() - from;
-        if(n == 1U && arguments.Get(from).kind == ast.Expr.Kind::Spread) {
+        if(n == 1 && arguments.Get(from).kind == ast.Expr.Kind::Spread) {
             var ast.Expr* inner = arguments.Get(from){ast.Expr.Spread*}.inner;
             var Type* spread = Program::stripConst(this.typeOf(inner));
             if(spread.kind == Type.Kind::Array && spread{Type.Array*}.sized) {
@@ -2016,13 +2074,13 @@ class Expressions {
                 return this.unsupported("spreading " + spread.Text());
             }
             return this.Of(inner);
-        } else if(n == 0U) {
-            return Program::Word(0U);
+        } else if(n == 0) {
+            return Program::Word(0);
         } else if(!this.Held(element)) {
             return this.unsupported("a pack of " + element.Text());
         }
         var uint stride = this.p.layout.FieldInfo(element).0;
-        var uint first = 0U;
+        var uint first = 0;
         if(this.p.Rooted(element)) {
             if(this.Words(element) * Layout::Word != stride) {
                 return this.unsupported("a pack of " + element.Text());
@@ -2031,32 +2089,32 @@ class Expressions {
                 first = reserved.0;
             } else {
                 first = this.e.Temp(element);
-                for(var uint i = 1U; i < n; i++) {
+                for(var uint i = 1; i < n; i++) {
                     this.e.Temp(element);
                 }
             }
         } else {
-            first = this.e.Reserve((n * stride + Layout::Word - 1U) / Layout::Word);
+            first = this.e.Reserve((n * stride + Layout::Word - 1) / Layout::Word);
         }
         var Value* base = this.e.slot(first);
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             var ast.Expr* argument = arguments.Get(from + i);
             if(argument.kind == ast.Expr.Kind::Spread) {
                 return this.unsupported("a spread among other arguments");
             }
             var Value* v = this.As(argument, element);
             var Place* pl = new(Place);
-            pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(i * stride)), true);
+            pl.address = this.b.Gep(IrType::Int(8), base, ArrList::[Value*]New(1, Program::Word(i * stride)), true);
             pl.ty = element;
             pl.width = stride;
             this.store(pl, v);
         }
-        var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(element), Program::Word(n)));
+        var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(element), Program::Word(n)));
         this.Copy(run, base, n * stride, false);
         if(this.p.Rooted(element)) {
-            this.p.Call(this.b, "zamrt_record_write", ArrList::[Value*]New(3U, this.e.threadValue(), run, Program::Word(n * stride)));
+            this.p.Call(this.b, "zamrt_record_write", ArrList::[Value*]New(3, this.e.threadValue(), run, Program::Word(n * stride)));
         }
-        return this.b.Cast("ptrtoint", run, IrType::Int(64U));
+        return this.b.Cast("ptrtoint", run, IrType::Int(64));
     }
 
     // spreadArray answers a fresh run of element holding each element of the array inner, of type array, converted
@@ -2067,30 +2125,30 @@ class Expressions {
         var Value* source = this.Of(inner);
         var uint from = this.p.layout.FieldInfo(array.inner).0;
         var uint stride = this.p.layout.FieldInfo(element).0;
-        var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(element), Program::Word(array.size)));
-        for(var uint i = 0U; i < array.size && this.e.reason == ""; i++) {
+        var Value* run = this.p.Call(this.b, "zamrt_new_run", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(element), Program::Word(array.size)));
+        for(var uint i = 0; i < array.size && this.e.reason == ""; i++) {
             var Place* src = new(Place);
-            src.address = this.b.Gep(IrType::Int(8U), source, ArrList::[Value*]New(1U, Program::Word(i * from)), false);
+            src.address = this.b.Gep(IrType::Int(8), source, ArrList::[Value*]New(1, Program::Word(i * from)), false);
             src.ty = array.inner;
             src.width = from;
             var Place* dst = new(Place);
-            dst.address = this.b.Gep(IrType::Int(8U), run, ArrList::[Value*]New(1U, Program::Word(i * stride)), false);
+            dst.address = this.b.Gep(IrType::Int(8), run, ArrList::[Value*]New(1, Program::Word(i * stride)), false);
             dst.ty = element;
             dst.width = stride;
             dst.heap = true;
             this.store(dst, this.convert(this.load(src), array.inner, element));
         }
-        return this.b.Cast("ptrtoint", run, IrType::Int(64U));
+        return this.b.Cast("ptrtoint", run, IrType::Int(64));
     }
 
     // concat joins the strings x adds up, each kept rooted until the statement ends
     fun Value*(ast.Expr.NAry*, Type*) concat = (x, t) {
-        var Value* v = this.As(x.operands.Get(0U), t);
-        for(var uint i = 1U; i < x.operands.Len() && this.e.reason == ""; i++) {
+        var Value* v = this.As(x.operands.Get(0), t);
+        for(var uint i = 1; i < x.operands.Len() && this.e.reason == ""; i++) {
             var Value* right = this.As(x.operands.Get(i), t);
-            var Value* joined = this.p.Call(this.b, "zamrt_concat", ArrList::[Value*]New(3U, this.e.threadValue(),
+            var Value* joined = this.p.Call(this.b, "zamrt_concat", ArrList::[Value*]New(3, this.e.threadValue(),
                 this.b.Cast("inttoptr", v, IrType::Ptr()), this.b.Cast("inttoptr", right, IrType::Ptr())));
-            v = this.keep(this.b.Cast("ptrtoint", joined, IrType::Int(64U)), t);
+            v = this.keep(this.b.Cast("ptrtoint", joined, IrType::Int(64)), t);
         }
         return v;
     }
@@ -2106,15 +2164,15 @@ class Expressions {
 
     // tupleOf builds the tuple x as one of type tuple, converting each element to tuple's
     fun Value*(ast.Expr.Tuple*, Type.Tuple*) tupleOf = (x, tuple) {
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < x.elements.Len(); i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < x.elements.Len(); i++) {
             values.AddLast(this.As(x.elements.Get(i), tuple.types.Get(i)));
         }
         var Value* base = this.e.slot(this.e.Temp(tuple));
         var ArrList[uint]* offsets = this.p.layout.Tuple(tuple).2;
-        for(var uint i = 0U; i < values.Len(); i++) {
+        for(var uint i = 0; i < values.Len(); i++) {
             var Place* pl = new(Place);
-            pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), true);
+            pl.address = this.b.Gep(IrType::Int(8), base, ArrList::[Value*]New(1, Program::Word(offsets.Get(i))), true);
             pl.ty = tuple.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
             this.store(pl, values.Get(i));
@@ -2133,35 +2191,35 @@ class Expressions {
         var Type.Tuple* to = r{Type.Tuple*};
         var Value* v = this.Of(x.value);
         var ArrList[uint]* offsets = this.p.layout.Tuple(from).2;
-        var ArrList[Value*]* values = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < from.types.Len() && this.e.reason == ""; i++) {
+        var ArrList[Value*]* values = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < from.types.Len() && this.e.reason == ""; i++) {
             var Place* pl = new(Place);
-            pl.address = this.b.Gep(IrType::Int(8U), v, ArrList::[Value*]New(1U, Program::Word(offsets.Get(i))), false);
+            pl.address = this.b.Gep(IrType::Int(8), v, ArrList::[Value*]New(1, Program::Word(offsets.Get(i))), false);
             pl.ty = from.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
             values.AddLast(this.load(pl));
         }
         var Value* base = this.e.slot(this.e.Temp(to));
         var ArrList[uint]* assigned = this.p.layout.Tuple(to).2;
-        var ArrList[Value*]* converted = ArrList::[Value*]New(0U);
-        var ArrList[Place*]* targets = ArrList::[Place*]New(0U);
-        for(var uint i = 0U; i < x.targets.Len() && this.e.reason == ""; i++) {
+        var ArrList[Value*]* converted = ArrList::[Value*]New(0);
+        var ArrList[Place*]* targets = ArrList::[Place*]New(0);
+        for(var uint i = 0; i < x.targets.Len() && this.e.reason == ""; i++) {
             converted.AddLast(this.convert(values.Get(i), from.types.Get(i), to.types.Get(i)));
             var Place* target = null;
             if(x.targets.Get(i) != null) {
                 target = this.place(x.targets.Get(i));
                 if(target == null) {
-                    return Program::Word(0U);
+                    return Program::Word(0);
                 }
             }
             targets.AddLast(target);
         }
-        for(var uint i = 0U; i < targets.Len() && this.e.reason == ""; i++) {
+        for(var uint i = 0; i < targets.Len() && this.e.reason == ""; i++) {
             if(targets.Get(i) != null) {
                 this.store(targets.Get(i), converted.Get(i));
             }
             var Place* pl = new(Place);
-            pl.address = this.b.Gep(IrType::Int(8U), base, ArrList::[Value*]New(1U, Program::Word(assigned.Get(i))), true);
+            pl.address = this.b.Gep(IrType::Int(8), base, ArrList::[Value*]New(1, Program::Word(assigned.Get(i))), true);
             pl.ty = to.types.Get(i);
             pl.width = this.p.layout.FieldInfo(pl.ty).0;
             this.store(pl, converted.Get(i));
@@ -2171,7 +2229,7 @@ class Expressions {
 
     // staticCallee answers the static method callee names when it is not generic, or else null
     fun ast.Field.Method*(ast.Expr*) staticCallee = (callee) {
-        var uint given = 0U;
+        var uint given = 0;
         if(callee.kind == ast.Expr.Kind::Static) {
             var ArrList[ast.Type*]* arguments = callee{ast.Expr.Static*}.arguments;
             if(arguments != null) {
@@ -2185,7 +2243,7 @@ class Expressions {
             return null;
         }
         var ast.Field.Method* method = binding.field{ast.Field.Method*};
-        if((method.generics == null && given != 0U) || (method.generics != null && method.generics.Len() != given)) {
+        if((method.generics == null && given != 0) || (method.generics != null && method.generics.Len() != given)) {
             return null;
         }
         return method;
@@ -2202,7 +2260,7 @@ class Expressions {
         }
         var uint stride = this.p.layout.FieldInfo(pointee).0;
         var Value* v = null;
-        for(var uint i = 0U; i < x.operands.Len(); i++) {
+        for(var uint i = 0; i < x.operands.Len(); i++) {
             var ast.Expr* operand = x.operands.Get(i);
             var Value* word = this.Of(operand);
             var Kind k = this.kindOf(this.typeOf(operand));
@@ -2213,7 +2271,7 @@ class Expressions {
             } else if(checked) {
                 this.nullCheck(word, Expressions::nullDereference);
             }
-            if(i == 0U) {
+            if(i == 0) {
                 v = word;
             } else if(x.operator == TokenKind::Plus) {
                 v = this.b.Binary("add", v, word);
@@ -2230,7 +2288,7 @@ class Expressions {
         var Kind tk = this.kindOf(target);
         var str converting = "converting " + from.Text() + " to " + target.Text();
         if(fk == Kind::String && Expressions::stringBytes(target)) {
-            var Value* none = this.b.ICmp("eq", v, Program::Word(0U));
+            var Value* none = this.b.ICmp("eq", v, Program::Word(0));
             return this.b.Select(none, v, this.b.Binary("add", v, Program::Word(Expressions::stringBytesOffset)));
         } else if(tk == Kind::Any && (fk == Kind::Any || Expressions::isNull(from))) {
             return v;
@@ -2239,14 +2297,14 @@ class Expressions {
                 return this.unsupported(converting);
             }
             this.p.debug.TypeOf(from);
-            var Value* boxed = this.p.Call(this.b, "zamrt_any_box", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(from), this.WordsOf(v, from)));
-            return this.keep(this.b.Cast("ptrtoint", boxed, IrType::Int(64U)), target);
+            var Value* boxed = this.p.Call(this.b, "zamrt_any_box", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(from), this.WordsOf(v, from)));
+            return this.keep(this.b.Cast("ptrtoint", boxed, IrType::Int(64)), target);
         } else if(fk == Kind::Any && tk != Kind::String) {
             if(tk == Kind::Other) {
                 return this.unsupported(converting);
             }
             var Place* out = this.SlotPlace(this.e.Temp(target), target);
-            this.p.Call(this.b, "zamrt_any_unbox", ArrList::[Value*]New(4U, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), this.p.TypeID(target), out.address));
+            this.p.Call(this.b, "zamrt_any_unbox", ArrList::[Value*]New(4, this.e.threadValue(), this.b.Cast("inttoptr", v, IrType::Ptr()), this.p.TypeID(target), out.address));
             if(tk == Kind::Aggregate) {
                 return out.address;
             }
@@ -2265,8 +2323,8 @@ class Expressions {
         if(tk == Kind::String && (fk == Kind::String || Expressions::isNull(from))) {
             return v;
         } else if(tk == Kind::String && fk != Kind::Other) {
-            var Value* text = this.p.Call(this.b, "zamrt_str", ArrList::[Value*]New(3U, this.e.threadValue(), this.p.TypeID(from), this.WordsOf(v, from)));
-            return this.keep(this.b.Cast("ptrtoint", text, IrType::Int(64U)), target);
+            var Value* text = this.p.Call(this.b, "zamrt_str", ArrList::[Value*]New(3, this.e.threadValue(), this.p.TypeID(from), this.WordsOf(v, from)));
+            return this.keep(this.b.Cast("ptrtoint", text, IrType::Int(64)), target);
         } else if((fk == Kind::Aggregate || tk == Kind::Aggregate) && this.p.subtyping.Equal(Program::stripConst(from), Program::stripConst(target))) {
             return v;
         } else if(tk == Kind::String || tk == Kind::Any || fk == Kind::String || fk == Kind::Any || fk == Kind::Aggregate || tk == Kind::Aggregate) {
@@ -2291,7 +2349,7 @@ class Expressions {
                 return this.unsupported(converting);
             } else if(this.objectPointer(from) && this.objectPointer(target) && this.downcast(from, target)) {
                 var Type* pointee = Program::stripConst(Program::stripConst(target){Type.Wrapped*}.inner);
-                return this.p.Call(this.b, "zamrt_downcast", ArrList::[Value*]New(3U, this.e.threadValue(), v, this.p.TypeID(pointee)));
+                return this.p.Call(this.b, "zamrt_downcast", ArrList::[Value*]New(3, this.e.threadValue(), v, this.p.TypeID(pointee)));
             }
             return v;
         } else if(!Expressions::primitive(fk)) {
@@ -2309,27 +2367,27 @@ class Expressions {
         if(tk == Kind::Bool && fk == Kind::Float) {
             return this.zext(this.b.FCmp("une", this.toFloat(v), Value::Double(0.0)));
         } else if(tk == Kind::Bool) {
-            return this.zext(this.b.ICmp("ne", v, Program::Word(0U)));
+            return this.zext(this.b.ICmp("ne", v, Program::Word(0)));
         } else if(tk == Kind::Posit && fk == Kind::Uint) {
-            return this.p.Call(this.b, "zam_posit_from_uint", ArrList::[Value*]New(1U, v));
+            return this.p.Call(this.b, "zam_posit_from_uint", ArrList::[Value*]New(1, v));
         } else if(tk == Kind::Posit && fk == Kind::Float) {
-            return this.p.Call(this.b, "zam_posit_from_double", ArrList::[Value*]New(1U, this.toFloat(v)));
+            return this.p.Call(this.b, "zam_posit_from_double", ArrList::[Value*]New(1, this.toFloat(v)));
         } else if(tk == Kind::Posit) {
-            return this.p.Call(this.b, "zam_posit_from_int", ArrList::[Value*]New(1U, v));
+            return this.p.Call(this.b, "zam_posit_from_int", ArrList::[Value*]New(1, v));
         } else if(fk == Kind::Posit && tk == Kind::Uint) {
-            return this.p.Call(this.b, "zam_posit_to_uint", ArrList::[Value*]New(1U, v));
+            return this.p.Call(this.b, "zam_posit_to_uint", ArrList::[Value*]New(1, v));
         } else if(fk == Kind::Posit && tk == Kind::Float) {
-            return this.fromFloat(this.p.Call(this.b, "zam_posit_to_double", ArrList::[Value*]New(1U, v)));
+            return this.fromFloat(this.p.Call(this.b, "zam_posit_to_double", ArrList::[Value*]New(1, v)));
         } else if(fk == Kind::Posit) {
-            return this.narrow(this.p.Call(this.b, "zam_posit_to_int", ArrList::[Value*]New(1U, v)), tk);
+            return this.narrow(this.p.Call(this.b, "zam_posit_to_int", ArrList::[Value*]New(1, v)), tk);
         } else if(tk == Kind::Float && fk == Kind::Uint) {
             return this.fromFloat(this.b.Cast("uitofp", v, IrType::Double()));
         } else if(tk == Kind::Float) {
             return this.fromFloat(this.b.Cast("sitofp", v, IrType::Double()));
         } else if(fk == Kind::Float && tk == Kind::Uint) {
-            return this.p.Call(this.b, "llvm.fptoui.sat.i64.f64", ArrList::[Value*]New(1U, this.toFloat(v)));
+            return this.p.Call(this.b, "llvm.fptoui.sat.i64.f64", ArrList::[Value*]New(1, this.toFloat(v)));
         } else if(fk == Kind::Float) {
-            return this.narrow(this.p.Call(this.b, "llvm.fptosi.sat.i64.f64", ArrList::[Value*]New(1U, this.toFloat(v))), tk);
+            return this.narrow(this.p.Call(this.b, "llvm.fptosi.sat.i64.f64", ArrList::[Value*]New(1, this.toFloat(v))), tk);
         }
         return this.narrow(v, tk);
     }
@@ -2337,11 +2395,11 @@ class Expressions {
     // enumBacking answers what backs the value of the enum d whose discriminant is v, converted to target
     fun Value*(Value*, ast.Decl*, Type*, Type*) enumBacking = (v, d, backing, target) {
         var ArrList[ast.Field.Value*]* values = Function::EnumValues(d);
-        if(values.Len() == 0U || values.Get(0U).value == null) {
+        if(values.Len() == 0 || values.Get(0).value == null) {
             return this.unsupported("enum " + d.name.value{str} + " without backing values");
         }
         var Place* pl = new(Place);
-        pl.address = this.b.Gep(IrType::Int(8U), this.e.staticAt(this.p.statics.ValueSlot(d)), ArrList::[Value*]New(1U, v), false);
+        pl.address = this.b.Gep(IrType::Int(8), this.e.staticAt(this.p.statics.ValueSlot(d)), ArrList::[Value*]New(1, v), false);
         pl.ty = backing;
         pl.width = this.p.layout.FieldInfo(backing).0;
         return this.convert(this.load(pl), backing, target);
@@ -2454,11 +2512,11 @@ class Expressions {
 
     fun Value*(str) unsupported = (why) {
         this.e.Unsupported(why);
-        return Program::Word(0U);
+        return Program::Word(0);
     }
 
     fun Value*(Value*) zext = (v) {
-        return this.b.Cast("zext", v, IrType::Int(64U));
+        return this.b.Cast("zext", v, IrType::Int(64));
     }
 
     fun Value*(Value*) toFloat = (v) {
@@ -2466,15 +2524,15 @@ class Expressions {
     }
 
     fun Value*(Value*) fromFloat = (v) {
-        return this.b.Cast("bitcast", v, IrType::Int(64U));
+        return this.b.Cast("bitcast", v, IrType::Int(64));
     }
 
     // narrow keeps a char or byte to its width after an operation on one
     fun Value*(Value*, Kind) narrow = (v, k) {
         if(k == Kind::Char) {
-            return this.b.Binary("and", v, Program::Word(4294967295U));
+            return this.b.Binary("and", v, Program::Word(4294967295));
         } else if(k == Kind::Byte) {
-            return this.b.Binary("and", v, Program::Word(255U));
+            return this.b.Binary("and", v, Program::Word(255));
         }
         return v;
     }

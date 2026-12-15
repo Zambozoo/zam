@@ -12,7 +12,7 @@ public class TypeSet {
     public static fun TypeSet*(Subtyping*) New = (subtyping) {
         var TypeSet* s = new(TypeSet);
         s.subtyping = subtyping;
-        s.types = ArrList::[Type*]New(0U);
+        s.types = ArrList::[Type*]New(0);
         return s;
     }
 
@@ -26,7 +26,7 @@ public class TypeSet {
     }
 
     public fun bool(Type*) Contains = (t) {
-        for(var uint i = 0U; i < this.types.Len(); i++) {
+        for(var uint i = 0; i < this.types.Len(); i++) {
             if(this.subtyping.Equal(this.types.Get(i), t)) {
                 return true;
             }

@@ -11,13 +11,13 @@ public namespace Hex {
 
     public static fun str(byte*, uint) Encode = (b, n) {
         var (byte*, uint) d = Strs::ToBytes(Hex::digits);
-        var byte* out = new(byte, 2U * n + 1U);
+        var byte* out = new(byte, 2 * n + 1);
         defer free(out);
-        for(var uint i = 0U; i < n; i++) {
-            out[2U * i] = d.0[b[i]{uint} >> 4U];
-            out[2U * i + 1U] = d.0[b[i]{uint} & 15U];
+        for(var uint i = 0; i < n; i++) {
+            out[2 * i] = d.0[b[i]{uint} >> 4];
+            out[2 * i + 1] = d.0[b[i]{uint} & 15];
         }
-        return Strs::FromBytes(out, (2U * n));
+        return Strs::FromBytes(out, (2 * n));
     }
 
     public static fun str(str) EncodeStr = (s) {
@@ -43,22 +43,22 @@ public namespace Hex {
         out.0 = null;
         var (byte*, uint) p = Strs::ToBytes(s);
         var uint n = p.1;
-        if(n % 2U != 0U) {
+        if(n % 2 != 0) {
             out.1 = StrErr::New("odd hex length");
             return out;
         }
-        var byte* b = new(byte, n / 2U);
-        for(var uint i = 0U; i < n; i = i + 2U) {
+        var byte* b = new(byte, n / 2);
+        for(var uint i = 0; i < n; i = i + 2) {
             var int hi = Hex::value(p.0[i]{int});
-            var int lo = Hex::value(p.0[i + 1U]{int});
+            var int lo = Hex::value(p.0[i + 1]{int});
             if(hi < 0 || lo < 0) {
                 free(b);
                 out.1 = StrErr::New("invalid hex byte at offset " + i{str});
                 return out;
             }
-            b[i / 2U] = (hi * 16 + lo){byte};
+            b[i / 2] = (hi * 16 + lo){byte};
         }
-        out.0 = Arr::[byte]New(n / 2U, b...);
+        out.0 = Arr::[byte]New(n / 2, b...);
         out.1 = null;
         return out;
     }

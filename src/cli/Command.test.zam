@@ -26,7 +26,7 @@ public namespace CommandTest {
             var Files* f = new(Files);
             f.exists = exists;
             f.failPath = failPath;
-            f.asked = ArrList::[str]New(0U);
+            f.asked = ArrList::[str]New(0);
             return f;
         }
 
@@ -75,7 +75,7 @@ public namespace CommandTest {
     }
 
     public fun void(uint, str...) MissingProgramName = (argC, argV) {
-        var Command* _, Err* err = Command::New(Arr::[str]New(0U, new(str, 1U)...), Files::New(true, ""));
+        var Command* _, Err* err = Command::New(Arr::[str]New(0, new(str, 1)...), Files::New(true, ""));
         Assert::True(err != null && Strs::Contains(err.Err(), "missing program name"), "missing program name was accepted");
     }
 
@@ -103,7 +103,7 @@ public namespace CommandTest {
         Assert::True(c.writeProject, "get does not write the project");
 
         var Command* all = CommandTest::accepts("zam get");
-        Assert::[uint]Equal(0U, all.refs.Len());
+        Assert::[uint]Equal(0, all.refs.Len());
 
         var Command* named = CommandTest::accepts("zam get --as list example.com/zam-list@v1");
         Assert::[str]Equal("list", named.asName);
@@ -231,7 +231,7 @@ public namespace CommandTest {
         Assert::[Verb]Equal(Verb::Run, c.verb);
         Assert::[str]Equal("[a, -b, c]", c.runArgs{str});
         var Command* none = CommandTest::accepts("zam run input");
-        Assert::[uint]Equal(0U, none.runArgs.Len());
+        Assert::[uint]Equal(0, none.runArgs.Len());
 
         var Files* files = Files::New(true, "out");
         var Command* _, Err* err = Command::New(CommandTest::argv("zam run input"), files);
@@ -248,7 +248,7 @@ public namespace CommandTest {
         var Command* c = CommandTest::accepts("zam test");
         Assert::[Verb]Equal(Verb::Test, c.verb);
         Assert::[str]Equal("[.]", c.testTargets{str});
-        Assert::[uint]Equal(0U, c.runArgs.Len());
+        Assert::[uint]Equal(0, c.runArgs.Len());
         Assert::[str]Equal("", c.runPattern);
         Assert::[int]Equal(System::ProcessorCount(){int}, c.parallel);
         Assert::[flt]Equal(0.75, c.gcTriggerRatio);
@@ -285,9 +285,9 @@ public namespace CommandTest {
             return;
         }
         var JSON* j = parsed;
-        Assert::[uint]Equal(28U, j.Len());
-        Assert::[str]Equal("Verb", j.Keys().Get(0U));
-        Assert::[str]Equal("WriteProject", j.Keys().Get(27U));
+        Assert::[uint]Equal(28, j.Len());
+        Assert::[str]Equal("Verb", j.Keys().Get(0));
+        Assert::[str]Equal("WriteProject", j.Keys().Get(27));
         Assert::[str]Equal("build", j.Get("Verb").0.AsStr());
         Assert::[str]Equal(CommandTest::input("input"), j.Get("InputPath").0.AsStr());
         Assert::[str]Equal("out", j.Get("OutputPath").0.AsStr());
@@ -297,7 +297,7 @@ public namespace CommandTest {
         Assert::[int]Equal(68719476736, j.Get("MaxHeapSize").0.AsInt());
         Assert::[int]Equal(512, j.Get("GCCardSize").0.AsInt());
         Assert::[str]Equal("2", j.Get("Optimization").0.AsStr());
-        Assert::[uint]Equal(0U, j.Get("RunArgs").0.Len());
+        Assert::[uint]Equal(0, j.Get("RunArgs").0.Len());
         Assert::[str]Equal("aarch64-macos", j.Get("Target").0.Get("Name").0.AsStr());
         Assert::[str]Equal("arm64-apple-macosx13.0", j.Get("Target").0.Get("Triple").0.AsStr());
         Assert::True(j.Get("WriteProject").0.AsBool(), "write project");
@@ -306,9 +306,9 @@ public namespace CommandTest {
     public fun void(uint, str...) JSONNullsAndLists = (argC, argV) {
         var JSON* j = CommandTest::accepts("zam run input a \"b").JSON();
         Assert::True(j.Get("Target").0.IsNull(), "a target by default");
-        Assert::[uint]Equal(2U, j.Get("RunArgs").0.Len());
-        Assert::[str]Equal("a", j.Get("RunArgs").0.At(0U).AsStr());
-        Assert::[str]Equal("\"b", j.Get("RunArgs").0.At(1U).AsStr());
-        Assert::[str]Equal("{\"Verb\":\"run\"", Strs::Slice(CommandTest::accepts("zam run input").Str(), 0U, 13U));
+        Assert::[uint]Equal(2, j.Get("RunArgs").0.Len());
+        Assert::[str]Equal("a", j.Get("RunArgs").0.At(0).AsStr());
+        Assert::[str]Equal("\"b", j.Get("RunArgs").0.At(1).AsStr());
+        Assert::[str]Equal("{\"Verb\":\"run\"", Strs::Slice(CommandTest::accepts("zam run input").Str(), 0, 13));
     }
 }

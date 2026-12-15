@@ -17,23 +17,23 @@ public namespace MemberCycleTest {
     // model answers the model of the program /p/Main.zam, written as main,
     // through the passes before member cycles, failing on any error
     private fun Model*(str) model = (main) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", main));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", main));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var Model* m = Model::New(parsed.0);
         var ArrList[Err*]* errs = Resolve::Run(m);
-        if(errs.Len() == 0U) {
+        if(errs.Len() == 0) {
             errs = Alias::Run(m);
         }
-        if(errs.Len() == 0U) {
+        if(errs.Len() == 0) {
             errs = GenericCycle::Run(m);
         }
-        if(errs.Len() == 0U) {
+        if(errs.Len() == 0) {
             errs = InheritanceCycle::Run(m);
         }
-        if(!Assert::[uint]Equal(0U, errs.Len())) {
-            Assert::Fatal(errs.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, errs.Len())) {
+            Assert::Fatal(errs.Get(0).Err());
         }
         return m;
     }
@@ -42,9 +42,9 @@ public namespace MemberCycleTest {
     // its members and the position in /p/Main.zam, in order
     private fun void(str, uint, str...) reports = (main, n, want) {
         var ArrList[Err*]* errs = MemberCycle::Run(MemberCycleTest::model(main));
-        Assert::[uint]Equal(n / 2U, errs.Len());
-        for(var uint i = 0U; i + 1U < n && i / 2U < errs.Len(); i = i + 2U) {
-            Assert::[str]Equal("member cycle detected: " + want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1U] + ")", errs.Get(i / 2U).Err());
+        Assert::[uint]Equal(n / 2, errs.Len());
+        for(var uint i = 0; i + 1 < n && i / 2 < errs.Len(); i = i + 2) {
+            Assert::[str]Equal("member cycle detected: " + want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1] + ")", errs.Get(i / 2).Err());
         }
     }
 
@@ -70,7 +70,7 @@ public namespace MemberCycleTest {
             "        A;\n" +
             "        var Kind other;\n" +
             "    }\n" +
-            "}\n", 8U,
+            "}\n", 8,
             "B.{a}", "[5:5]",
             "Self.{selves}", "[8:5]",
             "Left.{both, self}", "[14:5]",
@@ -88,7 +88,7 @@ public namespace MemberCycleTest {
             "    class Tree {\n" +
             "        var Tree* left;\n" +
             "    }\n" +
-            "}\n", 0U);
+            "}\n", 0);
     }
 
     public fun void(uint, str...) Generics = (argC, argV) {
@@ -108,7 +108,7 @@ public namespace MemberCycleTest {
             "    struct Deep {\n" +
             "        var Box[Box[Deep]] deep;\n" +
             "    }\n" +
-            "}\n", 4U,
+            "}\n", 4,
             "Box.{held}", "[2:5]",
             "Box.{held}", "[2:5]");
     }
@@ -116,17 +116,17 @@ public namespace MemberCycleTest {
     // Broken finds cycles in what a parse recovered from without failing on
     // what it left out
     public fun void(uint, str...) Broken = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam",
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam",
             "public namespace Main {\n    struct A {\n        var A a;\n        fun void() f = () {\n            var int x = ;\n        }\n    }\n}\n"));
-        Assert::True(parsed.1.Len() > 0U, "the broken file parses");
+        Assert::True(parsed.1.Len() > 0, "the broken file parses");
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
             return;
         }
         var Model* m = Model::New(parsed.0);
-        Assert::[uint]Equal(0U, Resolve::Run(m).Len());
-        Assert::[uint]Equal(0U, Alias::Run(m).Len());
-        Assert::[uint]Equal(0U, GenericCycle::Run(m).Len());
-        Assert::[uint]Equal(0U, InheritanceCycle::Run(m).Len());
-        Assert::[uint]Equal(1U, MemberCycle::Run(m).Len());
+        Assert::[uint]Equal(0, Resolve::Run(m).Len());
+        Assert::[uint]Equal(0, Alias::Run(m).Len());
+        Assert::[uint]Equal(0, GenericCycle::Run(m).Len());
+        Assert::[uint]Equal(0, InheritanceCycle::Run(m).Len());
+        Assert::[uint]Equal(1, MemberCycle::Run(m).Len());
     }
 }

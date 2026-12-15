@@ -13,7 +13,7 @@ public namespace ProjectFileEditTest {
         d.pkg = pkg;
         d.repo = repo;
         d.hash = hash;
-        var ArrList[Project.Dependency*]* deps = ArrList::[Project.Dependency*]New(1U, d);
+        var ArrList[Project.Dependency*]* deps = ArrList::[Project.Dependency*]New(1, d);
         return ProjectFileEdit::SetDependencies(text, deps);
     }
 

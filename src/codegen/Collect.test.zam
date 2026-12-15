@@ -13,8 +13,8 @@ import {
 public namespace CollectTest {
     private fun str(ArrList[str]*) joined = (xs) {
         var str out = "";
-        for(var uint i = 0U; i < xs.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < xs.Len(); i++) {
+            if(i > 0) {
                 out = out + ",";
             }
             out = out + xs.Get(i);
@@ -23,7 +23,7 @@ public namespace CollectTest {
     }
 
     public fun void(uint, str...) Order = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam",
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam",
             "public namespace Main {\n" +
             "    enum Level : str { Low(\"enum\"); }\n" +
             "    struct Note { var int n; fun str() Str = () { return \"str\"; } fun str() Other = () { return \"other\"; } }\n" +
@@ -40,10 +40,10 @@ public namespace CollectTest {
             "    }\n" +
             "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
         var Collect* c = Collect::Run(validated.0, TypeIds::New(validated.0));

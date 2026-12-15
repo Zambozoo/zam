@@ -82,27 +82,31 @@ public class Expressions {
             }
             case (ast.Expr.Kind::Unary) {
                 var ast.Expr.Unary* u = e{ast.Expr.Unary*};
-                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1U, u.operand), false);
+                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1, u.operand), false);
                 if(ts == null) {
                     return (null, false);
                 } else if(Expressions::untyped(ts)) {
                     return (null, true);
                 }
-                return this.unary(u, ts.Get(0U));
+                return this.unary(u, ts.Get(0));
             }
             case (ast.Expr.Kind::Ternary) {
                 var ast.Expr.Ternary* t = e{ast.Expr.Ternary*};
-                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(3U, t.condition, t.then, t.otherwise), false);
+                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(3, t.condition, t.then, t.otherwise), false);
                 if(ts == null) {
                     return (null, false);
                 } else if(Expressions::untyped(ts)) {
                     return (null, true);
-                } else if(Expressions::keyword(Subtyping::StripConst(ts.Get(0U))) != TokenKind::Bool) {
-                    return this.fail(e.start, "ternary condition must be a boolean, got " + ts.Get(0U).Text());
-                } else if(!this.subtyping.Is(ts.Get(1U), ts.Get(2U))) {
+                } else if(Expressions::keyword(Subtyping::StripConst(ts.Get(0))) != TokenKind::Bool) {
+                    return this.fail(e.start, "ternary condition must be a boolean, got " + ts.Get(0).Text());
+                } else if(Expressions::Fits(t.then, ts.Get(2))) {
+                    return (ts.Get(2), true);
+                } else if(Expressions::Fits(t.otherwise, ts.Get(1))) {
+                    return (ts.Get(1), true);
+                } else if(!this.subtyping.Is(ts.Get(1), ts.Get(2))) {
                     return this.fail(e.start, "ternary then expression is not a subtype of the else expression");
                 }
-                return (ts.Get(1U), true);
+                return (ts.Get(1), true);
             }
             case (ast.Expr.Kind::Assign)
                 return this.assignment(e{ast.Expr.Assign*});
@@ -113,16 +117,16 @@ public class Expressions {
                 } else if(Expressions::untyped(ts)) {
                     return (null, true);
                 }
-                var ArrList[Type*]* elements = ArrList::[Type*]New(0U);
-                for(var uint i = 0U; i < ts.Len(); i++) {
+                var ArrList[Type*]* elements = ArrList::[Type*]New(0);
+                for(var uint i = 0; i < ts.Len(); i++) {
                     elements.AddLast(Subtyping::StripConst(ts.Get(i)));
                 }
                 return (Type.Tuple::New(e.start, elements), true);
             }
             case (ast.Expr.Kind::Call) {
                 var ast.Expr.Call* c = e{ast.Expr.Call*};
-                var ArrList[ast.Expr*]* all = ArrList::[ast.Expr*]New(1U, c.callee);
-                for(var uint i = 0U; i < c.arguments.Len(); i++) {
+                var ArrList[ast.Expr*]* all = ArrList::[ast.Expr*]New(1, c.callee);
+                for(var uint i = 0; i < c.arguments.Len(); i++) {
                     all.AddLast(c.arguments.Get(i));
                 }
                 var ArrList[Type*]* ts = this.operands(all, true);
@@ -134,15 +138,15 @@ public class Expressions {
                 return this.call(e, c.arguments, ts);
             }
             case (ast.Expr.Kind::Spread) {
-                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1U, e{ast.Expr.Spread*}.inner), false);
+                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1, e{ast.Expr.Spread*}.inner), false);
                 if(ts == null) {
                     return (null, false);
                 }
-                return (ts.Get(0U), true);
+                return (ts.Get(0), true);
             }
             case (ast.Expr.Kind::Index) {
                 var ast.Expr.Index* i = e{ast.Expr.Index*};
-                var ArrList[ast.Expr*]* xs = ArrList::[ast.Expr*]New(2U, i.target, i.index);
+                var ArrList[ast.Expr*]* xs = ArrList::[ast.Expr*]New(2, i.target, i.index);
                 var ArrList[Type*]* ts = this.operands(xs, false);
                 if(ts == null) {
                     return (null, false);
@@ -156,22 +160,22 @@ public class Expressions {
                 return this.dereference(e, sum.0);
             }
             case (ast.Expr.Kind::Async) {
-                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1U, e{ast.Expr.Async*}.call), false);
+                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1, e{ast.Expr.Async*}.call), false);
                 if(ts == null) {
                     return (null, false);
                 } else if(Expressions::untyped(ts)) {
                     return (null, true);
                 }
-                return (Type.Wrapped::New(e.start, ast.Type.Wrap::Thread, ts.Get(0U)), true);
+                return (Type.Wrapped::New(e.start, ast.Type.Wrap::Thread, ts.Get(0)), true);
             }
             case (ast.Expr.Kind::Wait) {
-                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1U, e{ast.Expr.Wait*}.waited), false);
+                var ArrList[Type*]* ts = this.operands(ArrList::[ast.Expr*]New(1, e{ast.Expr.Wait*}.waited), false);
                 if(ts == null) {
                     return (null, false);
                 } else if(Expressions::untyped(ts)) {
                     return (null, true);
                 }
-                var Type* t = ts.Get(0U);
+                var Type* t = ts.Get(0);
                 if(t.kind != Type.Kind::Wrapped || t{Type.Wrapped*}.wrap != ast.Type.Wrap::Thread) {
                     return this.fail(e.start, "wait expression must be a thread, got " + t.Text());
                 }
@@ -183,15 +187,15 @@ public class Expressions {
 
     // operands types each operand in order, stopping at the first that fails, and answers their types, or null if one failed
     fun ArrList[Type*]*(ArrList[ast.Expr*]*, bool) operands = (operands, call) {
-        var ArrList[Type*]* ts = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < operands.Len(); i++) {
+        var ArrList[Type*]* ts = ArrList::[Type*]New(0);
+        for(var uint i = 0; i < operands.Len(); i++) {
             var ast.Expr* operand = operands.Get(i);
             if(operand == null) {
                 ts.AddLast(null);
                 continue;
             }
             if(operand.kind == ast.Expr.Kind::Spread) {
-                if(!call || i + 1U != operands.Len()) {
+                if(!call || i + 1 != operands.Len()) {
                     this.checker.fail(operand.start, "spread may only appear as the last argument of a call");
                     return null;
                 }
@@ -215,10 +219,10 @@ public class Expressions {
 
     // assignment types e, which assigns each element of a tuple to a target, as the tuple of what it assigns
     fun (Type*, bool)(ast.Expr.Assign*) assignment = (e) {
-        var ArrList[Type*]* targets = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* targets = ArrList::[Type*]New(0);
         var bool ok = true;
         var bool untyped = false;
-        for(var uint i = 0U; i < e.targets.Len(); i++) {
+        for(var uint i = 0; i < e.targets.Len(); i++) {
             var ast.Expr* target = e.targets.Get(i);
             if(target == null) {
                 targets.AddLast(null);
@@ -250,7 +254,7 @@ public class Expressions {
         }
         var ArrList[Type*]* elements = tuple{Type.Tuple*}.types;
         var bool literal = e.value.kind == ast.Expr.Kind::Tuple;
-        for(var uint i = 0U; i < targets.Len(); i++) {
+        for(var uint i = 0; i < targets.Len(); i++) {
             var Type* target = targets.Get(i);
             if(target == null) {
                 continue;
@@ -268,8 +272,8 @@ public class Expressions {
         if(!ok) {
             return (null, false);
         }
-        var ArrList[Type*]* assigned = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < targets.Len(); i++) {
+        var ArrList[Type*]* assigned = ArrList::[Type*]New(0);
+        for(var uint i = 0; i < targets.Len(); i++) {
             assigned.AddLast(Subtyping::StripConst(targets.Get(i) ?? elements.Get(i)));
         }
         return (Type.Tuple::New(e.start, assigned), true);
@@ -280,40 +284,46 @@ public class Expressions {
         var str name = Expressions::binaryName(op);
         switch(op) {
             case (TokenKind::Equal) {
-                if(!this.IsLValue(xs.Get(0U))) {
+                if(!this.IsLValue(xs.Get(0))) {
                     return this.fail(e.start, "assignment target is not an lvalue");
-                } else if(Expressions::isConst(ts.Get(0U))) {
-                    return this.fail(e.start, "cannot assign to const " + ts.Get(0U).Text());
-                } else if(!this.Packs(xs.Get(1U), ts.Get(1U), ts.Get(0U))) {
-                    return this.fail(xs.Get(1U).start, "cannot assign " + ts.Get(1U).Text() + " to " + ts.Get(0U).Text());
+                } else if(Expressions::isConst(ts.Get(0))) {
+                    return this.fail(e.start, "cannot assign to const " + ts.Get(0).Text());
+                } else if(!this.Packs(xs.Get(1), ts.Get(1), ts.Get(0))) {
+                    return this.fail(xs.Get(1).start, "cannot assign " + ts.Get(1).Text() + " to " + ts.Get(0).Text());
                 }
-                return (ts.Get(0U), true);
+                return (ts.Get(0), true);
             }
             case (TokenKind::QuestionQuestion) {
-                if(!Expressions::isPointer(Subtyping::StripConst(ts.Get(0U)))) {
-                    return this.fail(e.start, "left operand of " + name + " must be a pointer, got " + ts.Get(0U).Text());
+                if(!Expressions::isPointer(Subtyping::StripConst(ts.Get(0)))) {
+                    return this.fail(e.start, "left operand of " + name + " must be a pointer, got " + ts.Get(0).Text());
                 }
-                for(var uint i = 1U; i < ts.Len(); i++) {
-                    if(!this.subtyping.Is(ts.Get(i), ts.Get(0U))) {
-                        return this.fail(e.start, "operands of " + name + " have mismatched types " + ts.Get(0U).Text() + " and " + ts.Get(i).Text());
+                for(var uint i = 1; i < ts.Len(); i++) {
+                    if(!this.subtyping.Is(ts.Get(i), ts.Get(0))) {
+                        return this.fail(e.start, "operands of " + name + " have mismatched types " + ts.Get(0).Text() + " and " + ts.Get(i).Text());
                     }
                 }
-                return (ts.Get(0U), true);
+                return (ts.Get(0), true);
             }
-            case (TokenKind::EqualEqual, TokenKind::BangEqual, TokenKind::Greater, TokenKind::Less, TokenKind::GreaterEqual, TokenKind::LessEqual) {
+            case (TokenKind::EqualEqual, TokenKind::BangEqual) {
                 if(!this.requireComparable(e, ts, name)) {
                     return (null, false);
                 }
                 return (Type.Primitive::New(e.start, TokenKind::Bool), true);
             }
+            case (TokenKind::Greater, TokenKind::Less, TokenKind::GreaterEqual, TokenKind::LessEqual) {
+                if(!this.requireComparable(e, ts, name) || !this.requireOrdered(e, ts, name)) {
+                    return (null, false);
+                }
+                return (Type.Primitive::New(e.start, TokenKind::Bool), true);
+            }
             case (TokenKind::Spaceship) {
-                if(!this.requireComparable(e, ts, name)) {
+                if(!this.requireComparable(e, ts, name) || !this.requireOrdered(e, ts, name)) {
                     return (null, false);
                 }
                 return (Type.Primitive::New(e.start, TokenKind::Int), true);
             }
             case (TokenKind::Subtype) {
-                if(ts.Len() != 2U) {
+                if(ts.Len() != 2) {
                     return this.fail(e.start, name + " relates two operands, got " + ts.Len(){str});
                 } else if(!this.requireAll(e, ts, TokenKind::Type, name)) {
                     return (null, false);
@@ -327,22 +337,22 @@ public class Expressions {
                 return (Type.Primitive::New(e.start, TokenKind::Bool), true);
             }
             case (TokenKind::Or, TokenKind::And, TokenKind::Caret) {
-                if(!this.requireAnyOf(e, ts, 0U, name, Expressions::bitwise())) {
+                if(!this.requireAnyOf(e, ts, 0, name, Expressions::bitwise())) {
                     return (null, false);
                 }
                 return (this.widest(xs, ts, false), true);
             }
             case (TokenKind::Percent) {
-                if(!this.requireAnyOf(e, ts, 0U, name, Expressions::integral())) {
+                if(!this.requireAnyOf(e, ts, 0, name, Expressions::integral())) {
                     return (null, false);
                 }
                 return (this.widest(xs, ts, false), true);
             }
             case (TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater) {
-                if(!this.requireAnyOf(e, ts, 0U, name, Expressions::integral())) {
+                if(!this.requireAnyOf(e, ts, 0, name, Expressions::integral())) {
                     return (null, false);
                 }
-                return (Subtyping::StripConst(ts.Get(0U)), true);
+                return (Subtyping::StripConst(ts.Get(0)), true);
             }
             case (TokenKind::Plus, TokenKind::Minus)
                 return this.additive(e, op, xs, ts);
@@ -367,13 +377,13 @@ public class Expressions {
                 return (t, true);
             }
             case (TokenKind::Bang) {
-                if(!this.requireAnyOf(e, ArrList::[Type*]New(1U, t), 0U, name, Expressions::bitwise())) {
+                if(!this.requireAnyOf(e, ArrList::[Type*]New(1, t), 0, name, Expressions::bitwise())) {
                     return (null, false);
                 }
                 return (Type.Primitive::New(e.start, TokenKind::Bool), true);
             }
             case (TokenKind::Tilde) {
-                if(!this.requireAnyOf(e, ArrList::[Type*]New(1U, t), 0U, name, Expressions::bitwise())) {
+                if(!this.requireAnyOf(e, ArrList::[Type*]New(1, t), 0, name, Expressions::bitwise())) {
                     return (null, false);
                 }
                 return (Subtyping::StripConst(t), true);
@@ -389,6 +399,8 @@ public class Expressions {
             case (TokenKind::And) {
                 if(!this.IsLValue(e.operand)) {
                     return this.fail(e.start, "operand of " + name + " is not an lvalue");
+                } else if(this.bitField(e.operand)) {
+                    return this.fail(e.start, "operand of " + name + " is a bit field, which has no address");
                 }
                 return (Type.Wrapped::New(e.start, ast.Type.Wrap::Pointer, t), true);
             }
@@ -415,12 +427,12 @@ public class Expressions {
 
     // call types calling the first of ts with arguments, typed as the rest
     fun (Type*, bool)(ast.Expr*, ArrList[ast.Expr*]*, ArrList[Type*]*) call = (e, arguments, ts) {
-        var Type* callee = Subtyping::StripConst(ts.Get(0U));
+        var Type* callee = Subtyping::StripConst(ts.Get(0));
         if(callee.kind != Type.Kind::Function) {
-            return this.fail(e.start, "cannot call non-function type " + ts.Get(0U).Text());
+            return this.fail(e.start, "cannot call non-function type " + ts.Get(0).Text());
         }
-        var ArrList[Type*]* argumentTypes = ArrList::[Type*]New(0U);
-        for(var uint i = 1U; i < ts.Len(); i++) {
+        var ArrList[Type*]* argumentTypes = ArrList::[Type*]New(0);
+        for(var uint i = 1; i < ts.Len(); i++) {
             argumentTypes.AddLast(ts.Get(i));
         }
         if(!this.callArguments(e, callee{Type.Function*}, arguments, argumentTypes)) {
@@ -433,8 +445,8 @@ public class Expressions {
     fun bool(ast.Expr*, Type.Function*, ArrList[ast.Expr*]*, ArrList[Type*]*) callArguments = (e, ft, arguments, ts) {
         var uint params = ft.parameters.Len();
         var Type* variadic = null;
-        if(params > 0U) {
-            variadic = Expressions::VariadicElement(ft.parameters.Get(params - 1U));
+        if(params > 0) {
+            variadic = Expressions::VariadicElement(ft.parameters.Get(params - 1));
             if(variadic != null) {
                 params--;
             }
@@ -446,14 +458,14 @@ public class Expressions {
             this.checker.fail(e.start, "call expects " + params{str} + " arguments, got " + arguments.Len(){str});
             return false;
         }
-        for(var uint i = 0U; i < params; i++) {
+        for(var uint i = 0; i < params; i++) {
             var ast.Expr* argument = arguments.Get(i);
             var Type* p = ft.parameters.Get(i);
             if(argument.kind == ast.Expr.Kind::Spread) {
-                this.checker.fail(argument.start, "argument " + (i + 1U){str} + " of call is a spread, which may only feed a variadic parameter");
+                this.checker.fail(argument.start, "argument " + (i + 1){str} + " of call is a spread, which may only feed a variadic parameter");
                 return false;
             } else if(!this.Packs(argument, ts.Get(i), Expressions::InitTarget(p))) {
-                this.checker.fail(argument.start, "argument " + (i + 1U){str} + " of call is not a subtype of " + p.Text());
+                this.checker.fail(argument.start, "argument " + (i + 1){str} + " of call is not a subtype of " + p.Text());
                 return false;
             }
         }
@@ -463,7 +475,7 @@ public class Expressions {
         for(var uint i = params; i < arguments.Len(); i++) {
             if(arguments.Get(i).kind != ast.Expr.Kind::Spread) {
                 continue;
-            } else if(arguments.Len() - params != 1U) {
+            } else if(arguments.Len() - params != 1) {
                 this.checker.fail(e.start, "spread in call must be the only variadic argument");
                 return false;
             }
@@ -504,9 +516,9 @@ public class Expressions {
     // additive types + and -: a string concatenates, a pointer or array steps by integers, and anything else adds its own kind
     fun (Type*, bool)(ast.Expr*, TokenKind, ArrList[ast.Expr*]*, ArrList[Type*]*) additive = (e, op, xs, ts) {
         var str name = Expressions::binaryName(op);
-        var Type* first = Subtyping::StripConst(ts.Get(0U));
+        var Type* first = Subtyping::StripConst(ts.Get(0));
         var bool concatenates = false;
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             if(Expressions::keyword(Subtyping::StripConst(ts.Get(i))) == TokenKind::String) {
                 concatenates = true;
             }
@@ -514,19 +526,19 @@ public class Expressions {
         if(concatenates) {
             if(op != TokenKind::Plus) {
                 return this.fail(e.start, "operands of " + name + " cannot be strings");
-            } else if(!this.requireAnyOf(e, ts, 0U, name, ArrList::[TokenKind]New(2U, TokenKind::String, TokenKind::Char))) {
+            } else if(!this.requireAnyOf(e, ts, 0, name, ArrList::[TokenKind]New(2, TokenKind::String, TokenKind::Char))) {
                 return (null, false);
             }
             return (Type.Primitive::New(e.start, TokenKind::String), true);
         } else if(Expressions::isPointer(first)) {
-            if(!this.requireAnyOf(e, ts, 1U, name, ArrList::[TokenKind]New(2U, TokenKind::Int, TokenKind::Uint))) {
+            if(!this.requireAnyOf(e, ts, 1, name, ArrList::[TokenKind]New(2, TokenKind::Int, TokenKind::Uint))) {
                 return (null, false);
             }
             return (first, true);
         } else if(first.kind == Type.Kind::Array) {
-            if(!this.requireAnyOf(e, ts, 1U, name, ArrList::[TokenKind]New(2U, TokenKind::Int, TokenKind::Uint))) {
+            if(!this.requireAnyOf(e, ts, 1, name, ArrList::[TokenKind]New(2, TokenKind::Int, TokenKind::Uint))) {
                 return (null, false);
-            } else if(!this.IsLValue(xs.Get(0U))) {
+            } else if(!this.IsLValue(xs.Get(0))) {
                 return this.fail(e.start, "left operand of " + name + " is a " + first.Text() + " that is not an lvalue; stepping over a run of elements needs somewhere it begins");
             }
             return (Type.Wrapped::New(e.start, ast.Type.Wrap::Pointer, first{Type.Array*}.inner), true);
@@ -536,7 +548,7 @@ public class Expressions {
 
     // requireAll reports whether every operand is the primitive want, failing on the first that is not
     fun bool(ast.Expr*, ArrList[Type*]*, TokenKind, str) requireAll = (e, ts, want, name) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             if(Expressions::keyword(Subtyping::StripConst(ts.Get(i))) != want) {
                 this.checker.fail(e.start, "operand of " + name + " must be " + Type.Primitive::New(null, want).Text() + ", got " + ts.Get(i).Text());
                 return false;
@@ -567,9 +579,9 @@ public class Expressions {
             got = this.widest(xs, ts, false);
         }
         if(!Expressions::numeric(got)) {
-            return this.fail(e.start, "operand of " + name + " has unsupported type " + ts.Get(0U).Text());
+            return this.fail(e.start, "operand of " + name + " has unsupported type " + ts.Get(0).Text());
         }
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             var Type* t = Subtyping::StripConst(ts.Get(i));
             var bool fits = xs != null && Expressions::Fits(xs.Get(i), got);
             if(!this.subtyping.Equal(t, got) && !Subtyping::widens(t, got) && !fits) {
@@ -582,7 +594,7 @@ public class Expressions {
     // widest answers the widest type among ts that every other of one family widens to, passing over the operands of xs that are literals unless literals is false, or null when every operand was passed over
     fun Type*(ArrList[ast.Expr*]*, ArrList[Type*]*, bool) widest = (xs, ts, literals) {
         var Type* got = null;
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             var Type* t = Subtyping::StripConst(ts.Get(i));
             if(literals && xs != null && Numbers::Literal(xs.Get(i))) {
                 continue;
@@ -596,12 +608,23 @@ public class Expressions {
 
     // requireComparable reports whether ts is two operands comparable with each other
     fun bool(ast.Expr*, ArrList[Type*]*, str) requireComparable = (e, ts, name) {
-        if(ts.Len() != 2U) {
+        if(ts.Len() != 2) {
             this.checker.fail(e.start, name + " compares two operands, got " + ts.Len(){str});
             return false;
-        } else if(!this.Comparable(ts.Get(0U), ts.Get(1U)) && !Expressions::literalFits(e, ts)) {
-            this.checker.fail(e.start, "operands of " + name + " are not comparable: " + ts.Get(0U).Text() + " and " + ts.Get(1U).Text());
+        } else if(!this.Comparable(ts.Get(0), ts.Get(1)) && !Expressions::literalFits(e, ts)) {
+            this.checker.fail(e.start, "operands of " + name + " are not comparable: " + ts.Get(0).Text() + " and " + ts.Get(1).Text());
             return false;
+        }
+        return true;
+    }
+
+    // requireOrdered reports whether no operand of ts is a union, which has no order
+    fun bool(ast.Expr*, ArrList[Type*]*, str) requireOrdered = (e, ts, name) {
+        for(var uint i = 0; i < ts.Len(); i++) {
+            if(Members::IsUnion(Members::DeclOf(Subtyping::StripConst(ts.Get(i))))) {
+                this.checker.fail(e.start, "operands of " + name + " are unions, which have no order");
+                return false;
+            }
         }
         return true;
     }
@@ -628,7 +651,7 @@ public class Expressions {
             var ArrList[ast.Expr*]* elements = e{ast.Expr.Tuple*}.elements;
             var Type* tuple = Subtyping::StripConst(target);
             if(tuple.kind == Type.Kind::Tuple && tuple{Type.Tuple*}.types.Len() == elements.Len()) {
-                for(var uint i = 0U; i < elements.Len(); i++) {
+                for(var uint i = 0; i < elements.Len(); i++) {
                     var ast.Expr* element = elements.Get(i);
                     if(!this.Packs(element, this.model.ExprType(element), Expressions::InitTarget(tuple{Type.Tuple*}.types.Get(i)))) {
                         return false;
@@ -672,7 +695,7 @@ public class Expressions {
             return false;
         }
         var ArrList[ast.Expr*]* xs = e{ast.Expr.NAry*}.operands;
-        return Expressions::Fits(xs.Get(0U), ts.Get(1U)) || Expressions::Fits(xs.Get(1U), ts.Get(0U));
+        return Expressions::Fits(xs.Get(0), ts.Get(1)) || Expressions::Fits(xs.Get(1), ts.Get(0));
     }
 
     // IsLValue reports whether e names a location that may be assigned to or addressed
@@ -686,7 +709,7 @@ public class Expressions {
                 return b == null || b.kind != Model.Binding.Kind::Instance || !b.IsMethod();
             }
             case (ast.Expr.Kind::Path)
-                return this.pathLValue(e{ast.Expr.Path*}, e{ast.Expr.Path*}.ids.Len() - 1U);
+                return this.pathLValue(e{ast.Expr.Path*}, e{ast.Expr.Path*}.ids.Len() - 1);
             case (ast.Expr.Kind::Unary)
                 return e{ast.Expr.Unary*}.operator == TokenKind::Star;
             case (ast.Expr.Kind::Index, ast.Expr.Kind::Static)
@@ -723,17 +746,17 @@ public class Expressions {
 
     // pathLValue reports whether the first last+1 names of p name a location
     fun bool(ast.Expr.Path*, uint) pathLValue = (p, last) {
-        if(last == 0U) {
+        if(last == 0) {
             var Model.Binding* b = this.model.Binding(p);
             return b == null || b.kind != Model.Binding.Kind::Instance || !b.IsMethod();
         }
-        var Type* object = this.prefix(p, last - 1U);
+        var Type* object = this.prefix(p, last - 1);
         if(!this.member(object, p.ids.Get(last).value{str})) {
             return false;
-        } else if(last == 1U || Expressions::reachedThroughAddress(object)) {
+        } else if(last == 1 || Expressions::reachedThroughAddress(object)) {
             return true;
         }
-        return this.pathLValue(p, last - 1U);
+        return this.pathLValue(p, last - 1);
     }
 
     // prefix answers the type of the first last+1 names of p, or null if it is not known
@@ -758,6 +781,33 @@ public class Expressions {
         }
         var Members.Field* f = this.members.FindField(target, name);
         return f != null && !f.IsMethod();
+    }
+
+    // bitField reports whether e names a bit field
+    fun bool(ast.Expr*) bitField = (e) {
+        if(e.kind == ast.Expr.Kind::Symbol || (e.kind == ast.Expr.Kind::Path && e{ast.Expr.Path*}.ids.Len() == 1)) {
+            var Model.Binding* b = this.model.Binding(e);
+            return b != null && b.kind == Model.Binding.Kind::Instance && Members::IsBitField(b.field);
+        }
+        var Type* object = null;
+        var str name = "";
+        if(e.kind == ast.Expr.Kind::Field) {
+            object = this.model.ExprType(e{ast.Expr.Field*}.target);
+            name = e{ast.Expr.Field*}.name.value{str};
+        } else if(e.kind == ast.Expr.Kind::Path) {
+            var ast.Expr.Path* p = e{ast.Expr.Path*};
+            object = this.prefix(p, p.ids.Len() - 2);
+            name = p.ids.Get(p.ids.Len() - 1).value{str};
+        }
+        if(object == null) {
+            return false;
+        }
+        var Type* target = Expressions::selection(object, false);
+        if(target == null) {
+            return false;
+        }
+        var Members.Field* f = this.members.FindField(target, name);
+        return f != null && Members::IsBitField(f.field);
     }
 
     fun (Type*, bool)(Token*, str) fail = (tok, msg) {
@@ -819,9 +869,9 @@ public class Expressions {
 
     // path types a name followed by the fields selected out of it in turn
     fun (Type*, bool)(ast.Expr.Path*) path = (e) {
-        var ArrList[Type*]* types = ArrList::[Type*]New(0U);
-        var (Type*, bool) t = this.name(e, e.ids.Get(0U));
-        for(var uint i = 1U; i < e.ids.Len() && t.1 && t.0 != null; i++) {
+        var ArrList[Type*]* types = ArrList::[Type*]New(0);
+        var (Type*, bool) t = this.name(e, e.ids.Get(0));
+        for(var uint i = 1; i < e.ids.Len() && t.1 && t.0 != null; i++) {
             types.AddLast(t.0);
             t = this.selectField(t.0, e.ids.Get(i), e.start);
         }
@@ -857,9 +907,9 @@ public class Expressions {
         }
         this.model.bindName(e, b);
         var ast.Field.Method* method = b.field{ast.Field.Method*};
-        if(e.arguments != null && e.arguments.Len() > 0U) {
-            var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
-            for(var uint i = 0U; i < e.arguments.Len(); i++) {
+        if(e.arguments != null && e.arguments.Len() > 0) {
+            var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
+            for(var uint i = 0; i < e.arguments.Len(); i++) {
                 var Type* argument = this.model.TypeOf(e.arguments.Get(i));
                 this.checker.walk(argument, false);
                 arguments.AddLast(argument);
@@ -877,8 +927,8 @@ public class Expressions {
             if(unsatisfied != "") {
                 return this.fail(e.start, "method " + qualified + ": " + unsatisfied);
             }
-            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-            for(var uint i = 0U; i < arguments.Len(); i++) {
+            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+            for(var uint i = 0; i < arguments.Len(); i++) {
                 bindings.Put(method.generics.Get(i), arguments.Get(i));
             }
             return (b.bound.Instantiate(bindings, e.start), true);
@@ -1097,15 +1147,15 @@ public class Expressions {
     // index answers the element a tuple selection written as s names
     static fun (uint, bool)(str) index = (s) {
         var (byte*, uint) b = Strs::ToBytes(s);
-        if(b.1 == 0U || (b.1 > 1U && b.0[0U] == '0'{byte})) {
-            return (0U, false);
+        if(b.1 == 0 || (b.1 > 1 && b.0[0] == '0'{byte})) {
+            return (0, false);
         }
-        var uint i = 0U;
-        for(var uint k = 0U; k < b.1; k++) {
+        var uint i = 0;
+        for(var uint k = 0; k < b.1; k++) {
             if(b.0[k] < '0'{byte} || b.0[k] > '9'{byte}) {
-                return (0U, false);
+                return (0, false);
             }
-            i = i * 10U + (b.0[k] - '0'{byte}){uint};
+            i = i * 10 + (b.0[k] - '0'{byte}){uint};
         }
         return (i, true);
     }
@@ -1167,7 +1217,7 @@ public class Expressions {
 
     // untyped reports whether any of ts is not known
     static fun bool(ArrList[Type*]*) untyped = (ts) {
-        for(var uint i = 0U; i < ts.Len(); i++) {
+        for(var uint i = 0; i < ts.Len(); i++) {
             if(ts.Get(i) == null) {
                 return true;
             }
@@ -1178,7 +1228,7 @@ public class Expressions {
     // among reports whether t without const is a primitive of one of keywords
     static fun bool(Type*, ArrList[TokenKind]*) among = (t, keywords) {
         var TokenKind k = Expressions::keyword(Subtyping::StripConst(t));
-        for(var uint i = 0U; i < keywords.Len(); i++) {
+        for(var uint i = 0; i < keywords.Len(); i++) {
             if(keywords.Get(i) == k) {
                 return true;
             }
@@ -1193,7 +1243,7 @@ public class Expressions {
     }
 
     static fun ArrList[TokenKind]*() integral = () {
-        return ArrList::[TokenKind]New(9U, TokenKind::Int, TokenKind::Uint, TokenKind::Char, TokenKind::Byte, TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32);
+        return ArrList::[TokenKind]New(9, TokenKind::Int, TokenKind::Uint, TokenKind::Char, TokenKind::Byte, TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32);
     }
 
     // numeric reports whether t without const is a number

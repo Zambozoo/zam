@@ -57,7 +57,7 @@ public class BSON {
 
     // FromBytes reads and validates a document in BSON's binary form.
     public static fun (BSON*, Err*)(byte*, uint) FromBytes = (b, n) {
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_BSON_FROM_BYTES){void(byte*, uint, uint*, str*)}(b, n, &h, &errStr);
         return BSON::result(h, errStr);
@@ -65,7 +65,7 @@ public class BSON {
 
     // FromJSON reads MongoDB extended JSON, canonical or relaxed.
     public static fun (BSON*, Err*)(str) FromJSON = (s) {
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_BSON_FROM_JSON){void(str, uint*, str*)}(s, &h, &errStr);
         return BSON::result(h, errStr);
@@ -104,8 +104,8 @@ public class BSON {
     public fun Arr[str]*() Keys = () {
         var str joined;
         native(STD_BSON_KEYS){void(uint, str*)}(this.handle, &joined);
-        if(this.Len() == 0U) {
-            return Arr::[str]New(0U, new(str, 0U)...);
+        if(this.Len() == 0) {
+            return Arr::[str]New(0, new(str, 0)...);
         }
         return Strs::Split(joined, 0{byte});
     }
@@ -285,6 +285,6 @@ public class BSON {
 
     public fun void() Delete = () {
         native(STD_BSON_RELEASE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

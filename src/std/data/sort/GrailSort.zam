@@ -18,33 +18,33 @@ public namespace GrailSort {
             var uint right = middle;
             var uint end = middle + rightLen;
 
-            if (leftOrigin == 0U) {
+            if (leftOrigin == 0) {
                 for (;left != middle && right != end;) {
                     if ((arr[left] <=> arr[right]) <= 0) {
                         GrailSort::[A]swap(&arr[buffer], &arr[left]);
-                        left = left + 1U;
+                        left = left + 1;
                     } else {
                         GrailSort::[A]swap(&arr[buffer], &arr[right]);
-                        right = right + 1U;
+                        right = right + 1;
                     }
-                    buffer = buffer + 1U;
+                    buffer = buffer + 1;
                 }
             } else {
                 for (;left != middle && right != end;) {
                     if ((arr[left] <=> arr[right]) < 0) {
                         GrailSort::[A]swap(&arr[buffer], &arr[left]);
-                        left = left + 1U;
+                        left = left + 1;
                     } else {
                         GrailSort::[A]swap(&arr[buffer], &arr[right]);
-                        right = right + 1U;
+                        right = right + 1;
                     }
-                    buffer = buffer + 1U;
+                    buffer = buffer + 1;
                 }
             }
 
             if (left < middle) {
                 this.currBlockLen = middle - left;
-                GrailSort::[A]inPlaceBufferRewind(arr, left, middle - 1U, end - 1U);
+                GrailSort::[A]inPlaceBufferRewind(arr, left, middle - 1, end - 1);
             } else {
                 this.currBlockLen = end - right;
                 this.currBlockOrigin = leftOrigin == 0U ? 1U : 0U;
@@ -55,12 +55,12 @@ public namespace GrailSort {
         fun void(A*, uint, uint, uint, uint) smartLazyMerge = (arr, start, leftLen, leftOrigin, rightLen) {
             var uint middle = start + leftLen;
 
-            if (leftOrigin == 0U) {
-                if ((arr[middle - 1U] <=> arr[middle]) > 0) {
-                    for (;leftLen != 0U;) {
+            if (leftOrigin == 0) {
+                if ((arr[middle - 1] <=> arr[middle]) > 0) {
+                    for (;leftLen != 0;) {
                         var uint mergeLen = GrailSort::[A]binarySearchLeft(arr, middle, rightLen, arr[start]);
 
-                        if (mergeLen != 0U) {
+                        if (mergeLen != 0) {
                             GrailSort::[A]rotate(arr, start, leftLen, mergeLen);
                             start = start + mergeLen;
                             rightLen = rightLen - mergeLen;
@@ -68,14 +68,14 @@ public namespace GrailSort {
 
                         middle = middle + mergeLen;
 
-                        if (rightLen == 0U) {
+                        if (rightLen == 0) {
                             this.currBlockLen = leftLen;
                             return;
                         } else {
                             for (;;) {
-                                start = start + 1U;
-                                leftLen = leftLen - 1U;
-                                if (leftLen == 0U || (arr[start] <=> arr[middle]) > 0) {
+                                start = start + 1;
+                                leftLen = leftLen - 1;
+                                if (leftLen == 0 || (arr[start] <=> arr[middle]) > 0) {
                                     break;
                                 }
                             }
@@ -83,11 +83,11 @@ public namespace GrailSort {
                     }
                 }
             } else {
-                if ((arr[middle - 1U] <=> arr[middle]) >= 0) {
-                    for (;leftLen != 0U;) {
+                if ((arr[middle - 1] <=> arr[middle]) >= 0) {
+                    for (;leftLen != 0;) {
                         var uint mergeLen = GrailSort::[A]binarySearchRight(arr, start + leftLen, rightLen, arr[start]);
 
-                        if (mergeLen != 0U) {
+                        if (mergeLen != 0) {
                             GrailSort::[A]rotate(arr, start, leftLen, mergeLen);
                             start = start + mergeLen;
                             rightLen = rightLen - mergeLen;
@@ -95,14 +95,14 @@ public namespace GrailSort {
 
                         middle = middle + mergeLen;
 
-                        if (rightLen == 0U) {
+                        if (rightLen == 0) {
                             this.currBlockLen = leftLen;
                             return;
                         } else {
                             for (;;) {
-                                start = start + 1U;
-                                leftLen = leftLen - 1U;
-                                if (leftLen == 0U || (arr[start] <=> arr[middle]) >= 0) {
+                                start = start + 1;
+                                leftLen = leftLen - 1;
+                                if (leftLen == 0 || (arr[start] <=> arr[middle]) >= 0) {
                                     break;
                                 }
                             }
@@ -124,7 +124,7 @@ public namespace GrailSort {
             this.currBlockLen = blockLen;
             this.currBlockOrigin = GrailSort::[A]getSubarray(arr, firstKey, medianKey);
 
-            for (var uint keyIndex = 1U; keyIndex < blockCount; keyIndex = keyIndex + 1U) {
+            for (var uint keyIndex = 1; keyIndex < blockCount; keyIndex = keyIndex + 1) {
                 currBlock = nextBlock - this.currBlockLen;
                 var uint nextBlockOrigin = GrailSort::[A]getSubarray(arr, firstKey + keyIndex, medianKey);
 
@@ -141,12 +141,12 @@ public namespace GrailSort {
             currBlock = nextBlock - this.currBlockLen;
             buffer = currBlock - blockLen;
 
-            if (lastLen != 0U) {
-                if (this.currBlockOrigin == 1U) {
+            if (lastLen != 0) {
+                if (this.currBlockOrigin == 1) {
                     GrailSort::[A]blockSwap(arr, buffer, currBlock, this.currBlockLen);
                     currBlock = nextBlock;
                     this.currBlockLen = blockLen * lastMergeBlocks;
-                    this.currBlockOrigin = 0U;
+                    this.currBlockOrigin = 0;
                 } else {
                     this.currBlockLen = this.currBlockLen + blockLen * lastMergeBlocks;
                 }
@@ -164,14 +164,14 @@ public namespace GrailSort {
             this.currBlockLen = blockLen;
             this.currBlockOrigin = GrailSort::[A]getSubarray(arr, firstKey, medianKey);
 
-            for (var uint keyIndex = 1U; keyIndex < blockCount; keyIndex = keyIndex + 1U) {
+            for (var uint keyIndex = 1; keyIndex < blockCount; keyIndex = keyIndex + 1) {
                 currBlock = nextBlock - this.currBlockLen;
                 var uint nextBlockOrigin = GrailSort::[A]getSubarray(arr, firstKey + keyIndex, medianKey);
 
                 if (nextBlockOrigin == this.currBlockOrigin) {
                     this.currBlockLen = blockLen;
                 } else {
-                    if (blockLen != 0U && this.currBlockLen != 0U) {
+                    if (blockLen != 0 && this.currBlockLen != 0) {
                         this.smartLazyMerge(arr, currBlock, this.currBlockLen, this.currBlockOrigin, blockLen);
                     }
                 }
@@ -180,11 +180,11 @@ public namespace GrailSort {
 
             currBlock = nextBlock - this.currBlockLen;
 
-            if (lastLen != 0U) {
-                if (this.currBlockOrigin == 1U) {
+            if (lastLen != 0) {
+                if (this.currBlockOrigin == 1) {
                     currBlock = nextBlock;
                     this.currBlockLen = blockLen * lastMergeBlocks;
-                    this.currBlockOrigin = 0U;
+                    this.currBlockOrigin = 0;
                 } else {
                     this.currBlockLen = this.currBlockLen + blockLen * lastMergeBlocks;
                 }
@@ -194,10 +194,10 @@ public namespace GrailSort {
 
         // Combine phase — merge adjacent subarrays in place, tagging blocks with the key run, selection sorting the blocks, and merging
         fun void(A*, uint, uint, uint, uint, uint, uint, uint, bool) combineInPlace = (arr, firstKey, start, length, subarrayLen, blockLen, mergeCount, lastSubarrays, buffer) {
-            var uint fullMerge = 2U * subarrayLen;
+            var uint fullMerge = 2 * subarrayLen;
             var uint blockCount = fullMerge / blockLen;
 
-            for (var uint mergeIndex = 0U; mergeIndex < mergeCount; mergeIndex = mergeIndex + 1U) {
+            for (var uint mergeIndex = 0; mergeIndex < mergeCount; mergeIndex = mergeIndex + 1) {
                 var uint offset = start + (mergeIndex * fullMerge);
 
                 GrailSort::[A]insertSort(arr, firstKey, blockCount);
@@ -206,29 +206,29 @@ public namespace GrailSort {
                 medianKey = GrailSort::[A]blockSelectSort(arr, firstKey, offset, medianKey, blockCount, blockLen);
 
                 if (buffer) {
-                    this.mergeBlocks(arr, firstKey, firstKey + medianKey, offset, blockCount, blockLen, 0U, 0U);
+                    this.mergeBlocks(arr, firstKey, firstKey + medianKey, offset, blockCount, blockLen, 0, 0);
                 } else {
-                    this.lazyMergeBlocks(arr, firstKey, firstKey + medianKey, offset, blockCount, blockLen, 0U, 0U);
+                    this.lazyMergeBlocks(arr, firstKey, firstKey + medianKey, offset, blockCount, blockLen, 0, 0);
                 }
             }
 
-            if (lastSubarrays != 0U) {
+            if (lastSubarrays != 0) {
                 var uint offset = start + (mergeCount * fullMerge);
                 blockCount = lastSubarrays / blockLen;
 
-                GrailSort::[A]insertSort(arr, firstKey, blockCount + 1U);
+                GrailSort::[A]insertSort(arr, firstKey, blockCount + 1);
 
                 var uint medianKey = subarrayLen / blockLen;
                 medianKey = GrailSort::[A]blockSelectSort(arr, firstKey, offset, medianKey, blockCount, blockLen);
 
                 var uint lastFragment = lastSubarrays - (blockCount * blockLen);
-                var uint lastMergeBlocks = lastFragment != 0U
+                var uint lastMergeBlocks = lastFragment != 0
                     ? GrailSort::[A]countLastMergeBlocks(arr, offset, blockCount, blockLen)
-                    : 0U;
+                    : 0;
 
                 var uint smartMerges = blockCount - lastMergeBlocks;
 
-                if (smartMerges == 0U) {
+                if (smartMerges == 0) {
                     var uint leftLen = lastMergeBlocks * blockLen;
                     if (buffer) {
                         GrailSort::[A]mergeForwards(arr, offset, leftLen, lastFragment, blockLen);
@@ -252,50 +252,50 @@ public namespace GrailSort {
         }
 
         fun void(A*, uint, uint, uint, uint, uint, bool) combineBlocks = (arr, firstKey, start, length, subarrayLen, blockLen, buffer) {
-            var uint fullMerge = 2U * subarrayLen;
+            var uint fullMerge = 2 * subarrayLen;
             var uint mergeCount = length / fullMerge;
             var uint lastSubarrays = length - (fullMerge * mergeCount);
 
             if (lastSubarrays <= subarrayLen) {
                 length = length - lastSubarrays;
-                lastSubarrays = 0U;
+                lastSubarrays = 0;
             }
 
             this.combineInPlace(arr, firstKey, start, length, subarrayLen, blockLen, mergeCount, lastSubarrays, buffer);
         }
 
         fun void(A*, uint, uint) commonSort = (arr, start, length) {
-            if (length < 16U) {
+            if (length < 16) {
                 GrailSort::[A]insertSort(arr, start, length);
                 return;
             }
 
-            var uint blockLen = 1U;
+            var uint blockLen = 1;
             for (;(blockLen * blockLen) < length;) {
-                blockLen = blockLen * 2U;
+                blockLen = blockLen * 2;
             }
 
-            var uint keyLen = ((length - 1U) / blockLen) + 1U;
+            var uint keyLen = ((length - 1) / blockLen) + 1;
             var uint idealKeys = keyLen + blockLen;
 
             var uint keysFound = GrailSort::[A]collectKeys(arr, start, length, idealKeys);
 
             var bool idealBuffer;
             if (keysFound < idealKeys) {
-                if (keysFound == 1U) {
+                if (keysFound == 1) {
                     return;
                 }
-                if (keysFound < 4U) {
+                if (keysFound < 4) {
                     // Strategy 3: lazy stable sort.
                     GrailSort::[A]lazyStableSort(arr, start, length);
                     return;
                 } else {
                     // Strategy 2: block swaps with small scrolling buffer / lazy merges.
                     keyLen = blockLen;
-                    blockLen = 0U;
+                    blockLen = 0;
                     idealBuffer = false;
                     for (;keyLen > keysFound;) {
-                        keyLen = keyLen / 2U;
+                        keyLen = keyLen / 2;
                     }
                 }
             } else {
@@ -308,19 +308,19 @@ public namespace GrailSort {
 
             GrailSort::[A]buildBlocks(arr, start + bufferEnd, length - bufferEnd, subarrayLen);
 
-            for (;(length - bufferEnd) > (2U * subarrayLen);) {
-                subarrayLen = subarrayLen * 2U;
+            for (;(length - bufferEnd) > (2 * subarrayLen);) {
+                subarrayLen = subarrayLen * 2;
 
                 var uint currBlockLen = blockLen;
                 var bool scrollingBuffer = idealBuffer;
 
                 if (!idealBuffer) {
-                    var uint keyBuffer = keyLen / 2U;
-                    if (keyBuffer >= (2U * subarrayLen) / keyBuffer) {
+                    var uint keyBuffer = keyLen / 2;
+                    if (keyBuffer >= (2 * subarrayLen) / keyBuffer) {
                         currBlockLen = keyBuffer;
                         scrollingBuffer = true;
                     } else {
-                        currBlockLen = (2U * subarrayLen) / keyLen;
+                        currBlockLen = (2 * subarrayLen) / keyLen;
                     }
                 }
 
@@ -341,14 +341,14 @@ public namespace GrailSort {
 
     // Swap blockLen elements between arr[a..) and arr[b..). Ranges must not overlap
     fun[A] void(A*, uint, uint, uint) blockSwap = (arr, a, b, blockLen) {
-        for (var uint i = 0U; i < blockLen; i = i + 1U) {
+        for (var uint i = 0; i < blockLen; i = i + 1) {
             GrailSort::[A]swap(&arr[a + i], &arr[b + i]);
         }
     }
 
     // Gries-Mills rotation: swap the order of two adjacent blocks whose lengths may differ
     fun[A] void(A*, uint, uint, uint) rotate = (arr, start, leftLen, rightLen) {
-        for (;leftLen > 0U && rightLen > 0U;) {
+        for (;leftLen > 0 && rightLen > 0;) {
             if (leftLen <= rightLen) {
                 GrailSort::[A]blockSwap(arr, start, start + leftLen, leftLen);
                 start = start + leftLen;
@@ -362,8 +362,8 @@ public namespace GrailSort {
 
     // "Optimized Gnomesort": insertion sort through swaps
     fun[A] void(A*, uint, uint) insertSort = (arr, start, length) {
-        for (var uint item = 1U; item < length; item = item + 1U) {
-            var uint left = start + item - 1U;
+        for (var uint item = 1; item < length; item = item + 1) {
+            var uint left = start + item - 1;
             var uint right = start + item;
 
             for (;(arr[left] <=> arr[right]) > 0;) {
@@ -371,19 +371,19 @@ public namespace GrailSort {
                 if (left == start) {
                     break;
                 }
-                left = left - 1U;
-                right = right - 1U;
+                left = left - 1;
+                right = right - 1;
             }
         }
     }
 
     fun[A] uint(A*, uint, uint, A) binarySearchLeft = (arr, start, length, target) {
-        var uint left = 0U;
+        var uint left = 0;
         var uint right = length;
         for (;left < right;) {
-            var uint middle = left + ((right - left) / 2U);
+            var uint middle = left + ((right - left) / 2);
             if ((arr[start + middle] <=> target) < 0) {
-                left = middle + 1U;
+                left = middle + 1;
             } else {
                 right = middle;
             }
@@ -392,14 +392,14 @@ public namespace GrailSort {
     }
 
     fun[A] uint(A*, uint, uint, A) binarySearchRight = (arr, start, length, target) {
-        var uint left = 0U;
+        var uint left = 0;
         var uint right = length;
         for (;left < right;) {
-            var uint middle = left + ((right - left) / 2U);
+            var uint middle = left + ((right - left) / 2);
             if ((arr[start + middle] <=> target) > 0) {
                 right = middle;
             } else {
-                left = middle + 1U;
+                left = middle + 1;
             }
         }
         return right;
@@ -407,9 +407,9 @@ public namespace GrailSort {
 
     // Collects the  input's unique keys, up to idealKeys, sorted at the front of the array
     fun[A] uint(A*, uint, uint, uint) collectKeys = (arr, start, length, idealKeys) {
-        var uint keysFound = 1U;
-        var uint firstKey = 0U;
-        var uint currKey = 1U;
+        var uint keysFound = 1;
+        var uint firstKey = 0;
+        var uint currKey = 1;
 
         for (;currKey < length && keysFound < idealKeys;) {
             var uint insertPos = GrailSort::[A]binarySearchLeft(arr, start + firstKey, keysFound, arr[start + currKey]);
@@ -417,10 +417,10 @@ public namespace GrailSort {
             if (insertPos == keysFound || (arr[start + currKey] <=> arr[start + firstKey + insertPos]) != 0) {
                 GrailSort::[A]rotate(arr, start + firstKey, keysFound, currKey - (firstKey + keysFound));
                 firstKey = currKey - keysFound;
-                GrailSort::[A]rotate(arr, start + firstKey + insertPos, keysFound - insertPos, 1U);
-                keysFound = keysFound + 1U;
+                GrailSort::[A]rotate(arr, start + firstKey + insertPos, keysFound - insertPos, 1);
+                keysFound = keysFound + 1;
             }
-            currKey = currKey + 1U;
+            currKey = currKey + 1;
         }
 
         GrailSort::[A]rotate(arr, start, firstKey, keysFound);
@@ -430,23 +430,23 @@ public namespace GrailSort {
     // Pairs each adjacent (left, right) and swaps them two positions back if
     // in order, with a swap-twisted variant for the out-of-order case.
     fun[A] void(A*, uint, uint) pairwiseSwaps = (arr, start, length) {
-        var uint index = 1U;
-        for (;index < length; index = index + 2U) {
-            var uint left = start + index - 1U;
+        var uint index = 1;
+        for (;index < length; index = index + 2) {
+            var uint left = start + index - 1;
             var uint right = start + index;
 
             if ((arr[left] <=> arr[right]) > 0) {
-                GrailSort::[A]swap(&arr[left - 2U], &arr[right]);
-                GrailSort::[A]swap(&arr[right - 2U], &arr[left]);
+                GrailSort::[A]swap(&arr[left - 2], &arr[right]);
+                GrailSort::[A]swap(&arr[right - 2], &arr[left]);
             } else {
-                GrailSort::[A]swap(&arr[left - 2U], &arr[left]);
-                GrailSort::[A]swap(&arr[right - 2U], &arr[right]);
+                GrailSort::[A]swap(&arr[left - 2], &arr[left]);
+                GrailSort::[A]swap(&arr[right - 2], &arr[right]);
             }
         }
 
-        var uint left = start + index - 1U;
+        var uint left = start + index - 1;
         if (left < start + length) {
-            GrailSort::[A]swap(&arr[left - 2U], &arr[left]);
+            GrailSort::[A]swap(&arr[left - 2], &arr[left]);
         }
     }
 
@@ -461,19 +461,19 @@ public namespace GrailSort {
         for (;right != end;) {
             if (left == middle || (arr[left] <=> arr[right]) > 0) {
                 GrailSort::[A]swap(&arr[buffer], &arr[right]);
-                right = right + 1U;
+                right = right + 1;
             } else {
                 GrailSort::[A]swap(&arr[buffer], &arr[left]);
-                left = left + 1U;
+                left = left + 1;
             }
-            buffer = buffer + 1U;
+            buffer = buffer + 1;
         }
 
         if (buffer != left) {
             for (;left != middle;) {
                 GrailSort::[A]swap(&arr[buffer], &arr[left]);
-                buffer = buffer + 1U;
-                left = left + 1U;
+                buffer = buffer + 1;
+                left = left + 1;
             }
         }
     }
@@ -484,25 +484,25 @@ public namespace GrailSort {
         var uint rightEnd = leftEnd + rightLen;
         var uint bufEnd = rightEnd + bufferOffset;
 
-        for (;leftLen > 0U;) {
-            if (rightLen == 0U || (arr[leftEnd - 1U] <=> arr[rightEnd - 1U]) > 0) {
-                GrailSort::[A]swap(&arr[bufEnd - 1U], &arr[leftEnd - 1U]);
-                leftEnd = leftEnd - 1U;
-                leftLen = leftLen - 1U;
+        for (;leftLen > 0;) {
+            if (rightLen == 0 || (arr[leftEnd - 1] <=> arr[rightEnd - 1]) > 0) {
+                GrailSort::[A]swap(&arr[bufEnd - 1], &arr[leftEnd - 1]);
+                leftEnd = leftEnd - 1;
+                leftLen = leftLen - 1;
             } else {
-                GrailSort::[A]swap(&arr[bufEnd - 1U], &arr[rightEnd - 1U]);
-                rightEnd = rightEnd - 1U;
-                rightLen = rightLen - 1U;
+                GrailSort::[A]swap(&arr[bufEnd - 1], &arr[rightEnd - 1]);
+                rightEnd = rightEnd - 1;
+                rightLen = rightLen - 1;
             }
-            bufEnd = bufEnd - 1U;
+            bufEnd = bufEnd - 1;
         }
 
         if (rightEnd != bufEnd) {
-            for (;rightLen > 0U;) {
-                GrailSort::[A]swap(&arr[bufEnd - 1U], &arr[rightEnd - 1U]);
-                bufEnd = bufEnd - 1U;
-                rightEnd = rightEnd - 1U;
-                rightLen = rightLen - 1U;
+            for (;rightLen > 0;) {
+                GrailSort::[A]swap(&arr[bufEnd - 1], &arr[rightEnd - 1]);
+                bufEnd = bufEnd - 1;
+                rightEnd = rightEnd - 1;
+                rightLen = rightLen - 1;
             }
         }
     }
@@ -510,8 +510,8 @@ public namespace GrailSort {
     // Build sorted length-bufferLen blocks by progressively doubling the currently sorted length
     fun[A] void(A*, uint, uint, uint, uint) buildInPlace = (arr, start, length, currentLen, bufferLen) {
         var uint mergeLen = currentLen;
-        for (;mergeLen < bufferLen; mergeLen = mergeLen * 2U) {
-            var uint fullMerge = 2U * mergeLen;
+        for (;mergeLen < bufferLen; mergeLen = mergeLen * 2) {
+            var uint fullMerge = 2 * mergeLen;
             var uint mergeEnd = start + length - fullMerge;
             var uint bufferOffset = mergeLen;
 
@@ -531,7 +531,7 @@ public namespace GrailSort {
             start = start - mergeLen;
         }
 
-        var uint fullMerge = 2U * bufferLen;
+        var uint fullMerge = 2 * bufferLen;
         var uint lastBlock = length % fullMerge;
         var uint lastOffset = start + length - lastBlock;
 
@@ -556,15 +556,15 @@ public namespace GrailSort {
     // Entry point for the block-building phase
     fun[A] void(A*, uint, uint, uint) buildBlocks = (arr, start, length, bufferLen) {
         GrailSort::[A]pairwiseSwaps(arr, start, length);
-        GrailSort::[A]buildInPlace(arr, start - 2U, length, 2U, bufferLen);
+        GrailSort::[A]buildInPlace(arr, start - 2, length, 2, bufferLen);
     }
 
     // Selection sort over the block tags
     fun[A] uint(A*, uint, uint, uint, uint, uint) blockSelectSort = (arr, firstKey, start, medianKey, blockCount, blockLen) {
-        for (var uint firstBlock = 0U; firstBlock < blockCount; firstBlock = firstBlock + 1U) {
+        for (var uint firstBlock = 0; firstBlock < blockCount; firstBlock = firstBlock + 1) {
             var uint selectBlock = firstBlock;
 
-            for (var uint currBlock = firstBlock + 1U; currBlock < blockCount; currBlock = currBlock + 1U) {
+            for (var uint currBlock = firstBlock + 1; currBlock < blockCount; currBlock = currBlock + 1) {
                 var int compare = arr[start + (currBlock * blockLen)] <=> arr[start + (selectBlock * blockLen)];
                 if (compare < 0 || (compare == 0 && (arr[firstKey + currBlock] <=> arr[firstKey + selectBlock]) < 0)) {
                     selectBlock = currBlock;
@@ -588,18 +588,18 @@ public namespace GrailSort {
 
     // Rotate the scrolling buffer sitting at the end of a sorted range back to the beginning
     fun[A] void(A*, uint, uint, uint) inPlaceBufferReset = (arr, start, length, bufferOffset) {
-        if (length == 0U) {
+        if (length == 0) {
             return;
         }
-        var uint index = start + length - 1U;
+        var uint index = start + length - 1;
         var uint buffer = index - bufferOffset;
         for (;;) {
             GrailSort::[A]swap(&arr[index], &arr[buffer]);
             if (index == start) {
                 return;
             }
-            index = index - 1U;
-            buffer = buffer - 1U;
+            index = index - 1;
+            buffer = buffer - 1;
         }
     }
 
@@ -610,8 +610,8 @@ public namespace GrailSort {
             if (leftBlock == start) {
                 return;
             }
-            leftBlock = leftBlock - 1U;
-            buffer = buffer - 1U;
+            leftBlock = leftBlock - 1;
+            buffer = buffer - 1;
         }
     }
 
@@ -622,12 +622,12 @@ public namespace GrailSort {
 
     // Count how many of the final blocks are smaller than the final right fragment
     fun[A] uint(A*, uint, uint, uint) countLastMergeBlocks = (arr, offset, blockCount, blockLen) {
-        var uint blocksToMerge = 0U;
+        var uint blocksToMerge = 0;
         var uint lastRightFrag = offset + (blockCount * blockLen);
         var uint prevLeftBlock = lastRightFrag - blockLen;
 
         for (;blocksToMerge < blockCount && (arr[lastRightFrag] <=> arr[prevLeftBlock]) < 0;) {
-            blocksToMerge = blocksToMerge + 1U;
+            blocksToMerge = blocksToMerge + 1;
             prevLeftBlock = prevLeftBlock - blockLen;
         }
 
@@ -639,10 +639,10 @@ public namespace GrailSort {
         if (leftLen < rightLen) {
             var uint middle = start + leftLen;
 
-            for (;leftLen != 0U;) {
+            for (;leftLen != 0;) {
                 var uint mergeLen = GrailSort::[A]binarySearchLeft(arr, middle, rightLen, arr[start]);
 
-                if (mergeLen != 0U) {
+                if (mergeLen != 0) {
                     GrailSort::[A]rotate(arr, start, leftLen, mergeLen);
                     start = start + mergeLen;
                     rightLen = rightLen - mergeLen;
@@ -650,22 +650,22 @@ public namespace GrailSort {
 
                 middle = middle + mergeLen;
 
-                if (rightLen == 0U) {
+                if (rightLen == 0) {
                     return;
                 } else {
                     for (;;) {
-                        start = start + 1U;
-                        leftLen = leftLen - 1U;
-                        if (leftLen == 0U || (arr[start] <=> arr[middle]) > 0) {
+                        start = start + 1;
+                        leftLen = leftLen - 1;
+                        if (leftLen == 0 || (arr[start] <=> arr[middle]) > 0) {
                             break;
                         }
                     }
                 }
             }
         } else {
-            var uint end = start + leftLen + rightLen - 1U;
+            var uint end = start + leftLen + rightLen - 1;
 
-            for (;rightLen != 0U;) {
+            for (;rightLen != 0;) {
                 var uint mergeLen = GrailSort::[A]binarySearchRight(arr, start, leftLen, arr[end]);
 
                 if (mergeLen != leftLen) {
@@ -674,17 +674,17 @@ public namespace GrailSort {
                     leftLen = mergeLen;
                 }
 
-                if (leftLen == 0U) {
+                if (leftLen == 0) {
                     return;
                 } else {
                     var uint middle = start + leftLen;
                     for (;;) {
-                        rightLen = rightLen - 1U;
-                        if (rightLen == 0U) {
+                        rightLen = rightLen - 1;
+                        if (rightLen == 0) {
                             return;
                         }
-                        end = end - 1U;
-                        if ((arr[middle - 1U] <=> arr[end]) > 0) {
+                        end = end - 1;
+                        if ((arr[middle - 1] <=> arr[end]) > 0) {
                             break;
                         }
                     }
@@ -695,17 +695,17 @@ public namespace GrailSort {
 
     // Strategy 3 fallback: pairwise sort then iterative lazy merge.
     fun[A] void(A*, uint, uint) lazyStableSort = (arr, start, length) {
-        for (var uint index = 1U; index < length; index = index + 2U) {
-            var uint left = start + index - 1U;
+        for (var uint index = 1; index < length; index = index + 2) {
+            var uint left = start + index - 1;
             var uint right = start + index;
             if ((arr[left] <=> arr[right]) > 0) {
                 GrailSort::[A]swap(&arr[left], &arr[right]);
             }
         }
-        for (var uint mergeLen = 2U; mergeLen < length; mergeLen = mergeLen * 2U) {
-            var uint fullMerge = 2U * mergeLen;
+        for (var uint mergeLen = 2; mergeLen < length; mergeLen = mergeLen * 2) {
+            var uint fullMerge = 2 * mergeLen;
             var uint mergeEnd = length - fullMerge;
-            var uint mergeIndex = 0U;
+            var uint mergeIndex = 0;
             for (;mergeIndex <= mergeEnd; mergeIndex = mergeIndex + fullMerge) {
                 GrailSort::[A]lazyMerge(arr, start + mergeIndex, mergeLen, mergeLen);
             }
@@ -717,9 +717,9 @@ public namespace GrailSort {
     }
 
     public fun[A] void(uint, A...) Sort = (len, arr) {
-        if (len > 0U) {
+        if (len > 0) {
             var State[A] s;
-            s.commonSort(arr, 0U, len);
+            s.commonSort(arr, 0, len);
         }
     }
 

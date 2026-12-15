@@ -15,12 +15,12 @@ public namespace RuntimeTest {
         }
         Assert::[str]Equal("zamArenaNativeTable", tables.Get("STD_ARENA_MAKE").0);
         Assert::[str]Equal("zamNativeTable", tables.Get("STD_FILE_INIT").0);
-        Assert::True(Runtime::Validate(Arr::[str]New(2U, "STD_ARENA_MAKE", "my_native"), tables) == null, "valid natives are refused");
-        var Err* unknown = Runtime::Validate(Arr::[str]New(1U, "STD_NO_SUCH"), tables);
+        Assert::True(Runtime::Validate(Arr::[str]New(2, "STD_ARENA_MAKE", "my_native"), tables) == null, "valid natives are refused");
+        var Err* unknown = Runtime::Validate(Arr::[str]New(1, "STD_NO_SUCH"), tables);
         if(Assert::True(unknown != null, "an unknown standard native is accepted")) {
             Assert::[str]Equal("native \"STD_NO_SUCH\" is not one the runtime answers", unknown.Err());
         }
-        var Err* symbol = Runtime::Validate(Arr::[str]New(1U, "not-c"), tables);
+        var Err* symbol = Runtime::Validate(Arr::[str]New(1, "not-c"), tables);
         if(Assert::True(symbol != null, "a native that is no C identifier is accepted")) {
             Assert::[str]Equal("native \"not-c\" is not a valid C identifier", symbol.Err());
         }

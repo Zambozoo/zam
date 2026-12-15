@@ -81,12 +81,12 @@ public struct Quaternion {
     // Rotate rotates v, of length three, by this quaternion, which must be of
     // length one.
     public fun Vector*(Vector*) Rotate = (v) {
-        if(v.Len() != 3U) {
+        if(v.Len() != 3) {
             System::Panic("Quaternion.Rotate needs a vector of length three");
         }
-        var Quaternion p = Quaternion::Of(0.0, v.Get(0U), v.Get(1U), v.Get(2U));
+        var Quaternion p = Quaternion::Of(0.0, v.Get(0), v.Get(1), v.Get(2));
         var Quaternion r = this.Mul(p).Mul(this.Conj());
-        return Vector::New(3U, r.x, r.y, r.z);
+        return Vector::New(3, r.x, r.y, r.z);
     }
 
     // Slerp interpolates along the shorter arc from this to o, both of length

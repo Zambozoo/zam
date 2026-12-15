@@ -106,6 +106,7 @@ public enum TokenKind {
     This.Init("this", Group::Keyword),
     Thread.Init("thread", Group::Keyword),
     True.Init("true", Group::Keyword),
+    Union.Init("union", Group::Keyword),
     Type.Init("type", Group::Keyword),
     Var.Init("var", Group::Keyword),
     Virtual.Init("virtual", Group::Keyword),

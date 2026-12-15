@@ -31,11 +31,11 @@ public namespace TestFilesTest {
     // names answers the paths of files relative to dir, joined by spaces
     private fun str(str, ArrList[str]*) names = (dir, files) {
         var str out = "";
-        for(var uint i = 0U; i < files.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < files.Len(); i++) {
+            if(i > 0) {
                 out = out + " ";
             }
-            out = out + Strs::Slice(files.Get(i), Strs::ByteLen(dir) + 1U, Strs::ByteLen(files.Get(i)));
+            out = out + Strs::Slice(files.Get(i), Strs::ByteLen(dir) + 1, Strs::ByteLen(files.Get(i)));
         }
         return out;
     }
@@ -43,43 +43,43 @@ public namespace TestFilesTest {
     public fun void(uint, str...) Resolve = (argC, argV) {
         var str dir = TestFilesTest::tree();
         defer FS::RemoveAll(dir);
-        Assert::[str]Equal("A.test.zam B.test.zam", TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(1U, dir)).0));
-        Assert::[str]Equal("A.test.zam B.test.zam sub/C.test.zam", TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(1U, dir + "/...")).0));
+        Assert::[str]Equal("A.test.zam B.test.zam", TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(1, dir)).0));
+        Assert::[str]Equal("A.test.zam B.test.zam sub/C.test.zam", TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(1, dir + "/...")).0));
         Assert::[str]Equal("sub/C.test.zam A.test.zam B.test.zam",
-            TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(3U, io.Paths::Join(dir, "sub/C.test.zam"), dir, io.Paths::Join(dir, "A.test.zam"))).0));
+            TestFilesTest::names(dir, TestFiles::Resolve(Arr::[str]New(3, io.Paths::Join(dir, "sub/C.test.zam"), dir, io.Paths::Join(dir, "A.test.zam"))).0));
     }
 
     public fun void(uint, str...) Errors = (argC, argV) {
         var str dir = TestFilesTest::tree();
         defer FS::RemoveAll(dir);
         var str missing = io.Paths::Join(dir, "Missing.test.zam");
-        Assert::[str]Equal(missing + " does not exist", TestFiles::Resolve(Arr::[str]New(1U, missing)).1.Err());
+        Assert::[str]Equal(missing + " does not exist", TestFiles::Resolve(Arr::[str]New(1, missing)).1.Err());
         var str main = io.Paths::Join(dir, "Main.zam");
-        Assert::[str]Equal(main + " is not a directory or a .test.zam file", TestFiles::Resolve(Arr::[str]New(1U, main)).1.Err());
+        Assert::[str]Equal(main + " is not a directory or a .test.zam file", TestFiles::Resolve(Arr::[str]New(1, main)).1.Err());
         var str file = io.Paths::Join(dir, "A.test.zam") + "/...";
-        Assert::[str]Equal(file + " is not a directory or a .test.zam file", TestFiles::Resolve(Arr::[str]New(1U, file)).1.Err());
+        Assert::[str]Equal(file + " is not a directory or a .test.zam file", TestFiles::Resolve(Arr::[str]New(1, file)).1.Err());
     }
 
     // discovered answers the tests discover finds in the test files of texts, alternating paths and sources, as path:Decl.test, or the error it answers
     private fun str(str, uint, str...) discovered = (pattern, n, texts) {
-        var ArrList[str]* paths = ArrList::[str]New(0U);
-        for(var uint i = 0U; i + 1U < n; i = i + 2U) {
+        var ArrList[str]* paths = ArrList::[str]New(0);
+        for(var uint i = 0; i + 1 < n; i = i + 2) {
             paths.AddLast(texts[i]);
         }
         var str entry = paths.RemoveFirst();
-        var (ProjectParser.Program*, ArrList[Err*]*) program = ProjectParser::New(MapSourcesTest.Sources::New(MapSourcesTest::Files(n, texts...)), MapSourcesTest.Packages::New(MapSourcesTest::Files(0U)), 1U, true, false).Parse(entry, paths.Arr());
-        if(program.1.Len() > 0U) {
-            return program.1.Get(0U).Err();
+        var (ProjectParser.Program*, ArrList[Err*]*) program = ProjectParser::New(MapSourcesTest.Sources::New(MapSourcesTest::Files(n, texts...)), MapSourcesTest.Packages::New(MapSourcesTest::Files(0)), 1, true, false).Parse(entry, paths.Arr());
+        if(program.1.Len() > 0) {
+            return program.1.Get(0).Err();
         }
-        paths.Add(0U, entry);
+        paths.Add(0, entry);
         var ArrList[TestFiles.File*]* files, Err* err = TestFiles::Discover(program.0, paths, Regex::Compile(pattern).0);
         if(err != null) {
             return err.Err();
         }
         var str out = "";
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             var TestFiles.File* f = files.Get(i);
-            for(var uint j = 0U; j < f.tests.Len(); j++) {
+            for(var uint j = 0; j < f.tests.Len(); j++) {
                 out = out + " " + f.path + ":" + f.decl + "." + f.tests.Get(j);
             }
         }
@@ -91,12 +91,12 @@ public namespace TestFilesTest {
         var str b = "public namespace BTest {\n    public fun void(uint, str...) Only = (argC, argV) {}\n}\n";
         var str none = "public namespace NoneTest {\n}\n";
         Assert::[str]Equal("/p/A.test.zam:ATest.Second /p/A.test.zam:ATest.First /p/B.test.zam:BTest.Only",
-            TestFilesTest::discovered("", 6U, "/p/A.test.zam", a, "/p/None.test.zam", none, "/p/B.test.zam", b));
-        Assert::[str]Equal("/p/A.test.zam:ATest.First", TestFilesTest::discovered("ATest\\.F", 4U, "/p/A.test.zam", a, "/p/B.test.zam", b));
-        Assert::[str]Equal("", TestFilesTest::discovered("Missing", 2U, "/p/A.test.zam", a));
+            TestFilesTest::discovered("", 6, "/p/A.test.zam", a, "/p/None.test.zam", none, "/p/B.test.zam", b));
+        Assert::[str]Equal("/p/A.test.zam:ATest.First", TestFilesTest::discovered("ATest\\.F", 4, "/p/A.test.zam", a, "/p/B.test.zam", b));
+        Assert::[str]Equal("", TestFilesTest::discovered("Missing", 2, "/p/A.test.zam", a));
         Assert::[str]Equal("the root declaration of a test file C.test.zam must be named CTest, not ATest (" + Path::Display("/p/C.test.zam") + "[1:8])",
-            TestFilesTest::discovered("", 2U, "/p/C.test.zam", a));
+            TestFilesTest::discovered("", 2, "/p/C.test.zam", a));
         Assert::[str]Equal("the root declaration of a test file P.test.zam must be public (" + Path::Display("/p/P.test.zam") + "[1:1])",
-            TestFilesTest::discovered("", 2U, "/p/P.test.zam", "namespace PTest {\n}\n"));
+            TestFilesTest::discovered("", 2, "/p/P.test.zam", "namespace PTest {\n}\n"));
     }
 }

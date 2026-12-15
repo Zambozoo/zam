@@ -62,13 +62,13 @@ public namespace PackTest {
         var str sums = Hex::Encode(sum.Arr(), sum.Len()) + "  zam-pack-1.2.3-aarch64-macos.tar.zst\n"
             + "0000  zam-pack-1.2.3-x86_64-linux-musl.tar.zst\n";
 
-        var (HTTP.Server*, Err*) server = HTTP.Server::Listen("127.0.0.1", 0U, lambda HTTP.Response*(HTTP.Request*): (r) {
+        var (HTTP.Server*, Err*) server = HTTP.Server::Listen("127.0.0.1", 0, lambda HTTP.Response*(HTTP.Request*): (r) {
             if(Strs::HasSuffix(r.url, "/1.2.3/checksums.txt")) {
-                return HTTP.Response::New(200U, sums);
+                return HTTP.Response::New(200, sums);
             } else if(Strs::HasSuffix(r.url, ".tar.zst")) {
-                return HTTP.Response::New(200U, archive);
+                return HTTP.Response::New(200, archive);
             }
-            return HTTP.Response::New(404U, "");
+            return HTTP.Response::New(404, "");
         });
         if(!Assert::True(server.1 == null, "the release server does not listen")) {
             return;

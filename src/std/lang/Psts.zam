@@ -1,12 +1,24 @@
 // Limits and special values of pst, a 64-bit posit with two exponent bits
 public namespace Psts {
     // Max is the largest pst, 2^248.
-    public var pst$ Max = Psts::FromBits(9223372036854775807U);
+    public var pst$ Max = Psts::FromBits(9223372036854775807);
     // MinPos is the smallest positive pst, 2^-248.
-    public var pst$ MinPos = Psts::FromBits(1U);
+    public var pst$ MinPos = Psts::FromBits(1);
     // NaR is the one pst that is not a real number. It equals itself and
     // orders below every other pst.
     public var pst$ NaR = Psts::FromBits(9223372036854775808U);
+    // Max32 is the largest pst32, 2^120, and MinPos32 the smallest positive,
+    // 2^-120.
+    public var pst32$ Max32 = Psts::FromBits(9223372032559808512){pst32};
+    public var pst32$ MinPos32 = Psts::FromBits(4294967296){pst32};
+    // Max16 is the largest pst16, 2^56, and MinPos16 the smallest positive,
+    // 2^-56.
+    public var pst16$ Max16 = Psts::FromBits(9223090561878065152){pst16};
+    public var pst16$ MinPos16 = Psts::FromBits(281474976710656){pst16};
+    // Max8 is the largest pst8, 2^24, and MinPos8 the smallest positive,
+    // 2^-24.
+    public var pst8$ Max8 = Psts::FromBits(9151314442816847872){pst8};
+    public var pst8$ MinPos8 = Psts::FromBits(72057594037927936){pst8};
 
     // FromBits returns the pst whose bits are u.
     public static fun pst(uint) FromBits = (u) {

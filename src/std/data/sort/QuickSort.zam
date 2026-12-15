@@ -31,15 +31,15 @@ public namespace QuickSort {
             // pi may equal low when nothing was smaller than the pivot; skip
             // the left recursion in that case so pi - 1U does not underflow.
             if (pi > low) {
-                QuickSort::[A]quickSort(arr, low, pi - 1U);
+                QuickSort::[A]quickSort(arr, low, pi - 1);
             }
-            QuickSort::[A]quickSort(arr, pi + 1U, high);
+            QuickSort::[A]quickSort(arr, pi + 1, high);
         }
     }
 
     public fun[A] void(uint, A...) Sort = (len, arr) {
-        if (len > 0U) {
-            QuickSort::[A]quickSort(arr, 0U, len - 1U);
+        if (len > 0) {
+            QuickSort::[A]quickSort(arr, 0, len - 1);
         }
     }
 

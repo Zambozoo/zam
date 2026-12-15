@@ -24,7 +24,7 @@ public class Key {
         ML_DSA_87(11{byte});
     }
 
-    public static var uint$ DefaultRSABits = 3072U;
+    public static var uint$ DefaultRSABits = 3072;
 
     var uint handle;
     var Key.Kind kind;
@@ -54,7 +54,7 @@ public class Key {
             out.1 = StrErr::New(errStr);
             return out;
         }
-        var byte* b = new(byte, n + 1U);
+        var byte* b = new(byte, n + 1);
         native(STD_CODEC_TAKE){void(uint, byte*)}(h, b);
         out.0 = Arr::[byte]New(n, b...);
         return out;
@@ -78,7 +78,7 @@ public class Key {
     }
 
     static fun (Key*, Err*)(Key.Kind, uint) generate = (kind, bits) {
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_PKEY_GENERATE){void(byte, uint, uint*, str*)}(kind{byte}, bits, &h, &errStr);
         return Key::of(h, kind, true, errStr);
@@ -133,7 +133,7 @@ public class Key {
     }
 
     static fun (Key*, Err*)(byte*, uint, bool) decode = (b, n, pem) {
-        var uint h = 0U;
+        var uint h = 0;
         var int kind = 0;
         var bool isPrivate = false;
         var str errStr;
@@ -157,7 +157,7 @@ public class Key {
     // FromRaw makes a key of kind from n raw bytes at b, private or public. Only
     // the X25519 and Ed25519 kinds have a raw form.
     public static fun (Key*, Err*)(Key.Kind, byte*, uint, bool) FromRaw = (kind, b, n, isPrivate) {
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_PKEY_FROM_RAW){void(byte, byte*, uint, bool, uint*, str*)}(kind{byte}, b, n, isPrivate, &h, &errStr);
         return Key::of(h, kind, isPrivate, errStr);
@@ -173,15 +173,15 @@ public class Key {
 
     // Public returns the public half of the key.
     public fun Key*() Public = () {
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_PKEY_PUBLIC){void(uint, uint*, str*)}(this.handle, &h, &errStr);
         return Key::of(h, this.kind, false, errStr).0;
     }
 
     fun (Arr[byte]*, Err*)(bool) encode = (pem) {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_PKEY_ENCODE){void(uint, bool, bool, uint*, uint*, str*)}(this.handle, this.isPrivate, pem, &h, &n, &errStr);
         return Key::take(h, n, errStr);
@@ -208,8 +208,8 @@ public class Key {
 
     // Raw returns the key's raw bytes, private if it is private.
     public fun (Arr[byte]*, Err*)() Raw = () {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_PKEY_RAW){void(uint, bool, uint*, uint*, str*)}(this.handle, this.isPrivate, &h, &n, &errStr);
         return Key::take(h, n, errStr);
@@ -217,8 +217,8 @@ public class Key {
 
     // derive agrees a shared secret with a peer's public key.
     fun (Arr[byte]*, Err*)(Key*) derive = (peer) {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_PKEY_DERIVE){void(uint, uint, uint*, uint*, str*)}(this.handle, peer.handle, &h, &n, &errStr);
         return Key::take(h, n, errStr);
@@ -227,8 +227,8 @@ public class Key {
     // sign signs n bytes at b over the Digest.Kind backed by digest, or none
     // for -1, with PSS padding for RSA when told to.
     fun (Arr[byte]*, Err*)(int, bool, byte*, uint) sign = (digest, pss, b, n) {
-        var uint h = 0U;
-        var uint len = 0U;
+        var uint h = 0;
+        var uint len = 0;
         var str errStr;
         native(STD_PKEY_SIGN){void(uint, int, bool, byte*, uint, uint*, uint*, str*)}(this.handle, digest, pss, b, n, &h, &len, &errStr);
         return Key::take(h, len, errStr);
@@ -244,6 +244,6 @@ public class Key {
 
     public fun void() Delete = () {
         native(STD_PKEY_FREE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

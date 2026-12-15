@@ -21,7 +21,7 @@ public class SingleFlight[A] {
 
     public fun void() Init = () {
         this.m = Mutex::New();
-        this.calls = TreeMap::[str, (Latch*, A*, uint*)]New(0U);
+        this.calls = TreeMap::[str, (Latch*, A*, uint*)]New(0);
     }
 
     // Do runs f and answers what it answers, unless a call with key is
@@ -31,14 +31,14 @@ public class SingleFlight[A] {
         this.m.Lock();
         var ((Latch*, A*, uint*), bool) running = this.calls.Get(key);
         if(running.1) {
-            *(running.0.2) = *(running.0.2) + 1U;
+            *(running.0.2) = *(running.0.2) + 1;
             this.m.Unlock();
             running.0.0.Wait();
             return (*(running.0.1), true);
         }
-        var Latch* done = Latch::New(1U);
-        var A* answer = new(A, 1U);
-        var uint* waiting = new(uint, 1U);
+        var Latch* done = Latch::New(1);
+        var A* answer = new(A, 1);
+        var uint* waiting = new(uint, 1);
         this.calls.Put(key, (done, answer, waiting));
         this.m.Unlock();
 
@@ -57,7 +57,7 @@ public class SingleFlight[A] {
         defer this.m.Unlock();
         var ((Latch*, A*, uint*), bool) running = this.calls.Get(key);
         if(!running.1) {
-            return 0U;
+            return 0;
         }
         return *(running.0.2);
     }

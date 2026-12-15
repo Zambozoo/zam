@@ -13,15 +13,15 @@ import {
 public namespace LocalPackagesTest {
     // git runs git with args in dir as a user committing without signing
     private fun void(str, Arr[str]*) git = (dir, args) {
-        var Arr[str]* argv = Arr::[str]New(args.Len() + 9U, new(str, args.Len() + 9U)...);
-        var Arr[str]* config = Arr::[str]New(9U, "git", "-c", "user.name=zam", "-c", "user.email=zam@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false");
-        for(var uint i = 0U; i < config.Len(); i++) {
+        var Arr[str]* argv = Arr::[str]New(args.Len() + 9, new(str, args.Len() + 9)...);
+        var Arr[str]* config = Arr::[str]New(9, "git", "-c", "user.name=zam", "-c", "user.email=zam@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false");
+        for(var uint i = 0; i < config.Len(); i++) {
             argv.Set(i, config.Get(i));
         }
-        for(var uint i = 0U; i < args.Len(); i++) {
-            argv.Set(i + 9U, args.Get(i));
+        for(var uint i = 0; i < args.Len(); i++) {
+            argv.Set(i + 9, args.Get(i));
         }
-        var Process.Result run, Err* err = Process::Run(dir, argv, Arr::[str]New(0U));
+        var Process.Result run, Err* err = Process::Run(dir, argv, Arr::[str]New(0));
         if(err != null) {
             Assert::Fatal(err.Err());
         } else if(run.code != 0) {
@@ -36,10 +36,10 @@ public namespace LocalPackagesTest {
         FS::MakeDirs(Paths::Join(repo, "lib"));
         FS::WriteFile(Paths::Join(repo, "zam.yml"), "name: dep\n");
         FS::WriteFile(Paths::Join(repo, "lib/Dep.zam"), "class Dep {}\n");
-        LocalPackagesTest::git(repo, Arr::[str]New(2U, "init", "-q"));
-        LocalPackagesTest::git(repo, Arr::[str]New(2U, "add", "."));
-        LocalPackagesTest::git(repo, Arr::[str]New(4U, "commit", "-q", "-m", "initial"));
-        LocalPackagesTest::git(repo, Arr::[str]New(2U, "tag", "v1"));
+        LocalPackagesTest::git(repo, Arr::[str]New(2, "init", "-q"));
+        LocalPackagesTest::git(repo, Arr::[str]New(2, "add", "."));
+        LocalPackagesTest::git(repo, Arr::[str]New(4, "commit", "-q", "-m", "initial"));
+        LocalPackagesTest::git(repo, Arr::[str]New(2, "tag", "v1"));
         return repo;
     }
 

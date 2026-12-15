@@ -63,12 +63,12 @@ public class Statements {
 
     fun void(ArrList[HashMap[str, Model.Binding*]*]*, Type*) reset = (scopes, returns) {
         this.scopes = scopes;
-        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0U);
+        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0);
         this.pending = "";
-        this.fallsThrough = HashMap::[ast.Stmt.Switch*, bool]New(0U);
+        this.fallsThrough = HashMap::[ast.Stmt.Switch*, bool]New(0);
         this.deferring = false;
         this.returns = returns;
-        this.lambdas = ArrList::[Closure*]New(0U);
+        this.lambdas = ArrList::[Closure*]New(0);
     }
 
     // Lambda checks the body of l, of type t
@@ -78,7 +78,7 @@ public class Statements {
         var str pending = this.pending;
         var bool deferring = this.deferring;
         this.returns = t.returns;
-        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0U);
+        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0);
         this.pending = "";
         this.deferring = false;
         var Closure* context = new(Closure);
@@ -100,14 +100,14 @@ public class Statements {
 
     // Lookup answers what name stands for, searching the innermost scope outward
     fun Model.Binding*(str) Lookup = (name) {
-        for(var uint depth = this.scopes.Len(); depth > 0U; depth--) {
-            var Model.Binding* b, bool ok = this.scopes.Get(depth - 1U).Get(name);
+        for(var uint depth = this.scopes.Len(); depth > 0; depth--) {
+            var Model.Binding* b, bool ok = this.scopes.Get(depth - 1).Get(name);
             if(!ok) {
                 continue;
             }
             if(b.kind == Model.Binding.Kind::Local) {
-                for(var uint i = this.lambdas.Len(); i > 0U; i--) {
-                    var Closure* l = this.lambdas.Get(i - 1U);
+                for(var uint i = this.lambdas.Len(); i > 0; i--) {
+                    var Closure* l = this.lambdas.Get(i - 1);
                     if(depth > l.depth) {
                         break;
                     }
@@ -121,11 +121,11 @@ public class Statements {
 
     // parameters binds the names of a body's parameters to the types t declares them with
     static fun HashMap[str, Model.Binding*]*(ArrList[Token*]*, Type.Function*) parameters = (names, t) {
-        var HashMap[str, Model.Binding*]* scope = HashMap::[str, Model.Binding*]New(0U);
+        var HashMap[str, Model.Binding*]* scope = HashMap::[str, Model.Binding*]New(0);
         if(names == null) {
             return scope;
         }
-        for(var uint i = 0U; i < names.Len() && i < t.parameters.Len(); i++) {
+        for(var uint i = 0; i < names.Len() && i < t.parameters.Len(); i++) {
             var Token* name = names.Get(i);
             if(name.kind == TokenKind::Underscore) {
                 continue;
@@ -163,7 +163,7 @@ public class Statements {
             case (ast.Stmt.Kind::Block) {
                 this.open();
                 var ArrList[ast.Stmt*]* statements = s{ast.Stmt.Block*}.statements;
-                for(var uint i = 0U; i < statements.Len(); i++) {
+                for(var uint i = 0; i < statements.Len(); i++) {
                     this.visit(statements.Get(i));
                 }
                 this.close();
@@ -254,8 +254,8 @@ public class Statements {
         if(s.target != null) {
             name = s.target.value{str};
         }
-        for(var uint i = this.labels.Len(); i > 0U; i--) {
-            var ast.Stmt* target, bool ok = this.labels.Get(i - 1U).Get(name);
+        for(var uint i = this.labels.Len(); i > 0; i--) {
+            var ast.Stmt* target, bool ok = this.labels.Get(i - 1).Get(name);
             if(!ok) {
                 continue;
             }
@@ -302,19 +302,19 @@ public class Statements {
     // visitSwitch checks a switch
     fun void(ast.Stmt.Switch*) visitSwitch = (s) {
         var Type* subject, bool ok = this.expression(s.subject);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
+        for(var uint i = 0; i < s.cases.Len(); i++) {
             var ast.Stmt.Case* c = s.cases.Get(i);
-            for(var uint j = 0U; j < c.values.Len(); j++) {
+            for(var uint j = 0; j < c.values.Len(); j++) {
                 var ast.Expr* value = c.values.Get(j);
                 var (Type*, bool) t = this.expression(value);
-                if(t.1 && t.0 != null && ok && subject != null && !this.expressions.Comparable(subject, t.0)) {
+                if(t.1 && t.0 != null && ok && subject != null && !this.expressions.Comparable(subject, t.0) && !Expressions::Fits(value, subject)) {
                     this.checker.fail(value.start, "case value " + t.0.Text() + " is not comparable with the switch value " + subject.Text());
                 }
             }
         }
         this.claim(s);
-        for(var uint i = 0U; i < s.cases.Len(); i++) {
-            this.fallsThrough.Put(s, i + 1U < s.cases.Len() || s.otherwise != null);
+        for(var uint i = 0; i < s.cases.Len(); i++) {
+            this.fallsThrough.Put(s, i + 1 < s.cases.Len() || s.otherwise != null);
             this.scoped(s.cases.Get(i).body);
         }
         if(s.otherwise != null) {
@@ -327,7 +327,7 @@ public class Statements {
 
     // claim puts the names s answers to in scope: "" and any pending label
     fun void(ast.Stmt*) claim = (s) {
-        var HashMap[str, ast.Stmt*]* names = HashMap::[str, ast.Stmt*]New(0U);
+        var HashMap[str, ast.Stmt*]* names = HashMap::[str, ast.Stmt*]New(0);
         names.Put("", s);
         if(this.pending != "") {
             names.Put(this.pending, s);
@@ -350,7 +350,7 @@ public class Statements {
 
     // visitUnpack checks the types of an unpack's variables, then its value
     fun void(ast.Stmt.Unpack*) visitUnpack = (s) {
-        for(var uint i = 0U; i < s.variables.Len(); i++) {
+        for(var uint i = 0; i < s.variables.Len(); i++) {
             var ast.Stmt.Variable* v = s.variables.Get(i);
             var Type* t = this.model.TypeOf(v.declared);
             this.checker.requireDeclarable(t, s.start, "variable", Statements::nameOf(v));
@@ -360,7 +360,7 @@ public class Statements {
         if(ok && init != null) {
             this.unpack(s, init);
         }
-        for(var uint i = 0U; i < s.variables.Len(); i++) {
+        for(var uint i = 0; i < s.variables.Len(); i++) {
             this.declare(s.variables.Get(i), s.start);
         }
     }
@@ -370,7 +370,7 @@ public class Statements {
         var ArrList[ast.Stmt.Variable*]* variables = s.variables;
         if(s.init.kind == ast.Expr.Kind::Tuple && s.init{ast.Expr.Tuple*}.elements.Len() == variables.Len()) {
             var ArrList[ast.Expr*]* elements = s.init{ast.Expr.Tuple*}.elements;
-            for(var uint i = 0U; i < variables.Len(); i++) {
+            for(var uint i = 0; i < variables.Len(); i++) {
                 var ast.Expr* element = elements.Get(i);
                 var Type* declared = this.model.TypeOf(variables.Get(i).declared);
                 if(declared != null && !this.expressions.Packs(element, this.model.ExprType(element), Expressions::InitTarget(declared))) {
@@ -384,7 +384,7 @@ public class Statements {
             this.checker.fail(s.init.start, "cannot unpack " + t.Text() + " into " + variables.Len(){str} + " variables");
             return;
         }
-        for(var uint i = 0U; i < variables.Len(); i++) {
+        for(var uint i = 0; i < variables.Len(); i++) {
             var Type* declared = this.model.TypeOf(variables.Get(i).declared);
             if(declared != null && !this.expressions.subtyping.Is(tuple{Type.Tuple*}.types.Get(i), Expressions::InitTarget(declared))) {
                 this.checker.fail(s.init.start, "element " + i{str} + " of " + t.Text() + " is not a subtype of " + declared.Text());
@@ -398,7 +398,7 @@ public class Statements {
             return;
         }
         var str name = v.name.value{str};
-        var HashMap[str, Model.Binding*]* scope = this.scopes.Get(this.scopes.Len() - 1U);
+        var HashMap[str, Model.Binding*]* scope = this.scopes.Get(this.scopes.Len() - 1);
         if(scope.Contains(name)) {
             this.checker.fail(at, "variable " + name + " already declared");
         }
@@ -418,7 +418,7 @@ public class Statements {
         }
         var ArrList[HashMap[str, ast.Stmt*]*]* labels = this.labels;
         var bool deferring = this.deferring;
-        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0U);
+        this.labels = ArrList::[HashMap[str, ast.Stmt*]*]New(0);
         this.deferring = true;
         this.scoped(s.deferred);
         this.labels = labels;
@@ -426,7 +426,7 @@ public class Statements {
     }
 
     fun void() open = () {
-        this.scopes.AddLast(HashMap::[str, Model.Binding*]New(0U));
+        this.scopes.AddLast(HashMap::[str, Model.Binding*]New(0));
     }
 
     fun void() close = () {

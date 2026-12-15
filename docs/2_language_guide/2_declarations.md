@@ -221,4 +221,30 @@ var str tuple = (s, &s){str};   // "(dark, shade)"
 ```
 
 ## Structs
+
+## Unions
+A union is declared as a struct is, with instance and static members and methods, and generics, but its instance members all lie at its start, over one another. It is as large as its largest member.
+```
+union Word {
+    var int i;
+    var flt f;
+    var Node* n;
+    static var int$ Count = 0;
+
+    fun bool() Zero = () {
+        return this.i == 0;
+    }
+}
+
+// ...
+var Word w;
+w.f = 1.0;
+var int bits = w.i;             // 4607182418800017408
+// ...
+```
+A union keeps no record of which member was last stored: reading another reinterprets its bytes. Its instance members take no initializers, and a union cannot be tailed.
+
+The collector does not look into a union. A reference stored in one, or in a struct or class instance laid out in one, does not keep what it names alive: something the collector visits must hold it too, such as the custom `Mark` of a class the union lies in. Storing into a union member is never recorded for the collector.
+
+Unions are equal when their bytes are, and hash by their bytes. They have no order. To compare by a member, read that member first.
 # Aliases
