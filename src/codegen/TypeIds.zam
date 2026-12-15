@@ -46,7 +46,7 @@ public class TypeIds {
     }
 
     // Reserved is how many type ids the primitives hold below every definition
-    public static var uint$ Reserved = 11U;
+    public static var uint$ Reserved = 22U;
 
     var Model* model;
     // lengths is how many definitions each bucket holds, in bucket order
@@ -344,6 +344,28 @@ public class TypeIds {
                 return 8U;
             case (TokenKind::Uint)
                 return 9U;
+            case (TokenKind::Int8)
+                return 11U;
+            case (TokenKind::Int16)
+                return 12U;
+            case (TokenKind::Int32)
+                return 13U;
+            case (TokenKind::Uint16)
+                return 14U;
+            case (TokenKind::Uint32)
+                return 15U;
+            case (TokenKind::Float8)
+                return 16U;
+            case (TokenKind::Float16)
+                return 17U;
+            case (TokenKind::Float32)
+                return 18U;
+            case (TokenKind::Posit8)
+                return 19U;
+            case (TokenKind::Posit16)
+                return 20U;
+            case (TokenKind::Posit32)
+                return 21U;
         }
         return 10U;
     }

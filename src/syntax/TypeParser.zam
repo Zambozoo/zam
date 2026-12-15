@@ -326,8 +326,9 @@ public namespace TypeParser {
     // baseKinds answers the tokens a type can begin with
     fun TreeSet[TokenKind]*() baseKinds = () {
         if(TypeParser::baseKindsSet == null) {
-            TypeParser::baseKindsSet = TreeSet::[TokenKind]New(14U, TokenKind::Void, TokenKind::Any, TokenKind::Bool, TokenKind::Char,
+            TypeParser::baseKindsSet = TreeSet::[TokenKind]New(25U, TokenKind::Void, TokenKind::Any, TokenKind::Bool, TokenKind::Char,
                 TokenKind::Byte, TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::String,
+                TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32,
                 TokenKind::Type, TokenKind::Thread, TokenKind::Identifier, TokenKind::LeftParen);
         }
         return TypeParser::baseKindsSet;

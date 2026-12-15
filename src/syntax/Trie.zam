@@ -64,12 +64,28 @@ public class Trie {
             if(kind.group != group) {
                 continue;
             }
-            var Arr[char]* chars = Strs::Chars(kind.text);
-            t.kinds.Put(chars.Len(), chars.Arr(), Enums::[TokenKind]Address(kind));
-            if(chars.Len() > t.longest) {
-                t.longest = chars.Len();
+            t.add(kind.text, kind);
+        }
+        if(group == TokenKind.Group::Keyword) {
+            var Arr[(str, TokenKind)]* aliases = Trie::aliases();
+            for(var uint i = 0U; i < aliases.Len(); i++) {
+                t.add(aliases.Get(i).0, aliases.Get(i).1);
             }
         }
         return t;
+    }
+
+    // add keys text to kind
+    private fun void(str, TokenKind) add = (text, kind) {
+        var Arr[char]* chars = Strs::Chars(text);
+        this.kinds.Put(chars.Len(), chars.Arr(), Enums::[TokenKind]Address(kind));
+        if(chars.Len() > this.longest) {
+            this.longest = chars.Len();
+        }
+    }
+
+    // aliases answers the keywords that name the type another keyword does, each with that keyword's kind
+    private static fun Arr[(str, TokenKind)]*() aliases = () {
+        return Arr::[(str, TokenKind)]New(5U, ("int64", TokenKind::Int), ("uint64", TokenKind::Uint), ("uint8", TokenKind::Byte), ("flt64", TokenKind::Float), ("pst64", TokenKind::Posit));
     }
 }

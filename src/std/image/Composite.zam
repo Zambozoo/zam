@@ -1,0 +1,105 @@
+import {
+    "../lang/Uints.zam";
+    "Color.zam";
+    "Image.zam";
+}
+
+// Composite draws one image onto another by the Porter-Duff operators. Colors
+// are composited as they are held, so images in different profiles want
+// converting to one first.
+public namespace Composite {
+    // Op is a Porter-Duff operator: how much of the source and of the
+    // destination each result pixel keeps
+    public enum Op : int {
+        Clear(0),
+        Src(1),
+        Dst(2),
+        SrcOver(3),
+        DstOver(4),
+        SrcIn(5),
+        DstIn(6),
+        SrcOut(7),
+        DstOut(8),
+        SrcAtop(9),
+        DstAtop(10),
+        Xor(11);
+    }
+
+    // Draw composites the w by h region of src at sx, sy onto dst at dx, dy by op, the region clipped to both images
+    public fun void(Image*, int, int, Image*, int, int, uint, uint, Composite.Op) Draw = (dst, dx, dy, src, sx, sy, w, h, op) {
+        for(var int y = 0; y < h{int}; y++) {
+            for(var int x = 0; x < w{int}; x++) {
+                var int tx = dx + x;
+                var int ty = dy + y;
+                var int fx = sx + x;
+                var int fy = sy + y;
+                if(Composite::inside(dst, tx, ty) && Composite::inside(src, fx, fy)) {
+                    var Color s = src.At(fx{uint}, fy{uint});
+                    var Color d = dst.At(tx{uint}, ty{uint});
+                    dst.Set(tx{uint}, ty{uint}, Composite::Pixel(s, d, op));
+                }
+            }
+        }
+    }
+
+    // Pixel answers the source color s composited onto the destination color d by op
+    public fun Color(Color, Color, Composite.Op) Pixel = (s, d, op) {
+        var uint full = Uints::Max16;
+        var uint fs = 0U;
+        var uint fd = 0U;
+        switch(op) {
+            case (Composite.Op::Src)
+                fs = full;
+            case (Composite.Op::Dst)
+                fd = full;
+            case (Composite.Op::SrcOver) {
+                fs = full;
+                fd = full - s.a;
+            }
+            case (Composite.Op::DstOver) {
+                fs = full - d.a;
+                fd = full;
+            }
+            case (Composite.Op::SrcIn)
+                fs = d.a;
+            case (Composite.Op::DstIn)
+                fd = s.a;
+            case (Composite.Op::SrcOut)
+                fs = full - d.a;
+            case (Composite.Op::DstOut)
+                fd = full - s.a;
+            case (Composite.Op::SrcAtop) {
+                fs = d.a;
+                fd = full - s.a;
+            }
+            case (Composite.Op::DstAtop) {
+                fs = full - d.a;
+                fd = s.a;
+            }
+            case (Composite.Op::Xor) {
+                fs = full - d.a;
+                fd = full - s.a;
+            }
+        }
+        var uint a = Composite::scale(s.a, fs) + Composite::scale(d.a, fd);
+        if(a == 0U) {
+            return Color::New(0U, 0U, 0U, 0U);
+        }
+        return Color::New(Composite::channel(s.r, s.a, fs, d.r, d.a, fd, a), Composite::channel(s.g, s.a, fs, d.g, d.a, fd, a), Composite::channel(s.b, s.a, fs, d.b, d.a, fd, a), a);
+    }
+
+    // channel answers one channel of the result of alpha a, from the straight source and destination channels and alphas and the fraction of each kept
+    private fun uint(uint, uint, uint, uint, uint, uint, uint) channel = (sc, sa, fs, dc, da, fd, a) {
+        var uint premultiplied = Composite::scale(Composite::scale(sc, sa), fs) + Composite::scale(Composite::scale(dc, da), fd);
+        return (premultiplied * Uints::Max16 + a / 2U) / a;
+    }
+
+    // scale answers v times the fraction f of Uints::Max16, rounded
+    private fun uint(uint, uint) scale = (v, f) {
+        return (v * f + Uints::Max16 / 2U) / Uints::Max16;
+    }
+
+    private fun bool(Image*, int, int) inside = (m, x, y) {
+        return x >= 0 && y >= 0 && x < m.Width(){int} && y < m.Height(){int};
+    }
+}

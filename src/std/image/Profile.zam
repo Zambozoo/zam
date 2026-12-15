@@ -1,0 +1,137 @@
+import {
+    "../lang/Arr.zam";
+    "../lang/Enums.zam";
+    "../lang/Err.zam";
+    "../lang/StrErr.zam";
+    "../lang/Strs.zam";
+}
+
+// Profile is an ICC color profile, carried as the bytes it was read as along
+// with what its header says. An image with none is taken to be sRGB.
+public class Profile {
+    // ColorSpace is the space a profile's data, or its connection, is in, as
+    // the signature the header writes it with
+    public enum ColorSpace : str {
+        RGB("RGB "),
+        Gray("GRAY"),
+        CMYK("CMYK"),
+        Lab("Lab "),
+        XYZ("XYZ "),
+        Other("");
+    }
+
+    // DeviceClass is the kind of device or transform a profile describes, as
+    // the signature the header writes it with
+    public enum DeviceClass : str {
+        Input("scnr"),
+        Display("mntr"),
+        Output("prtr"),
+        Link("link"),
+        Space("spac"),
+        Abstract("abst"),
+        Named("nmcl"),
+        Other("");
+    }
+
+    // The header's length, where in it each field this reads lies, and the
+    // shift that takes a minor version from the nibble it is held in.
+    static var uint$ headerBytes = 128U;
+    static var uint$ sizeAt = 0U;
+    static var uint$ majorAt = 8U;
+    static var uint$ minorAt = 9U;
+    static var uint$ minorShift = 4U;
+    static var uint$ deviceAt = 12U;
+    static var uint$ spaceAt = 16U;
+    static var uint$ connectionAt = 20U;
+    static var uint$ signatureAt = 36U;
+
+    var Arr[byte]* data;
+    var uint major;
+    var uint minor;
+    var Profile.DeviceClass device;
+    var Profile.ColorSpace space;
+    var Profile.ColorSpace connection;
+
+    // Parse answers the profile data holds, or why its header is not one
+    public static fun (Profile*, Err*)(Arr[byte]*) Parse = (data) {
+        if(data.Len() < Profile::headerBytes) {
+            return (null, StrErr::New("icc profile is " + data.Len(){str} + " bytes, shorter than its 128-byte header"));
+        }
+        var uint size = Profile::word(data, Profile::sizeAt);
+        if(size != data.Len()) {
+            return (null, StrErr::New("icc profile says it is " + size{str} + " bytes but is " + data.Len(){str}));
+        }
+        if(Profile::signature(data, Profile::signatureAt) != "acsp") {
+            return (null, StrErr::New("icc profile has no acsp signature"));
+        }
+        var Profile* p = new(Profile);
+        p.data = data;
+        p.major = data.Get(Profile::majorAt){uint};
+        p.minor = data.Get(Profile::minorAt){uint} >> Profile::minorShift;
+        p.device = Profile::deviceOf(Profile::signature(data, Profile::deviceAt));
+        p.space = Profile::spaceOf(Profile::signature(data, Profile::spaceAt));
+        p.connection = Profile::spaceOf(Profile::signature(data, Profile::connectionAt));
+        return (p, null);
+    }
+
+    // Data answers the bytes the profile was read as, which an encoder writes back unchanged
+    public fun Arr[byte]*() Data = () {
+        return this.data;
+    }
+
+    // Version answers the major and minor version of the ICC specification the profile follows
+    public fun (uint, uint)() Version = () {
+        return (this.major, this.minor);
+    }
+
+    public fun Profile.DeviceClass() Device = () {
+        return this.device;
+    }
+
+    // Space answers the color space of what the profile describes
+    public fun Profile.ColorSpace() Space = () {
+        return this.space;
+    }
+
+    // Connection answers the profile connection space, through which it converts
+    public fun Profile.ColorSpace() Connection = () {
+        return this.connection;
+    }
+
+    // word answers the big-endian 32-bit word of data at offset
+    private static fun uint(Arr[byte]*, uint) word = (data, offset) {
+        return data.Get(offset){uint} << 24U | data.Get(offset + 1U){uint} << 16U | data.Get(offset + 2U){uint} << 8U | data.Get(offset + 3U){uint};
+    }
+
+    // signature answers the four-character signature of data at offset
+    private static fun str(Arr[byte]*, uint) signature = (data, offset) {
+        var byte* b = new(byte, 4U);
+        defer free(b);
+        for(var uint i = 0U; i < 4U; i++) {
+            b[i] = data.Get(offset + i);
+        }
+        return Strs::FromBytes(b, 4U);
+    }
+
+    // deviceOf answers the device class written with signature, or Other
+    private static fun Profile.DeviceClass(str) deviceOf = (signature) {
+        var Arr[Profile.DeviceClass]* all = Enums::[Profile.DeviceClass]All();
+        for(var uint i = 0U; i < all.Len(); i++) {
+            if(all.Get(i){str} == signature) {
+                return all.Get(i);
+            }
+        }
+        return Profile.DeviceClass::Other;
+    }
+
+    // spaceOf answers the color space written with signature, or Other
+    private static fun Profile.ColorSpace(str) spaceOf = (signature) {
+        var Arr[Profile.ColorSpace]* all = Enums::[Profile.ColorSpace]All();
+        for(var uint i = 0U; i < all.Len(); i++) {
+            if(all.Get(i){str} == signature) {
+                return all.Get(i);
+            }
+        }
+        return Profile.ColorSpace::Other;
+    }
+}

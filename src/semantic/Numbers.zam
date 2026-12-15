@@ -1,0 +1,112 @@
+import {
+    "../syntax/TokenKind.zam";
+    ast = "../syntax/ast/*";
+}
+
+// Numbers is what the numeric primitives are: the family each belongs to, how
+// many bits it holds, and which convert to which without losing a value
+public namespace Numbers {
+    private var flt$ flt64Max = 179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0;
+    private var flt$ flt32Max = 340282346638528859811704183484516925440.0;
+    private var flt$ flt16Max = 65504.0;
+    private var flt$ flt8Max = 57344.0;
+
+    // Family is the kind of number a primitive holds
+    public enum Family : int {
+        None(0),
+        Signed(1),
+        Unsigned(2),
+        Float(3),
+        Posit(4);
+    }
+
+    // FamilyOf answers the family of the primitive keyword k, or None for one that is not a number
+    public fun Numbers.Family(TokenKind) FamilyOf = (k) {
+        switch(k) {
+            case (TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Int)
+                return Numbers.Family::Signed;
+            case (TokenKind::Byte, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Uint)
+                return Numbers.Family::Unsigned;
+            case (TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Float)
+                return Numbers.Family::Float;
+            case (TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32, TokenKind::Posit)
+                return Numbers.Family::Posit;
+        }
+        return Numbers.Family::None;
+    }
+
+    // Bits answers how many bits the primitive keyword k holds, or 0 for one that is not a number
+    public fun uint(TokenKind) Bits = (k) {
+        switch(k) {
+            case (TokenKind::Int8, TokenKind::Byte, TokenKind::Float8, TokenKind::Posit8)
+                return 8U;
+            case (TokenKind::Int16, TokenKind::Uint16, TokenKind::Float16, TokenKind::Posit16)
+                return 16U;
+            case (TokenKind::Int32, TokenKind::Uint32, TokenKind::Float32, TokenKind::Posit32)
+                return 32U;
+            case (TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit)
+                return 64U;
+        }
+        return 0U;
+    }
+
+    // Integral reports whether k is a signed or unsigned integer
+    public fun bool(TokenKind) Integral = (k) {
+        var Numbers.Family f = Numbers::FamilyOf(k);
+        return f == Numbers.Family::Signed || f == Numbers.Family::Unsigned;
+    }
+
+    // Widens reports whether every value of from is one of to, so that from converts to to without a cast
+    public fun bool(TokenKind, TokenKind) Widens = (from, to) {
+        var Numbers.Family f = Numbers::FamilyOf(from);
+        return f != Numbers.Family::None && f == Numbers::FamilyOf(to) && Numbers::Bits(from) <= Numbers::Bits(to);
+    }
+
+    // Wider answers whichever of a and b, of one family, the other widens to
+    public fun TokenKind(TokenKind, TokenKind) Wider = (a, b) {
+        if(Numbers::Bits(b) > Numbers::Bits(a)) {
+            return b;
+        }
+        return a;
+    }
+
+    // HoldsInteger reports whether the integer of magnitude and sign, negative when negative, is a value of the integer kind k
+    public fun bool(TokenKind, uint, bool) HoldsInteger = (k, magnitude, negative) {
+        var uint bits = Numbers::Bits(k);
+        if(Numbers::FamilyOf(k) == Numbers.Family::Unsigned) {
+            return !negative && (bits == 64U || magnitude >> bits == 0U);
+        } else if(Numbers::FamilyOf(k) != Numbers.Family::Signed) {
+            return false;
+        }
+        var uint limit = 1U << (bits - 1U);
+        if(negative) {
+            return magnitude <= limit;
+        }
+        return magnitude < limit;
+    }
+
+    // Literal reports whether e is a number literal, or one negated
+    public fun bool(ast.Expr*) Literal = (e) {
+        if(e.kind == ast.Expr.Kind::Unary && e{ast.Expr.Unary*}.operator == TokenKind::Minus) {
+            e = e{ast.Expr.Unary*}.operand;
+        }
+        if(e.kind != ast.Expr.Kind::Symbol) {
+            return false;
+        }
+        var TokenKind k = e.start.kind;
+        return k == TokenKind::IntLiteral || k == TokenKind::UintLiteral || k == TokenKind::FloatLiteral || k == TokenKind::PositLiteral;
+    }
+
+    // FloatMax answers the largest finite value of the float kind k
+    public fun flt(TokenKind) FloatMax = (k) {
+        switch(k) {
+            case (TokenKind::Float8)
+                return Numbers::flt8Max;
+            case (TokenKind::Float16)
+                return Numbers::flt16Max;
+            case (TokenKind::Float32)
+                return Numbers::flt32Max;
+        }
+        return Numbers::flt64Max;
+    }
+}

@@ -20,6 +20,11 @@ ZamPosit zam_posit_mul(ZamPosit left, ZamPosit right);
 ZamPosit zam_posit_div(ZamPosit left, ZamPosit right);
 
 ZamPosit zam_posit_from_int(int64_t value);
+
+// zam_posit_narrow rounds the 64-bit posit p to its top bits bits, to the
+// nearest pattern with ties to even, never to zero or NaR from a value that is
+// neither, and answers it in the top bits of a 64-bit posit.
+ZamPosit zam_posit_narrow(ZamPosit p, uint64_t bits);
 ZamPosit zam_posit_from_uint(uint64_t value);
 // zam_posit_from_fraction answers the nearest posit to value / 2^64.
 ZamPosit zam_posit_from_fraction(uint64_t value);

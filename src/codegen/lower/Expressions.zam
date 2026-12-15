@@ -9,6 +9,7 @@ import {
     ast = "../../syntax/ast/*";
     "../../semantic/Members.zam";
     "../../semantic/Model.zam";
+    "../../semantic/Numbers.zam";
     "../../semantic/Type.zam";
     "../ir/Builder.zam";
     "../ir/IrType.zam";
@@ -78,6 +79,8 @@ class Expressions {
 
     // positOne is the posit 1
     static var uint$ positOne = 4611686018427387904U;
+    // flt8Shift is how far an E5M2 byte lies above the bottom of the binary16 it is the high byte of
+    static var uint$ flt8Shift = 8U;
 
     var Function* e;
     var Program* p;
@@ -117,16 +120,27 @@ class Expressions {
         pl.address = this.e.slot(slot);
         pl.ty = t;
         pl.width = Layout::Word;
-        if(this.kindOf(t) == Kind::Aggregate) {
+        if(this.kindOf(t) == Kind::Aggregate || Numbers::Bits(Expressions::numberKeyword(t)) != 0U) {
             pl.width = this.p.layout.FieldInfo(t).0;
         }
         return pl;
     }
 
-    // WordsOf answers the address of the words a value of t at v lies in: an aggregate's own address, or a word holding v
+    // resultAt answers the value of t a call left in the words at address, a narrow number laid out as a frame holds it
+    fun Value*(Value*, Type*) resultAt = (address, t) {
+        var Place* pl = this.SlotPlace(0U, t);
+        pl.address = address;
+        return this.load(pl);
+    }
+
+    // WordsOf answers the address of the words a value of t at v lies in: an aggregate's own address, or a word holding v, a narrow number laid out as memory holds it
     fun Value*(Value*, Type*) WordsOf = (v, t) {
         if(this.kindOf(t) == Kind::Aggregate) {
             return v;
+        }
+        var uint width = this.p.layout.FieldInfo(t).0;
+        if(width < Layout::Word && Numbers::Bits(Expressions::numberKeyword(t)) != 0U) {
+            v = this.zext(this.encode(v, t, width));
         }
         return this.e.spill(v);
     }
@@ -514,7 +528,7 @@ class Expressions {
         if(!this.Held(t)) {
             this.e.Unsupported("a value of type " + t.Text() + " where it lies");
             return null;
-        } else if(width != 1U && width != 4U && width != Layout::Word && this.kindOf(t) != Kind::Aggregate) {
+        } else if(width != 1U && width != 2U && width != 4U && width != Layout::Word && this.kindOf(t) != Kind::Aggregate) {
             this.e.Unsupported("a value " + width{str} + " bytes wide where it lies");
             return null;
         }
@@ -536,7 +550,7 @@ class Expressions {
         this.b.At(ok);
     }
 
-    // load reads the word at pl, zero-extending a narrow one
+    // load reads the word at pl, a narrow value decoded from how it lies
     fun Value*(Place*) load = (pl) {
         if(!this.Held(pl.ty)) {
             return this.unsupported("a value of type " + pl.ty.Text());
@@ -545,7 +559,77 @@ class Expressions {
         } else if(pl.width == Layout::Word) {
             return this.b.Load(IrType::Int(64U), pl.address, false, 0U);
         }
-        return this.zext(this.b.Load(IrType::Int(pl.width * 8U), pl.address, false, 0U));
+        return this.decode(this.b.Load(IrType::Int(pl.width * 8U), pl.address, false, 0U), pl.ty);
+    }
+
+    // decode answers the word a value of t holds from raw, how a narrow one of t lies in memory: an integer extended by its sign, a float widened to a double, a posit moved to the top of 64 bits
+    fun Value*(Value*, Type*) decode = (raw, t) {
+        var TokenKind k = Expressions::numberKeyword(t);
+        switch(k) {
+            case (TokenKind::Int8, TokenKind::Int16, TokenKind::Int32)
+                return this.b.Cast("sext", raw, IrType::Int(64U));
+            case (TokenKind::Float32)
+                return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", raw, IrType::Float()), IrType::Double()));
+            case (TokenKind::Float16)
+                return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", raw, IrType::Half()), IrType::Double()));
+            case (TokenKind::Float8) {
+                var Value* half = this.b.Binary("shl", this.b.Cast("zext", raw, IrType::Int(16U)), Value::Uint(IrType::Int(16U), Expressions::flt8Shift));
+                return this.fromFloat(this.b.Cast("fpext", this.b.Cast("bitcast", half, IrType::Half()), IrType::Double()));
+            }
+            case (TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
+                return this.b.Binary("shl", this.zext(raw), Program::Word(64U - Numbers::Bits(k)));
+        }
+        return this.zext(raw);
+    }
+
+    // encode answers how the word v of a value of t lies in width bytes of memory, the inverse of decode
+    fun Value*(Value*, Type*, uint) encode = (v, t, width) {
+        var TokenKind k = Expressions::numberKeyword(t);
+        switch(k) {
+            case (TokenKind::Float32)
+                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Float()), IrType::Int(32U));
+            case (TokenKind::Float16)
+                return this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16U));
+            case (TokenKind::Float8) {
+                var Value* half = this.b.Cast("bitcast", this.b.Cast("fptrunc", this.toFloat(v), IrType::Half()), IrType::Int(16U));
+                return this.b.Cast("trunc", this.b.Binary("lshr", half, Value::Uint(IrType::Int(16U), Expressions::flt8Shift)), IrType::Int(8U));
+            }
+            case (TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
+                return this.b.Cast("trunc", this.b.Binary("lshr", v, Program::Word(64U - Numbers::Bits(k))), IrType::Int(width * 8U));
+        }
+        return this.b.Cast("trunc", v, IrType::Int(width * 8U));
+    }
+
+    // fit answers the word v, a number of t's family, as a value of t: an integer wrapped to its width, a float rounded to its precision, a posit rounded to its bits
+    public fun Value*(Value*, Type*) Fit = (v, t) {
+        var TokenKind k = Expressions::numberKeyword(t);
+        var uint bits = Numbers::Bits(k);
+        if(bits == 0U || bits == 64U || k == TokenKind::Byte) {
+            return this.narrow(v, this.kindOf(t));
+        }
+        switch(Numbers::FamilyOf(k)) {
+            case (Numbers.Family::Signed)
+                return this.b.Cast("sext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64U));
+            case (Numbers.Family::Unsigned)
+                return this.b.Cast("zext", this.b.Cast("trunc", v, IrType::Int(bits)), IrType::Int(64U));
+            case (Numbers.Family::Float) {
+                if(k == TokenKind::Float8) {
+                    return this.p.Call(this.b, "zamrt_flt8_round", ArrList::[Value*]New(1U, v));
+                }
+                var IrType* narrow = k == TokenKind::Float32 ? IrType::Float() : IrType::Half();
+                return this.fromFloat(this.b.Cast("fpext", this.b.Cast("fptrunc", this.toFloat(v), narrow), IrType::Double()));
+            }
+        }
+        return this.p.Call(this.b, "zam_posit_narrow", ArrList::[Value*]New(2U, v, Program::Word(bits)));
+    }
+
+    // numberKeyword answers the keyword of t without const when it is a primitive, or Identifier
+    public static fun TokenKind(Type*) numberKeyword = (t) {
+        var Type* bare = Program::stripConst(t);
+        if(bare != null && bare.kind == Type.Kind::Primitive) {
+            return bare{Type.Primitive*}.keyword;
+        }
+        return TokenKind::Identifier;
     }
 
     // store writes the word v to pl, truncating it to a narrow one, and records a reference written to the heap for the collector
@@ -571,7 +655,7 @@ class Expressions {
         } else if(pl.width == Layout::Word) {
             this.b.Store(v, pl.address, volatile, 0U);
         } else {
-            this.b.Store(this.b.Cast("trunc", v, IrType::Int(pl.width * 8U)), pl.address, volatile, 0U);
+            this.b.Store(this.encode(v, pl.ty, pl.width), pl.address, volatile, 0U);
         }
         if(pl.heap && this.p.Rooted(pl.ty)) {
             this.p.Call(this.b, "zamrt_record_write", ArrList::[Value*]New(3U, this.e.threadValue(), pl.address, Program::Word(pl.width)));
@@ -743,8 +827,9 @@ class Expressions {
         } else if(k == Kind::Posit) {
             stepped = this.p.Call(this.b, up ? "zam_posit_add" : "zam_posit_sub", ArrList::[Value*]New(2U, old, Program::Word(Expressions::positOne)));
         } else {
-            stepped = this.narrow(this.b.Binary(up ? "add" : "sub", old, Program::Word(1U)), k);
+            stepped = this.b.Binary(up ? "add" : "sub", old, Program::Word(1U));
         }
+        stepped = this.Fit(stepped, pl.ty);
         this.store(pl, stepped);
         if(x.postfix) {
             return old;
@@ -875,15 +960,29 @@ class Expressions {
         } else if(x.operator == TokenKind::Tilde && k == Kind::Bool) {
             return this.b.Binary("xor", v, Program::Word(1U));
         } else if(x.operator == TokenKind::Tilde) {
-            return this.narrow(this.b.Not(v), k);
+            return this.Fit(this.b.Not(v), t);
         } else if(k == Kind::Float) {
             return this.fromFloat(this.b.FNeg(this.toFloat(v)));
         }
-        return this.narrow(this.b.Binary("sub", Program::Word(0U), v), k);
+        return this.Fit(this.b.Binary("sub", Program::Word(0U), v), t);
+    }
+
+    // comparedAs answers the type both operands of the comparison x are compared as: the other operand's when one is a literal, else the wider of two numbers of one family, else the first operand's
+    fun Type*(ast.Expr.NAry*) comparedAs = (x) {
+        var Type* l = this.typeOf(x.operands.Get(0U));
+        var Type* r = this.typeOf(x.operands.Get(1U));
+        if(Numbers::Literal(x.operands.Get(0U)) && !Numbers::Literal(x.operands.Get(1U))) {
+            return r;
+        } else if(Numbers::Literal(x.operands.Get(1U))) {
+            return l;
+        } else if(Numbers::Widens(Expressions::numberKeyword(l), Expressions::numberKeyword(r))) {
+            return r;
+        }
+        return l;
     }
 
     fun Value*(ast.Expr.NAry*) comparison = (x) {
-        var Type* t = this.typeOf(x.operands.Get(0U));
+        var Type* t = this.comparedAs(x);
         var Kind k = this.kindOf(t);
         if(this.MemberEnum(t)) {
             var Value* l = this.Discriminant(this.As(x.operands.Get(0U), t));
@@ -935,7 +1034,7 @@ class Expressions {
     }
 
     fun Value*(ast.Expr.NAry*) spaceship = (x) {
-        var Type* t = this.typeOf(x.operands.Get(0U));
+        var Type* t = this.comparedAs(x);
         var Kind k = this.kindOf(t);
         var bool members = this.MemberEnum(t);
         if(k == Kind::Enum || members || (k == Kind::Pointer && !this.byRuntime(t, k))) {
@@ -979,7 +1078,7 @@ class Expressions {
         var Value* v = this.As(x.operands.Get(0U), t);
         for(var uint i = 1U; i < x.operands.Len(); i++) {
             var Value* right = this.As(x.operands.Get(i), t);
-            v = this.binaryOp(x.operator, k, v, right);
+            v = this.Fit(this.binaryOp(x.operator, k, v, right), t);
         }
         return v;
     }
@@ -1797,7 +1896,7 @@ class Expressions {
         if(this.kindOf(result) == Kind::Aggregate) {
             return out.address;
         }
-        return this.b.Load(IrType::Int(64U), out.address, false, 0U);
+        return this.load(out);
     }
 
     // closureCall calls the closure x's callee comes to
@@ -1902,7 +2001,7 @@ class Expressions {
         } else if(this.kindOf(ft.returns) == Kind::Aggregate) {
             return result;
         }
-        return this.b.Load(IrType::Int(64U), result, false, 0U);
+        return this.resultAt(result, ft.returns);
     }
 
     // pack lays the arguments from from on, which a variadic parameter of element takes, back to back in the caller's frame, rooted where they are references, and answers a fresh run holding them, or null for none; a lone spread passes on the run it spreads
@@ -2151,7 +2250,7 @@ class Expressions {
             if(tk == Kind::Aggregate) {
                 return out.address;
             }
-            return this.b.Load(IrType::Int(64U), out.address, false, 0U);
+            return this.load(out);
         }
         if(fk == Kind::Enum && tk != Kind::Enum) {
             var ast.Decl* d = Members::DeclOf(Program::stripConst(from));
@@ -2200,9 +2299,13 @@ class Expressions {
         } else if(!Expressions::primitive(tk)) {
             return this.unsupported("a value of type " + target.Text());
         } else if(fk == tk) {
-            return v;
+            return this.Fit(v, target);
         }
+        return this.Fit(this.numberConversion(v, fk, tk), target);
+    }
 
+    // numberConversion answers the word v of a primitive of kind fk as a 64-bit one of kind tk, before it is fitted to the width its type holds
+    fun Value*(Value*, Kind, Kind) numberConversion = (v, fk, tk) {
         if(tk == Kind::Bool && fk == Kind::Float) {
             return this.zext(this.b.FCmp("une", this.toFloat(v), Value::Double(0.0)));
         } else if(tk == Kind::Bool) {
@@ -2252,9 +2355,9 @@ class Expressions {
         switch(t.kind) {
             case (Type.Kind::Primitive) {
                 switch(t{Type.Primitive*}.keyword) {
-                    case (TokenKind::Int)
+                    case (TokenKind::Int, TokenKind::Int8, TokenKind::Int16, TokenKind::Int32)
                         return Kind::Int;
-                    case (TokenKind::Uint)
+                    case (TokenKind::Uint, TokenKind::Uint16, TokenKind::Uint32)
                         return Kind::Uint;
                     case (TokenKind::Bool)
                         return Kind::Bool;
@@ -2262,9 +2365,9 @@ class Expressions {
                         return Kind::Char;
                     case (TokenKind::Byte)
                         return Kind::Byte;
-                    case (TokenKind::Float)
+                    case (TokenKind::Float, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32)
                         return Kind::Float;
-                    case (TokenKind::Posit)
+                    case (TokenKind::Posit, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
                         return Kind::Posit;
                     case (TokenKind::String)
                         return Kind::String;

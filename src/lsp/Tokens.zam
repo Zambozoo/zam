@@ -74,7 +74,7 @@ public namespace Tokens {
                 return (Tokens.Kind::String, true);
             case (TokenKind::IntLiteral, TokenKind::UintLiteral, TokenKind::FloatLiteral, TokenKind::PositLiteral)
                 return (Tokens.Kind::Number, true);
-            case (TokenKind::Any, TokenKind::Bool, TokenKind::Byte, TokenKind::Char, TokenKind::Float, TokenKind::Int, TokenKind::String, TokenKind::Thread, TokenKind::Posit, TokenKind::Uint, TokenKind::Void)
+            case (TokenKind::Any, TokenKind::Bool, TokenKind::Byte, TokenKind::Char, TokenKind::Float, TokenKind::Int, TokenKind::String, TokenKind::Thread, TokenKind::Posit, TokenKind::Uint, TokenKind::Void, TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32)
                 return (Tokens.Kind::Type, true);
             case (TokenKind::LeftParen, TokenKind::RightParen, TokenKind::LeftBrace, TokenKind::RightBrace, TokenKind::LeftBracket, TokenKind::RightBracket, TokenKind::Comma, TokenKind::SemiColon, TokenKind::Period, TokenKind::ColonColon)
                 return (Tokens.Kind::Keyword, false);

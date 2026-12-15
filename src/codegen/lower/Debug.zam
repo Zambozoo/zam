@@ -2,8 +2,10 @@ import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
     "../../syntax/Path.zam";
+    "../../syntax/TokenKind.zam";
     ast = "../../syntax/ast/*";
     "../../semantic/Members.zam";
+    "../../semantic/Numbers.zam";
     "../../semantic/Type.zam";
     "../ir/IrType.zam";
     "../ir/Module.zam";
@@ -119,15 +121,22 @@ public class Debug {
             }
         }
         var Expressions.Kind k = this.kind(t);
+        var TokenKind keyword = Expressions::numberKeyword(t);
+        var uint bits = Numbers::Bits(keyword);
+        if(bits == 0U) {
+            bits = 64U;
+        }
         var uint md = 0U;
         if(k == Expressions.Kind::Int) {
-            md = this.base(key, "DW_ATE_signed", 64U);
+            md = this.base(key, "DW_ATE_signed", bits);
         } else if(k == Expressions.Kind::Uint) {
-            md = this.base(key, "DW_ATE_unsigned", 64U);
+            md = this.base(key, "DW_ATE_unsigned", bits);
         } else if(k == Expressions.Kind::Bool) {
             md = this.base(key, "DW_ATE_boolean", 8U);
+        } else if(keyword == TokenKind::Float8) {
+            md = this.base(key, "DW_ATE_unsigned", bits);
         } else if(k == Expressions.Kind::Float) {
-            md = this.base(key, "DW_ATE_float", 64U);
+            md = this.base(key, "DW_ATE_float", bits);
         } else if(k == Expressions.Kind::Char) {
             md = this.base(key, "DW_ATE_UTF", 32U);
         } else if(k == Expressions.Kind::Byte) {

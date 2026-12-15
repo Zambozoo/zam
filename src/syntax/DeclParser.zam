@@ -551,8 +551,9 @@ public namespace DeclParser {
     // backings answers the primitives an enum may be backed by
     fun TreeSet[TokenKind]*() backings = () {
         if(DeclParser::backingsSet == null) {
-            DeclParser::backingsSet = TreeSet::[TokenKind]New(8U, TokenKind::Bool, TokenKind::Char, TokenKind::Byte,
-                TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::String);
+            DeclParser::backingsSet = TreeSet::[TokenKind]New(19U, TokenKind::Bool, TokenKind::Char, TokenKind::Byte,
+                TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::String,
+                TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32);
         }
         return DeclParser::backingsSet;
     }

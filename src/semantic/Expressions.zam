@@ -8,6 +8,7 @@ import {
     "Access.zam";
     "Members.zam";
     "Model.zam";
+    "Numbers.zam";
     "Statements.zam";
     "Static.zam";
     "Subtyping.zam";
@@ -329,9 +330,15 @@ public class Expressions {
                 if(!this.requireAnyOf(e, ts, 0U, name, Expressions::bitwise())) {
                     return (null, false);
                 }
-                return (Subtyping::StripConst(ts.Get(0U)), true);
+                return (this.widest(xs, ts, false), true);
             }
-            case (TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater, TokenKind::Percent) {
+            case (TokenKind::Percent) {
+                if(!this.requireAnyOf(e, ts, 0U, name, Expressions::integral())) {
+                    return (null, false);
+                }
+                return (this.widest(xs, ts, false), true);
+            }
+            case (TokenKind::LessLess, TokenKind::GreaterGreater, TokenKind::GreaterGreaterGreater) {
                 if(!this.requireAnyOf(e, ts, 0U, name, Expressions::integral())) {
                     return (null, false);
                 }
@@ -551,24 +558,48 @@ public class Expressions {
 
     // requireAllSame answers the first operand's type without const if it is a number and every other operand has it
     fun (Type*, bool)(ast.Expr*, ArrList[Type*]*, str) requireAllSame = (e, ts, name) {
-        var Type* got = Subtyping::StripConst(ts.Get(0U));
+        var ArrList[ast.Expr*]* xs = null;
+        if(e.kind == ast.Expr.Kind::NAry) {
+            xs = e{ast.Expr.NAry*}.operands;
+        }
+        var Type* got = this.widest(xs, ts, true);
+        if(got == null) {
+            got = this.widest(xs, ts, false);
+        }
         if(!Expressions::numeric(got)) {
             return this.fail(e.start, "operand of " + name + " has unsupported type " + ts.Get(0U).Text());
         }
-        for(var uint i = 1U; i < ts.Len(); i++) {
-            if(!this.subtyping.Equal(Subtyping::StripConst(ts.Get(i)), got)) {
+        for(var uint i = 0U; i < ts.Len(); i++) {
+            var Type* t = Subtyping::StripConst(ts.Get(i));
+            var bool fits = xs != null && Expressions::Fits(xs.Get(i), got);
+            if(!this.subtyping.Equal(t, got) && !Subtyping::widens(t, got) && !fits) {
                 return this.fail(e.start, "operands of " + name + " must all be " + got.Text() + ", got " + ts.Get(i).Text());
             }
         }
         return (got, true);
     }
 
+    // widest answers the widest type among ts that every other of one family widens to, passing over the operands of xs that are literals unless literals is false, or null when every operand was passed over
+    fun Type*(ArrList[ast.Expr*]*, ArrList[Type*]*, bool) widest = (xs, ts, literals) {
+        var Type* got = null;
+        for(var uint i = 0U; i < ts.Len(); i++) {
+            var Type* t = Subtyping::StripConst(ts.Get(i));
+            if(literals && xs != null && Numbers::Literal(xs.Get(i))) {
+                continue;
+            } else if(got == null || Subtyping::widens(got, t)) {
+                got = t;
+            }
+        }
+        return got;
+    }
+
+
     // requireComparable reports whether ts is two operands comparable with each other
     fun bool(ast.Expr*, ArrList[Type*]*, str) requireComparable = (e, ts, name) {
         if(ts.Len() != 2U) {
             this.checker.fail(e.start, name + " compares two operands, got " + ts.Len(){str});
             return false;
-        } else if(!this.Comparable(ts.Get(0U), ts.Get(1U))) {
+        } else if(!this.Comparable(ts.Get(0U), ts.Get(1U)) && !Expressions::literalFits(e, ts)) {
             this.checker.fail(e.start, "operands of " + name + " are not comparable: " + ts.Get(0U).Text() + " and " + ts.Get(1U).Text());
             return false;
         }
@@ -606,7 +637,42 @@ public class Expressions {
                 return true;
             }
         }
-        return t == null || this.subtyping.Is(t, target);
+        return t == null || this.subtyping.Is(t, target) || Expressions::Fits(e, target);
+    }
+
+    // Fits reports whether e is a number literal, or one negated, whose value target holds: an integer in an integer type's range, a float within a float type's finite range, or any posit in a posit type
+    static fun bool(ast.Expr*, Type*) Fits = (e, target) {
+        var TokenKind k = Expressions::keyword(Subtyping::StripConst(target));
+        var Numbers.Family family = Numbers::FamilyOf(k);
+        var bool negative = false;
+        if(e.kind == ast.Expr.Kind::Unary && e{ast.Expr.Unary*}.operator == TokenKind::Minus) {
+            negative = true;
+            e = e{ast.Expr.Unary*}.operand;
+        }
+        if(e.kind != ast.Expr.Kind::Symbol) {
+            return false;
+        }
+        var Token* tok = e.start;
+        switch(tok.kind) {
+            case (TokenKind::IntLiteral, TokenKind::UintLiteral)
+                return Numbers::HoldsInteger(k, tok.value{uint}, negative);
+            case (TokenKind::FloatLiteral) {
+                var flt v = tok.value{flt};
+                return family == Numbers.Family::Float && v <= Numbers::FloatMax(k);
+            }
+            case (TokenKind::PositLiteral)
+                return family == Numbers.Family::Posit;
+        }
+        return false;
+    }
+
+    // literalFits reports whether one of the two operands of e, typed ts, is a literal the other's type holds
+    static fun bool(ast.Expr*, ArrList[Type*]*) literalFits = (e, ts) {
+        if(e.kind != ast.Expr.Kind::NAry) {
+            return false;
+        }
+        var ArrList[ast.Expr*]* xs = e{ast.Expr.NAry*}.operands;
+        return Expressions::Fits(xs.Get(0U), ts.Get(1U)) || Expressions::Fits(xs.Get(1U), ts.Get(0U));
     }
 
     // IsLValue reports whether e names a location that may be assigned to or addressed
@@ -879,6 +945,7 @@ public class Expressions {
             return this.Castable(backing, target);
         }
         var TokenKind tk = Expressions::keyword(target);
+        var TokenKind numberTarget = Expressions::representative(tk);
         if(tk == TokenKind::String) {
             return Expressions::keyword(src) != TokenKind::Void;
         } else if(this.subtyping.Is(src, target) || this.subtyping.Is(target, src)) {
@@ -894,19 +961,19 @@ public class Expressions {
         } else if(src.kind == Type.Kind::Function) {
             return Expressions::isVoidPointer(target);
         }
-        switch(Expressions::keyword(src)) {
+        switch(Expressions::representative(Expressions::keyword(src))) {
             case (TokenKind::Bool)
-                return tk == TokenKind::Char || tk == TokenKind::Byte || tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Float || tk == TokenKind::Posit;
+                return numberTarget == TokenKind::Char || numberTarget == TokenKind::Byte || numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Float || numberTarget == TokenKind::Posit;
             case (TokenKind::Char)
-                return tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Byte || tk == TokenKind::Bool || tk == TokenKind::Float || tk == TokenKind::Posit;
+                return numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Byte || numberTarget == TokenKind::Bool || numberTarget == TokenKind::Float || numberTarget == TokenKind::Posit;
             case (TokenKind::Byte)
-                return tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Char || tk == TokenKind::Bool || tk == TokenKind::Float || tk == TokenKind::Posit;
+                return numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Char || numberTarget == TokenKind::Bool || numberTarget == TokenKind::Float || numberTarget == TokenKind::Posit;
             case (TokenKind::Float)
-                return tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Char || tk == TokenKind::Byte || tk == TokenKind::Bool || tk == TokenKind::Posit;
+                return numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Char || numberTarget == TokenKind::Byte || numberTarget == TokenKind::Bool || numberTarget == TokenKind::Posit;
             case (TokenKind::Posit)
-                return tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Char || tk == TokenKind::Byte || tk == TokenKind::Bool || tk == TokenKind::Float;
+                return numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Char || numberTarget == TokenKind::Byte || numberTarget == TokenKind::Bool || numberTarget == TokenKind::Float;
             case (TokenKind::Int, TokenKind::Uint)
-                return tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Float || tk == TokenKind::Posit || tk == TokenKind::Char || tk == TokenKind::Byte || tk == TokenKind::Bool || Expressions::isVoidPointer(target);
+                return numberTarget == TokenKind::Int || numberTarget == TokenKind::Uint || numberTarget == TokenKind::Float || numberTarget == TokenKind::Posit || numberTarget == TokenKind::Char || numberTarget == TokenKind::Byte || numberTarget == TokenKind::Bool || Expressions::isVoidPointer(target);
             case (TokenKind::String) {
                 if(tk == TokenKind::Bool || Expressions::isVoidPointer(target)) {
                     return true;
@@ -918,6 +985,24 @@ public class Expressions {
             }
         }
         return false;
+    }
+
+    // representative answers the 64-bit member of the number family k belongs to, which casts as k does, or k itself for byte and anything that is not a number
+    static fun TokenKind(TokenKind) representative = (k) {
+        if(k == TokenKind::Byte) {
+            return k;
+        }
+        switch(Numbers::FamilyOf(k)) {
+            case (Numbers.Family::Signed)
+                return TokenKind::Int;
+            case (Numbers.Family::Unsigned)
+                return TokenKind::Uint;
+            case (Numbers.Family::Float)
+                return TokenKind::Float;
+            case (Numbers.Family::Posit)
+                return TokenKind::Posit;
+        }
+        return k;
     }
 
     // backing answers the primitive src's enum is backed by
@@ -932,7 +1017,7 @@ public class Expressions {
         }
         var Type* primitive = this.model.TypeOf(d{ast.Decl.Enum*}.primitive);
         var TokenKind tk = Expressions::keyword(Subtyping::StripConst(target));
-        if(primitive == null || !(tk == TokenKind::Bool || tk == TokenKind::Char || tk == TokenKind::Byte || tk == TokenKind::Int || tk == TokenKind::Uint || tk == TokenKind::Float || tk == TokenKind::Posit || tk == TokenKind::String)) {
+        if(primitive == null || !(tk == TokenKind::Bool || tk == TokenKind::Char || tk == TokenKind::String || Numbers::FamilyOf(tk) != Numbers.Family::None)) {
             return null;
         } else if(tk == TokenKind::String && Expressions::keyword(primitive) != TokenKind::String) {
             return null;
@@ -1043,7 +1128,7 @@ public class Expressions {
 
     static fun bool(Type*) isInteger = (t) {
         var TokenKind k = Expressions::keyword(Subtyping::StripConst(t));
-        return k == TokenKind::Int || k == TokenKind::Uint;
+        return Numbers::Integral(k) && k != TokenKind::Byte;
     }
 
     static fun bool(Type*) isConst = (t) {
@@ -1102,16 +1187,19 @@ public class Expressions {
     }
 
     static fun ArrList[TokenKind]*() bitwise = () {
-        return ArrList::[TokenKind]New(5U, TokenKind::Bool, TokenKind::Int, TokenKind::Uint, TokenKind::Char, TokenKind::Byte);
+        var ArrList[TokenKind]* kinds = Expressions::integral();
+        kinds.AddLast(TokenKind::Bool);
+        return kinds;
     }
 
     static fun ArrList[TokenKind]*() integral = () {
-        return ArrList::[TokenKind]New(4U, TokenKind::Int, TokenKind::Uint, TokenKind::Char, TokenKind::Byte);
+        return ArrList::[TokenKind]New(9U, TokenKind::Int, TokenKind::Uint, TokenKind::Char, TokenKind::Byte, TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32);
     }
 
     // numeric reports whether t without const is a number
     static fun bool(Type*) numeric = (t) {
-        return Expressions::among(t, ArrList::[TokenKind]New(6U, TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::Char, TokenKind::Byte));
+        var TokenKind k = Expressions::keyword(Subtyping::StripConst(t));
+        return k == TokenKind::Char || Numbers::FamilyOf(k) != Numbers.Family::None;
     }
 
     // binaryName answers what Go names the operator op

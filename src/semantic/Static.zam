@@ -219,7 +219,7 @@ public class Static {
         if(f.value != null) {
             var Type* primitive = this.model.TypeOf(d.primitive);
             var Type* checked, bool ok = this.statements.Expression(f.value, scopes);
-            if(ok && checked != null && primitive != null && !this.subtyping.Is(checked, Expressions::InitTarget(primitive))) {
+            if(ok && checked != null && primitive != null && !this.subtyping.Is(checked, Expressions::InitTarget(primitive)) && !Expressions::Fits(f.value, primitive)) {
                 this.fail(f.start, "enum value " + name + "::" + f.name.value{str} + " is not a subtype of " + primitive.Text());
             }
             return;

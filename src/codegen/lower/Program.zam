@@ -197,6 +197,8 @@ public class Program {
         p.declare("zam_posit_from_uint", i64, ArrList::[IrType*]New(1U, i64), false);
         p.declare("zam_posit_from_double", i64, ArrList::[IrType*]New(1U, IrType::Double()), false);
         p.declare("zam_posit_to_int", i64, ArrList::[IrType*]New(1U, i64), false);
+        p.declare("zam_posit_narrow", i64, ArrList::[IrType*]New(2U, i64, i64), false);
+        p.declare("zamrt_flt8_round", i64, ArrList::[IrType*]New(1U, i64), false);
         p.declare("zam_posit_to_uint", i64, ArrList::[IrType*]New(1U, i64), false);
         p.declare("zam_posit_to_double", IrType::Double(), ArrList::[IrType*]New(1U, i64), false);
         p.declare("llvm.fptosi.sat.i64.f64", i64, ArrList::[IrType*]New(1U, IrType::Double()), false);

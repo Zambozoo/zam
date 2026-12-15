@@ -998,3 +998,27 @@ UNARY(zam_posit_atanh, {
     Big ratio = bigDiv(bigScale(value, 1), bigSub(BIG_ONE, value));
     return bigToPosit(bigScale(bigLog1p(ratio), -1));
 })
+
+// A posit of fewer bits with the same es is a 64-bit one whose low bits are
+// zero, so rounding to one rounds the magnitude's pattern and saturates: the
+// smallest nonzero pattern for what is not zero, the largest for what would
+// carry into the sign.
+ZamPosit zam_posit_narrow(ZamPosit p, uint64_t bits) {
+    if (p == 0 || p == ZAMPOSIT_NAR || bits >= 64)
+        return p;
+    bool negative = (int64_t)p < 0;
+    uint64_t magnitude = negative ? (uint64_t)0 - p : p;
+    uint64_t shift = 64 - bits;
+    uint64_t kept = magnitude >> shift;
+    uint64_t rest = magnitude & ((UINT64_C(1) << shift) - 1);
+    uint64_t half = UINT64_C(1) << (shift - 1);
+    if (rest > half || (rest == half && (kept & 1) != 0))
+        kept++;
+    uint64_t most = (UINT64_C(1) << (bits - 1)) - 1;
+    if (kept == 0)
+        kept = 1;
+    else if (kept > most)
+        kept = most;
+    uint64_t rounded = kept << shift;
+    return negative ? (uint64_t)0 - rounded : rounded;
+}

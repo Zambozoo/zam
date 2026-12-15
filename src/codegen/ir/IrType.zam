@@ -13,7 +13,9 @@ public class IrType {
         Array(4),
         Struct(5),
         Function(6),
-        Metadata(7);
+        Metadata(7),
+        Float(8),
+        Half(9);
     }
 
     public var Kind kind;
@@ -51,6 +53,14 @@ public class IrType {
 
     public static fun IrType*() Double = () {
         return IrType::of(Kind::Double);
+    }
+
+    public static fun IrType*() Float = () {
+        return IrType::of(Kind::Float);
+    }
+
+    public static fun IrType*() Half = () {
+        return IrType::of(Kind::Half);
     }
 
     public static fun IrType*() Metadata = () {
@@ -99,6 +109,10 @@ public class IrType {
                 return "i" + this.bits{str};
             case (Kind::Double)
                 return "double";
+            case (Kind::Float)
+                return "float";
+            case (Kind::Half)
+                return "half";
             case (Kind::Ptr)
                 return "ptr";
             case (Kind::Metadata)
