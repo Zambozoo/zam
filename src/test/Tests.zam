@@ -46,27 +46,27 @@ public namespace Tests {
     public fun (Tests.Prepared*, ArrList[Err*]*)(Command*, ProjectParser.Program*, ArrList[str]*, SourceProvider*, ProjectParser.PackageProvider*) Prepare = (cmd, program, paths, sources, packages) {
         var Regex* pattern, Err* err = Regex::Compile(cmd.runPattern);
         if(err != null) {
-            return (null, ArrList::[Err*]New(1U, err));
+            return (null, ArrList::[Err*]New(1, err));
         }
         var ArrList[TestFiles.File*]* files;
         files, err = TestFiles::Discover(program, paths, pattern);
         if(err != null) {
-            return (null, ArrList::[Err*]New(1U, err));
-        } else if(files.Len() == 0U) {
-            return (null, ArrList::[Err*]New(1U, Errs::NoTests));
+            return (null, ArrList::[Err*]New(1, err));
+        } else if(files.Len() == 0) {
+            return (null, ArrList::[Err*]New(1, Errs::NoTests));
         }
-        var str runner = Runner::PathFor(files.Get(0U).path);
+        var str runner = Runner::PathFor(files.Get(0).path);
         if(FS::Exists(runner)) {
-            return (null, ArrList::[Err*]New(1U, Errs::RunnerExists(runner)));
+            return (null, ArrList::[Err*]New(1, Errs::RunnerExists(runner)));
         }
         var str source;
         source, err = Runner::Source(files);
         if(err != null) {
-            return (null, ArrList::[Err*]New(1U, err));
+            return (null, ArrList::[Err*]New(1, err));
         }
         var ProjectParser* parser = ProjectParser::New(Runner.Sources::New(sources, runner, source), packages, cmd.maxThreads{uint}, cmd.noProject, cmd.writeProject);
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = parser.Parse(runner, Arr::[str]New(0U));
-        if(parsed.1.Len() > 0U) {
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = parser.Parse(runner, Arr::[str]New(0));
+        if(parsed.1.Len() > 0) {
             return (null, parsed.1);
         }
         var Tests.Prepared* p = new(Tests.Prepared);
@@ -127,10 +127,10 @@ public namespace Tests {
         if(err == null) {
             cwd = FS::ToSlash(wd);
         }
-        var ArrList[thread[Tests.Result*]]* running = ArrList::[thread[Tests.Result*]]New(0U);
+        var ArrList[thread[Tests.Result*]]* running = ArrList::[thread[Tests.Result*]]New(0);
         var uint window = cmd.parallel{uint};
         var bool passed = true;
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             for(var uint next = running.Len(); next < files.Len() && next < i + window; next++) {
                 var str cover = "";
                 if(cmd.coverProfile != "") {
@@ -140,7 +140,7 @@ public namespace Tests {
             }
             var Tests.Result* r = wait(running.Get(i));
             if(r.err != null) {
-                for(var uint j = i + 1U; j < running.Len(); j++) {
+                for(var uint j = i + 1; j < running.Len(); j++) {
                     wait(running.Get(j));
                 }
                 return (false, r.err);
@@ -163,8 +163,8 @@ public namespace Tests {
         if(cmd.coverProfile == "") {
             return (passed, null);
         }
-        var ArrList[str]* runs = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < files.Len(); i++) {
+        var ArrList[str]* runs = ArrList::[str]New(0);
+        for(var uint i = 0; i < files.Len(); i++) {
             runs.AddLast(Tests::coverFile(linked.dir, i));
         }
         return (passed, Tests::WriteCoverage(cmd.coverProfile, linked.covered, runs));
@@ -178,7 +178,7 @@ public namespace Tests {
     // WriteCoverage writes the coverage of statements that the processes recorded in runs to path as LCOV
     public fun Err*(str, ArrList[Collect.Statement*]*, ArrList[str]*) WriteCoverage = (path, statements, runs) {
         var bool* ran = new(bool, statements.Len());
-        for(var uint i = 0U; i < runs.Len(); i++) {
+        for(var uint i = 0; i < runs.Len(); i++) {
             if(!FS::Exists(runs.Get(i))) {
                 continue;
             }
@@ -190,19 +190,19 @@ public namespace Tests {
             if(bytes.1 != statements.Len()) {
                 return StrErr::New("coverage of " + bytes.1{str} + " statements recorded for " + statements.Len(){str});
             }
-            for(var uint j = 0U; j < bytes.1; j++) {
+            for(var uint j = 0; j < bytes.1; j++) {
                 ran[j] = ran[j] || bytes.0[j] != 0{byte};
             }
         }
 
         var str profile = "";
-        var uint covered = 0U;
-        var uint at = 0U;
+        var uint covered = 0;
+        var uint at = 0;
         for(; at < statements.Len();) {
             var str file = statements.Get(at).path;
             var str records = "";
-            var uint found = 0U;
-            var uint hit = 0U;
+            var uint found = 0;
+            var uint hit = 0;
             for(; at < statements.Len() && statements.Get(at).path == file;) {
                 var uint line = statements.Get(at).line;
                 var bool lineRan = false;
@@ -225,28 +225,28 @@ public namespace Tests {
             return StrErr::New("cannot write coverage: " + written.Err());
         }
 
-        if(statements.Len() == 0U) {
+        if(statements.Len() == 0) {
             File::StdOut.WriteStr("coverage: [no statements]\n");
         } else {
-            File::StdOut.WriteStr("coverage: " + Flts::Fixed(100.0 * covered{flt} / statements.Len(){flt}, 1U) + "% of statements\n");
+            File::StdOut.WriteStr("coverage: " + Flts::Fixed(100.0 * covered{flt} / statements.Len(){flt}, 1) + "% of statements\n");
         }
         return null;
     }
 
     // runFile runs the tests of the file at index in binar and writing its coverage
     fun Tests.Result*(str, uint, Arr[str]*, str) runFile = (binary, index, args, cover) {
-        var ArrList[str]* argv = ArrList::[str]New(2U, FS::FromSlash(binary), index{str});
-        for(var uint i = 0U; i < args.Len(); i++) {
+        var ArrList[str]* argv = ArrList::[str]New(2, FS::FromSlash(binary), index{str});
+        for(var uint i = 0; i < args.Len(); i++) {
             argv.AddLast(args.Get(i));
         }
         var Time start = Time::Now();
         var Tests.Result* r = new(Tests.Result);
         r.ending = "";
-        var Arr[str]* env = Arr::[str]New(0U);
+        var Arr[str]* env = Arr::[str]New(0);
         if(cover != "") {
-            env = Arr::[str]New(1U, Tests::CoverageVariable + "=" + FS::FromSlash(cover));
+            env = Arr::[str]New(1, Tests::CoverageVariable + "=" + FS::FromSlash(cover));
         }
-        var Process.Child* child, Err* err = Process::Start("", argv.Arr(), env, Process.Stdio::Combine, Arr::[System.Signal]New(0U));
+        var Process.Child* child, Err* err = Process::Start("", argv.Arr(), env, Process.Stdio::Combine, Arr::[System.Signal]New(0));
         if(err != null) {
             r.duration = Time::Since(start);
             r.err = StrErr::New("cannot run tests: " + err.Err());
@@ -278,17 +278,17 @@ public namespace Tests {
 
     // WindowsStatus answers a Windows process's exit code as a POSIX status
     public fun (int, str)(int) WindowsStatus = (code) {
-        var uint c = code{uint} & 4294967295U;
-        if(c >= 3221225472U && c < 3489660928U) {
+        var uint c = code{uint32};
+        if(c >= 3221225472 && c < 3489660928) {
             var str digits = "0123456789abcdef";
             var str hex = "";
-            for(var uint i = 0U; i < 8U; i++) {
-                var uint digit = (c >> ((7U - i) * 4U)) & 15U;
-                hex = hex + Strs::Slice(digits, digit, digit + 1U);
+            for(var uint i = 0; i < 8; i++) {
+                var uint digit = (c >> ((7 - i) * 4)) & 15;
+                hex = hex + Strs::Slice(digits, digit, digit + 1);
             }
             return (-1, "exception 0x" + hex);
         }
-        return ((c & 255U){int}, "");
+        return (c{byte}{int}, "");
     }
 
     // milliseconds writes d rounded to the millisecond
@@ -303,7 +303,7 @@ public namespace Tests {
         }
         var Arr[str]* from = Tests::parts(dir);
         var Arr[str]* to = Tests::parts(path);
-        var uint common = 0U;
+        var uint common = 0;
         for(; common < from.Len() && common < to.Len() && from.Get(common) == to.Get(common); common++) {}
         var str out = "";
         for(var uint i = common; i < from.Len(); i++) {
@@ -322,17 +322,17 @@ public namespace Tests {
     fun Arr[str]*(str) parts = (path) {
         var str clean = io.Paths::Clean(path);
         clean = Strs::Slice(clean, Strs::ByteLen(io.Paths::Volume(clean)), Strs::ByteLen(clean));
-        var ArrList[str]* names = ArrList::[str]New(0U);
+        var ArrList[str]* names = ArrList::[str]New(0);
         var str name = "";
         var (byte*, uint) bytes = Strs::ToBytes(clean);
-        for(var uint i = 0U; i <= bytes.1; i++) {
+        for(var uint i = 0; i <= bytes.1; i++) {
             if(i == bytes.1 || bytes.0[i] == '/'{byte}) {
                 if(name != "") {
                     names.AddLast(name);
                 }
                 name = "";
             } else {
-                name = name + Strs::Slice(clean, i, i + 1U);
+                name = name + Strs::Slice(clean, i, i + 1);
             }
         }
         return names.Arr();

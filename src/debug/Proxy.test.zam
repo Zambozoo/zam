@@ -39,7 +39,7 @@ public namespace ProxyTest {
         FS::WriteFile(Paths::Join(dir, "echo.c"), ProxyTest::echo);
         var str binary = Build::Executable(host, Paths::Join(dir, "echo"));
         var Process.Result cc;
-        cc, err = Process::Run(dir, Arr::[str]New(7U, "zig", "cc", "-target", host.zig, "echo.c", "-o", FS::FromSlash(binary)), Zig::Env(dir));
+        cc, err = Process::Run(dir, Arr::[str]New(7, "zig", "cc", "-target", host.zig, "echo.c", "-o", FS::FromSlash(binary)), Zig::Env(dir));
         if(err != null) {
             return ("", err);
         }
@@ -89,8 +89,8 @@ public namespace ProxyTest {
         Assert::True(FS::Exists(launch.Get("program").0.AsStr()), launch.Str());
         Assert::[str]Equal("[\"a\"]", launch.Get("args").0.Str());
         Assert::[str]Equal(dir, launch.Get("cwd").0.AsStr());
-        Assert::[str]Equal("breakpoint set --one-shot true --name Main.main", launch.Get("preRunCommands").0.At(0U).AsStr());
-        Assert::[str]Equal("command script import " + Strs::Quote(FS::FromSlash(Paths::Join(runtime, "zam_lldb.py"))), launch.Get("initCommands").0.At(0U).AsStr());
+        Assert::[str]Equal("breakpoint set --one-shot true --name Main.main", launch.Get("preRunCommands").0.At(0).AsStr());
+        Assert::[str]Equal("command script import " + Strs::Quote(FS::FromSlash(Paths::Join(runtime, "zam_lldb.py"))), launch.Get("initCommands").0.At(0).AsStr());
 
         var JSON* failed = ProxyTest::exchange(editor, replies, "{\"seq\":4,\"type\":\"request\",\"command\":\"launch\",\"arguments\":{\"program\":" + Strs::Quote(broken) + "}}");
         Assert::False(failed.Get("success").0.AsBool(), failed.Str());

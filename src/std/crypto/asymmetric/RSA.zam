@@ -17,7 +17,7 @@ public namespace RSA {
 
     // Generate makes a private key of bits bits, at least 2048.
     public static fun (Key*, Err*)(uint) Generate = (bits) {
-        if(bits < 2048U) {
+        if(bits < 2048) {
             var (Key*, Err*) out;
             out.0 = null;
             out.1 = StrErr::New("RSA keys are at least 2048 bits");
@@ -56,8 +56,8 @@ public namespace RSA {
             out.1 = e;
             return out;
         }
-        var uint h = 0U;
-        var uint len = 0U;
+        var uint h = 0;
+        var uint len = 0;
         var str errStr;
         native(STD_PKEY_OAEP){void(uint, byte, bool, byte*, uint, uint*, uint*, str*)}(key.handle, digest{byte}, decrypt, b, n, &h, &len, &errStr);
         return Key::take(h, len, errStr);

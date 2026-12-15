@@ -36,6 +36,6 @@ public namespace HKDF {
 
     // Expand expands a pseudorandom key and info to length bytes.
     public static fun (Arr[byte]*, Err*)(Digest.Kind, byte*, uint, byte*, uint, uint) Expand = (kind, prk, prkLen, info, infoLen, length) {
-        return HKDF::derive(kind, 2, prk, prkLen, null, 0U, info, infoLen, length);
+        return HKDF::derive(kind, 2, prk, prkLen, null, 0, info, infoLen, length);
     }
 }

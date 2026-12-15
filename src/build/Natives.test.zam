@@ -31,9 +31,9 @@ public namespace NativesTest {
         var ArrList[str]* objects;
         objects, err = Natives::Compile(project, dir, host, pack.0, Runtime::Dir(System::Env("ZAM_STD").0), dir);
         if(Assert::True(err == null, err == null ? "" : err.Err()) && Assert::True(objects.Len() == 1U, "one native compiles to no object")) {
-            Assert::True(FS::Exists(objects.Get(0U)), objects.Get(0U));
+            Assert::True(FS::Exists(objects.Get(0)), objects.Get(0));
         }
-        Assert::True(Natives::Links(project).Len() == 1U && Natives::Links(project).Get(0U) == "-lm", "the native links are not passed on");
+        Assert::True(Natives::Links(project).Len() == 1 && Natives::Links(project).Get(0) == "-lm", "the native links are not passed on");
         FS::RemoveAll(dir);
     }
 
@@ -47,6 +47,6 @@ public namespace NativesTest {
 
     public fun void(uint, str...) None = (argC, argV) {
         var ArrList[str]* objects, Err* err = Natives::Compile(null, FS::TempDir(), Target::Parse("aarch64-macos").0, "", "", FS::TempDir());
-        Assert::True(err == null && objects.Len() == 0U, "a project without natives compiles something");
+        Assert::True(err == null && objects.Len() == 0, "a project without natives compiles something");
     }
 }

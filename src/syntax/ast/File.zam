@@ -26,7 +26,7 @@ public class File {
 
     public fun str() Str = () {
         var str out = "(file";
-        for(var uint i = 0U; i < this.imports.Len(); i++) {
+        for(var uint i = 0; i < this.imports.Len(); i++) {
             out = out + " " + this.imports.Get(i).Str();
         }
         if(this.decl != null) {

@@ -44,7 +44,7 @@ public namespace Strs {
         var Splits* it = new(Splits);
         it.s = s;
         it.sep = sep;
-        it.start = 0U;
+        it.start = 0;
         it.done = false;
         return it;
     }
@@ -63,7 +63,7 @@ public namespace Strs {
             for(var uint i = this.start; i < b.1; i++) {
                 if(b.0[i] == this.sep) {
                     var str run = Strs::FromBytes(&(b.0[this.start]), i - this.start);
-                    this.start = i + 1U;
+                    this.start = i + 1;
                     return (run, true);
                 }
             }
@@ -75,7 +75,7 @@ public namespace Strs {
     public static fun Iter*(str) Iter = (s) {
         var Iter* it = new(Iter);
         it.s = s;
-        it.i = 0U;
+        it.i = 0;
         return it;
     }
 
@@ -102,19 +102,19 @@ public namespace Strs {
         // the last byte when that code point does not end where it stands.
         public fun (char, bool)() Prev = () {
             var (char, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }
             var (byte*, uint) b = Strs::ToBytes(this.s);
-            var uint start = this.i - 1U;
-            for(var uint k = 0U; k < UTF8::MaxBytes - 1U && start > 0U && UTF8::IsContinuation(b.0[start]); k++) {
+            var uint start = this.i - 1;
+            for(var uint k = 0; k < UTF8::MaxBytes - 1 && start > 0 && UTF8::IsContinuation(b.0[start]); k++) {
                 start--;
             }
             var (uint, uint) d = Strs::decodeAt(b.0, b.1, start);
             if(start + d.1 != this.i) {
                 d.0 = UTF8::Replacement{int}{uint};
-                start = this.i - 1U;
+                start = this.i - 1;
             }
             p.0 = d.0{int}{char};
             p.1 = true;
@@ -126,8 +126,8 @@ public namespace Strs {
     // decode decodes the n UTF-8 bytes at b into out, unless out is null, and
     // answers how many code points they hold.
     private static fun uint(byte*, uint, char*) decode = (b, n, out) {
-        var uint count = 0U;
-        for(var uint i = 0U; i < n;) {
+        var uint count = 0;
+        for(var uint i = 0; i < n;) {
             var (uint, uint) d = Strs::decodeAt(b, n, i);
             if(out != null) {
                 out[count] = d.0{int}{char};
@@ -145,7 +145,7 @@ public namespace Strs {
         var (char, uint, UTF8.Status) d = UTF8::Decode(b, n, i);
         var (uint, uint) out;
         out.0 = UTF8::Replacement{int}{uint};
-        out.1 = 1U;
+        out.1 = 1;
         if(d.2 == UTF8.Status::Valid) {
             out.0 = d.0{int}{uint};
             out.1 = d.1;
@@ -156,12 +156,12 @@ public namespace Strs {
     // ToChars encodes a run of code points as a fresh UTF-8 str. A code point
     // past U+10FFFF or in the surrogate range has no encoding and panics.
     public static fun str(char*, uint) ToChars = (cs, n) {
-        var byte* b = new(byte, n * UTF8::MaxBytes + 1U);
+        var byte* b = new(byte, n * UTF8::MaxBytes + 1);
         defer free(b);
-        var uint o = 0U;
-        for(var uint k = 0U; k < n; k++) {
+        var uint o = 0;
+        for(var uint k = 0; k < n; k++) {
             var uint size = UTF8::Encode(cs[k], b + o);
-            if(size == 0U) {
+            if(size == 0) {
                 native(STD_SYSTEM_PANIC){void(str)}("Strs.ToChars: invalid code point");
             }
             o = o + size;
@@ -188,20 +188,20 @@ public namespace Strs {
     public static fun Arr[str]*(str, byte) Split = (s, sep) {
         var (byte*, uint) p = Strs::ToBytes(s);
         var uint n = p.1;
-        var uint count = 1U;
-        for(var uint i = 0U; i < n; i++) {
+        var uint count = 1;
+        for(var uint i = 0; i < n; i++) {
             if(p.0[i] == sep) {
                 count++;
             }
         }
         var Arr[str]* out = Arr::[str]New(count, new(str, count)...);
-        var uint start = 0U;
-        var uint k = 0U;
-        for(var uint i = 0U; i <= n; i++) {
+        var uint start = 0;
+        var uint k = 0;
+        for(var uint i = 0; i <= n; i++) {
             if(i == n || p.0[i] == sep) {
                 out.Set(k, Strs::FromBytes(&(p.0[start]), i - start));
                 k++;
-                start = i + 1U;
+                start = i + 1;
             }
         }
         return out;
@@ -221,7 +221,7 @@ public namespace Strs {
     public static fun bool(str, str) HasPrefix = (s, prefix) {
         var (byte*, uint) a = Strs::ToBytes(s);
         var (byte*, uint) b = Strs::ToBytes(prefix);
-        return Strs::matchAt(a.0, a.1, b.0, b.1, 0U);
+        return Strs::matchAt(a.0, a.1, b.0, b.1, 0);
     }
 
     // HasSuffix reports whether s ends with suffix.
@@ -238,11 +238,11 @@ public namespace Strs {
     // whether there is one. An empty sub is found at the start.
     public static fun (uint, bool)(str, str) Index = (s, sub) {
         var (uint, bool) found;
-        found.0 = 0U;
+        found.0 = 0;
         found.1 = false;
         var (byte*, uint) a = Strs::ToBytes(s);
         var (byte*, uint) b = Strs::ToBytes(sub);
-        for(var uint i = 0U; i + b.1 <= a.1; i++) {
+        for(var uint i = 0; i + b.1 <= a.1; i++) {
             if(Strs::matchAt(a.0, a.1, b.0, b.1, i)) {
                 found.0 = i;
                 found.1 = true;
@@ -263,7 +263,7 @@ public namespace Strs {
         if(at + n > m) {
             return false;
         }
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             if(a[at + i]{int} != b[i]{int}) {
                 return false;
             }
@@ -275,11 +275,11 @@ public namespace Strs {
     // either end.
     public static fun str(str) TrimSpace = (s) {
         var (byte*, uint) p = Strs::ToBytes(s);
-        var uint start = 0U;
+        var uint start = 0;
         var uint end = p.1;
         for(; start < end && Strs::isSpace(p.0[start]{int}); start++) {
         }
-        for(; end > start && Strs::isSpace(p.0[end - 1U]{int}); end--) {
+        for(; end > start && Strs::isSpace(p.0[end - 1]{int}); end--) {
         }
         return Strs::FromBytes(&(p.0[start]), end - start);
     }
@@ -292,9 +292,9 @@ public namespace Strs {
     // every other byte as it was.
     public static fun str(str) ToUpper = (s) {
         var (byte*, uint) p = Strs::ToBytes(s);
-        var byte* out = new(byte, p.1 + 1U);
+        var byte* out = new(byte, p.1 + 1);
         defer free(out);
-        for(var uint i = 0U; i < p.1; i++) {
+        for(var uint i = 0; i < p.1; i++) {
             var int c = p.0[i]{int};
             if(c >= 'a'{int} && c <= 'z'{int}) {
                 c = c - 'a'{int} + 'A'{int};
@@ -311,21 +311,21 @@ public namespace Strs {
         out.0 = 0;
         out.1 = null;
         var (byte*, uint) p = Strs::ToBytes(s);
-        var uint i = 0U;
+        var uint i = 0;
         var bool negative = false;
-        if(p.1 > 0U && (p.0[0U]{int} == '-'{int} || p.0[0U]{int} == '+'{int})) {
-            negative = p.0[0U]{int} == '-'{int};
-            i = 1U;
+        if(p.1 > 0 && (p.0[0]{int} == '-'{int} || p.0[0]{int} == '+'{int})) {
+            negative = p.0[0]{int} == '-'{int};
+            i = 1;
         }
         if(i == p.1) {
             out.1 = StrErr::New("invalid integer \"" + s + "\"");
             return out;
         }
-        var uint limit = 9223372036854775807U;
+        var uint limit = 9223372036854775807;
         if(negative) {
-            limit = limit + 1U;
+            limit = limit + 1;
         }
-        var uint acc = 0U;
+        var uint acc = 0;
         for(; i < p.1; i++) {
             var int c = p.0[i]{int};
             if(c < '0'{int} || c > '9'{int}) {
@@ -333,11 +333,11 @@ public namespace Strs {
                 return out;
             }
             var uint d = (c - '0'{int}){uint};
-            if(acc > (limit - d) / 10U) {
+            if(acc > (limit - d) / 10) {
                 out.1 = StrErr::New("integer out of range \"" + s + "\"");
                 return out;
             }
-            acc = acc * 10U + d;
+            acc = acc * 10 + d;
         }
         if(!negative) {
             out.0 = acc{int};
@@ -368,7 +368,7 @@ public namespace Strs {
     // Repeat returns s written n times in a row.
     public static fun str(str, uint) Repeat = (s, n) {
         var str out = "";
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             out = out + s;
         }
         return out;
@@ -379,7 +379,7 @@ public namespace Strs {
     public static fun str(str) Quote = (s) {
         var (byte*, uint) p = Strs::ToBytes(s);
         var str out = "\"";
-        for(var uint i = 0U; i < p.1; i++) {
+        for(var uint i = 0; i < p.1; i++) {
             var int c = p.0[i]{int};
             if(c == '"'{int}) {
                 out = out + "\\\"";
@@ -392,7 +392,7 @@ public namespace Strs {
             } else if(c == '\r'{int}) {
                 out = out + "\\r";
             } else {
-                out = out + Strs::FromBytes(&(p.0[i]), 1U);
+                out = out + Strs::FromBytes(&(p.0[i]), 1);
             }
         }
         return out + "\"";
@@ -415,26 +415,26 @@ public namespace Strs {
         var byte* b = fmtBytes.0;
         var uint n = fmtBytes.1;
 
-        for (var uint i = 0U; i < n; ) {
+        for (var uint i = 0; i < n; ) {
             if (b[i]{int} != '%'{int}) {
                 var uint start = i;
-                for (; i < n; i = i + 1U) {
+                for (; i < n; i = i + 1) {
                     if (b[i]{int} == '%'{int}) {
                         break;
                     }
                 }
                 result = result + Strs::FromBytes(b + start, i - start);
             } else {
-                i = i + 1U;
+                i = i + 1;
                 if (i >= n) {
                     result = result + "%";
                 } else if (b[i]{int} == '%'{int}) {
                     result = result + "%";
-                    i = i + 1U;
+                    i = i + 1;
                 } else {
                     result = result + args[argIndex]{str};
                     argIndex = argIndex + 1;
-                    i = i + 1U;
+                    i = i + 1;
                 }
             }
         }

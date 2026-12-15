@@ -28,7 +28,7 @@ public class RuneReader {
         var (byte*, uint) b = Strs::ToBytes(source);
         rr.bytes = b.0;
         rr.len = b.1;
-        rr.buf = ArrList::[char]New(0U);
+        rr.buf = ArrList::[char]New(0);
         return rr;
     }
 
@@ -58,11 +58,11 @@ public class RuneReader {
 
     // Advance drops the next n chars, stopping at the end of the source
     public fun void(uint) Advance = (n) {
-        for(var uint i = 0U; i < n; i++) {
-            if(this.buf.Len() == 0U) {
+        for(var uint i = 0; i < n; i++) {
+            if(this.buf.Len() == 0) {
                 this.decode();
             }
-            if(this.buf.Len() == 0U) {
+            if(this.buf.Len() == 0) {
                 return;
             }
             this.buf.RemoveFirst();

@@ -20,13 +20,13 @@ public class BigFlt {
     // positBits is how many bits a pst has, positMaxScale the highest power
     // of two one reaches, and positFraction how many bits of a fraction ToPst
     // lays out before it rounds.
-    static var uint$ positBits = 64U;
+    static var uint$ positBits = 64;
     static var int$ positMaxScale = 248;
-    static var uint$ positFraction = 256U;
+    static var uint$ positFraction = 256;
     // positMaxPos and positMinPos are the bits of the largest and smallest
     // positive pst, and positNaR those of NaR.
-    static var uint$ positMaxPos = 9223372036854775807U;
-    static var uint$ positMinPos = 1U;
+    static var uint$ positMaxPos = 9223372036854775807;
+    static var uint$ positMinPos = 1;
     static var uint$ positNaR = 9223372036854775808U;
 
     var bool neg;
@@ -37,7 +37,7 @@ public class BigFlt {
     // make rounds neg * mant * 2^exp to prec bits. sticky says the exact value
     // lies just above mant, by less than any bit mant holds.
     private static fun BigFlt*(bool, BigInt*, int, uint, bool) make = (neg, mant, exp, prec, sticky) {
-        if(prec == 0U) {
+        if(prec == 0) {
             System::Panic("BigFlt precision must be positive");
         }
         var BigFlt* f = new(BigFlt);
@@ -53,12 +53,12 @@ public class BigFlt {
             var uint shift = n - prec;
             var BigInt* q = mant.Shr(shift);
             var BigInt* rem = mant.Sub(q.Shl(shift));
-            var int c = rem.Cmp(BigInt::FromUint(1U).Shl(shift - 1U));
+            var int c = rem.Cmp(BigInt::FromUint(1).Shl(shift - 1));
             if(c == 0 && sticky) {
                 c = 1;
             }
-            if(c > 0 || (c == 0 && q.Bit(0U))) {
-                q = q.Add(BigInt::FromUint(1U));
+            if(c > 0 || (c == 0 && q.Bit(0))) {
+                q = q.Add(BigInt::FromUint(1));
             }
             mant = q;
             exp = exp + shift{int};
@@ -71,7 +71,7 @@ public class BigFlt {
     }
 
     public static fun BigFlt*(uint) Zero = (prec) {
-        return BigFlt::make(false, BigInt::FromUint(0U), 0, prec, false);
+        return BigFlt::make(false, BigInt::FromUint(0), 0, prec, false);
     }
 
     public static fun BigFlt*(BigInt*, uint) FromBigInt = (b, prec) {
@@ -84,22 +84,22 @@ public class BigFlt {
 
     public static fun BigFlt*(flt, uint) FromFlt = (x, prec) {
         var uint u = Flts::ToBits(x);
-        var uint e = (u >> 52U) & 2047U;
-        var uint frac = u & 4503599627370495U;
-        if(e == 2047U) {
+        var uint e = (u >> 52) & 2047;
+        var uint frac = u & 4503599627370495;
+        if(e == 2047) {
             System::Panic("BigFlt from an infinite or NaN flt");
         }
         var int exp = -1074;
-        if(e != 0U) {
-            frac = frac | 4503599627370496U;
+        if(e != 0) {
+            frac = frac | 4503599627370496;
             exp = e{int} - 1075;
         }
-        return BigFlt::make((u >> 63U) == 1U, BigInt::FromUint(frac), exp, prec, false);
+        return BigFlt::make((u >> 63) == 1, BigInt::FromUint(frac), exp, prec, false);
     }
 
     // divide returns neg * a / b rounded to prec bits, for magnitudes a and b.
     private static fun BigFlt*(bool, BigInt*, BigInt*, int, uint) divide = (neg, a, b, exp, prec) {
-        var int k = (prec + 3U + b.BitLen()){int} - a.BitLen(){int};
+        var int k = (prec + 3 + b.BitLen()){int} - a.BitLen(){int};
         if(k < 0) {
             k = 0;
         }
@@ -121,14 +121,14 @@ public class BigFlt {
         var (byte*, uint) p = Strs::ToBytes(s);
         var byte* b = p.0;
         var uint n = p.1;
-        var uint i = 0U;
+        var uint i = 0;
         var bool neg = false;
         if(i < n && (b[i]{int} == '-'{int} || b[i]{int} == '+'{int})) {
             neg = b[i]{int} == '-'{int};
             i++;
         }
-        var byte* digits = new(byte, n + 1U);
-        var uint count = 0U;
+        var byte* digits = new(byte, n + 1);
+        var uint count = 0;
         var int fracDigits = 0;
         var bool dot = false;
         for(; i < n; i++) {
@@ -172,14 +172,14 @@ public class BigFlt {
                 e10 = -e10;
             }
         }
-        if(count == 0U) {
+        if(count == 0) {
             free(digits);
             return out;
         }
         var BigInt* d = BigInt::Parse(Strs::FromBytes(digits, count)).0;
         free(digits);
         e10 = e10 - fracDigits;
-        var BigInt* ten = BigInt::FromUint(10U);
+        var BigInt* ten = BigInt::FromUint(10);
         if(e10 >= 0) {
             out.0 = BigFlt::make(neg, d.Mul(ten.Pow(e10{uint})), 0, prec, false);
         } else if(d.IsZero()) {
@@ -253,14 +253,14 @@ public class BigFlt {
             b = this;
             bneg = this.neg;
         }
-        if(a.top() - b.top() > (p + 3U){int}) {
-            var int shift = (p + 3U){int} - a.mant.BitLen(){int};
+        if(a.top() - b.top() > (p + 3){int}) {
+            var int shift = (p + 3){int} - a.mant.BitLen(){int};
             if(shift < 0) {
                 shift = 0;
             }
             var BigInt* m = a.mant.Shl(shift{uint});
             if(aneg != bneg) {
-                m = m.Sub(BigInt::FromUint(1U));
+                m = m.Sub(BigInt::FromUint(1));
             }
             return BigFlt::make(aneg, m, a.exp - shift, p, true);
         }
@@ -314,7 +314,7 @@ public class BigFlt {
         if(this.IsZero()) {
             return this;
         }
-        var int s = (2U * this.prec + 6U){int} - this.mant.BitLen(){int};
+        var int s = (2 * this.prec + 6){int} - this.mant.BitLen(){int};
         if(s < 0) {
             s = 0;
         }
@@ -340,7 +340,7 @@ public class BigFlt {
         }
         var BigInt* q = this.mant.Shr((-this.exp){uint});
         if(this.neg) {
-            q = q.Add(BigInt::FromUint(1U));
+            q = q.Add(BigInt::FromUint(1));
         }
         return BigFlt::make(this.neg, q, 0, this.prec, false);
     }
@@ -351,7 +351,7 @@ public class BigFlt {
         }
         var BigInt* q = this.mant.Shr((-this.exp){uint});
         if(!this.neg) {
-            q = q.Add(BigInt::FromUint(1U));
+            q = q.Add(BigInt::FromUint(1));
         }
         return BigFlt::make(this.neg, q, 0, this.prec, false);
     }
@@ -362,7 +362,7 @@ public class BigFlt {
             return this;
         }
         var BigInt* twice = this.mant.Shr((-this.exp - 1){uint});
-        return BigFlt::make(this.neg, twice.Add(BigInt::FromUint(1U)).Shr(1U), 0, this.prec, false);
+        return BigFlt::make(this.neg, twice.Add(BigInt::FromUint(1)).Shr(1), 0, this.prec, false);
     }
 
     // ToBigInt returns this truncated toward zero.
@@ -385,7 +385,7 @@ public class BigFlt {
         if(this.IsZero()) {
             return 0.0;
         }
-        var BigFlt* r = this.WithPrec(53U);
+        var BigFlt* r = this.WithPrec(53);
         var int half = r.exp / 2;
         var flt f = r.mant.ToFlt() * mf.Flts::Pow(2.0, half{flt}) * mf.Flts::Pow(2.0, (r.exp - half){flt});
         if(r.neg) {
@@ -398,7 +398,7 @@ public class BigFlt {
     // rounds to zero, and none rounds to NaR.
     public fun pst() ToPst = () {
         if(this.IsZero()) {
-            return mp.Psts::FromBits(0U);
+            return mp.Psts::FromBits(0);
         }
         var int scale = this.top() - 1;
         var uint b = BigFlt::positMinPos;
@@ -408,7 +408,7 @@ public class BigFlt {
             b = this.positRound(scale);
         }
         if(this.neg) {
-            b = 0U - b;
+            b = 0 - b;
         }
         return mp.Psts::FromBits(b);
     }
@@ -423,14 +423,14 @@ public class BigFlt {
         }
         var int exponent = scale - 4 * k;
 
-        var BigInt* pattern = BigInt::FromUint(1U);
+        var BigInt* pattern = BigInt::FromUint(1);
         var uint length = (1 - k){uint};
         if(k >= 0) {
-            pattern = BigFlt::one((k + 1){uint}).Sub(BigInt::FromUint(1U)).Shl(1U);
+            pattern = BigFlt::one((k + 1){uint}).Sub(BigInt::FromUint(1)).Shl(1);
             length = (k + 2){uint};
         }
-        pattern = pattern.Shl(2U).Add(BigInt::FromInt(exponent));
-        length = length + 2U;
+        pattern = pattern.Shl(2).Add(BigInt::FromInt(exponent));
+        length = length + 2;
 
         var int s = this.exp + BigFlt::positFraction{int} - scale;
         var BigInt* whole = this.mant;
@@ -445,18 +445,18 @@ public class BigFlt {
         pattern = pattern.Shl(BigFlt::positFraction).Add(whole);
         length = length + BigFlt::positFraction;
 
-        var uint shift = length - (BigFlt::positBits - 1U);
+        var uint shift = length - (BigFlt::positBits - 1);
         var BigInt* rounded = pattern.Shr(shift);
-        var bool guard = pattern.Bit(shift - 1U);
-        var BigInt* rest = pattern.Sub(pattern.Shr(shift - 1U).Shl(shift - 1U));
+        var bool guard = pattern.Bit(shift - 1);
+        var BigInt* rest = pattern.Sub(pattern.Shr(shift - 1).Shl(shift - 1));
         var bool sticky = !rest.IsZero() || truncated;
         var uint b = rounded.ToInt().0{uint};
-        if(guard && (sticky || (b & 1U) == 1U)) {
+        if(guard && (sticky || (b & 1) == 1)) {
             b++;
         }
         if(b >= BigFlt::positNaR) {
             return BigFlt::positMaxPos;
-        } else if(b == 0U) {
+        } else if(b == 0) {
             return BigFlt::positMinPos;
         }
         return b;
@@ -464,7 +464,7 @@ public class BigFlt {
 
     // one is 1 at w fraction bits.
     private static fun BigInt*(uint) one = (w) {
-        return BigInt::FromUint(1U).Shl(w);
+        return BigInt::FromUint(1).Shl(w);
     }
 
     // toFixed returns x at w fraction bits, truncated.
@@ -489,19 +489,19 @@ public class BigFlt {
     // enough reports whether r, a fixed-point result, holds prec bits with
     // guard bits to spare.
     private static fun bool(BigInt*, uint) enough = (r, prec) {
-        return r.Abs().BitLen() >= prec + 32U;
+        return r.Abs().BitLen() >= prec + 32;
     }
 
     // widen returns the working precision to retry a fixed-point result at,
     // or 0 once retrying would no longer be reasonable.
     private static fun uint(BigInt*, uint, uint) widen = (r, w, prec) {
-        if(w > 64U * prec + 100000U) {
-            return 0U;
+        if(w > 64 * prec + 100000) {
+            return 0;
         }
         if(r.IsZero()) {
-            return w * 2U;
+            return w * 2;
         }
-        return w + prec + 64U - r.Abs().BitLen();
+        return w + prec + 64 - r.Abs().BitLen();
     }
 
     private static fun BigInt*(uint) small = (n) {
@@ -513,13 +513,13 @@ public class BigFlt {
         var BigInt* term = BigFlt::one(w).Div(BigFlt::small(n));
         var BigInt* sum = term;
         var BigInt* nn = BigFlt::small(n * n);
-        for(var uint k = 1U; ; k++) {
+        for(var uint k = 1; ; k++) {
             term = term.Div(nn);
-            var BigInt* t = term.Div(BigFlt::small(2U * k + 1U));
+            var BigInt* t = term.Div(BigFlt::small(2 * k + 1));
             if(t.IsZero()) {
                 break;
             }
-            if((k & 1U) == 1U) {
+            if((k & 1) == 1) {
                 sum = sum.Sub(t);
             } else {
                 sum = sum.Add(t);
@@ -530,34 +530,34 @@ public class BigFlt {
 
     // piFixed returns Pi at w fraction bits, by Machin's formula.
     private static fun BigInt*(uint) piFixed = (w) {
-        var uint g = w + 8U;
-        var BigInt* a = BigFlt::atanInv(5U, g).Mul(BigFlt::small(16U));
-        var BigInt* b = BigFlt::atanInv(239U, g).Mul(BigFlt::small(4U));
-        return a.Sub(b).Shr(8U);
+        var uint g = w + 8;
+        var BigInt* a = BigFlt::atanInv(5, g).Mul(BigFlt::small(16));
+        var BigInt* b = BigFlt::atanInv(239, g).Mul(BigFlt::small(4));
+        return a.Sub(b).Shr(8);
     }
 
     // ln2Fixed returns ln 2 at w fraction bits, as 2 atanh(1/3).
     private static fun BigInt*(uint) ln2Fixed = (w) {
-        var uint g = w + 8U;
-        var BigInt* term = BigFlt::one(g).Div(BigFlt::small(3U));
+        var uint g = w + 8;
+        var BigInt* term = BigFlt::one(g).Div(BigFlt::small(3));
         var BigInt* sum = term;
-        for(var uint k = 1U; ; k++) {
-            term = term.Div(BigFlt::small(9U));
-            var BigInt* t = term.Div(BigFlt::small(2U * k + 1U));
+        for(var uint k = 1; ; k++) {
+            term = term.Div(BigFlt::small(9));
+            var BigInt* t = term.Div(BigFlt::small(2 * k + 1));
             if(t.IsZero()) {
                 break;
             }
             sum = sum.Add(t);
         }
-        return sum.Shl(1U).Shr(8U);
+        return sum.Shl(1).Shr(8);
     }
 
     public static fun BigFlt*(uint) Pi = (prec) {
-        return BigFlt::fromFixed(BigFlt::piFixed(prec + 16U), prec + 16U, prec);
+        return BigFlt::fromFixed(BigFlt::piFixed(prec + 16), prec + 16, prec);
     }
 
     public static fun BigFlt*(uint) Ln2 = (prec) {
-        return BigFlt::fromFixed(BigFlt::ln2Fixed(prec + 16U), prec + 16U, prec);
+        return BigFlt::fromFixed(BigFlt::ln2Fixed(prec + 16), prec + 16, prec);
     }
 
     public static fun BigFlt*(uint) E = (prec) {
@@ -575,20 +575,20 @@ public class BigFlt {
         if(t > 40) {
             System::Panic("BigFlt.Exp argument out of range");
         }
-        var uint kbits = 2U;
+        var uint kbits = 2;
         if(t > 0) {
             kbits = kbits + t{uint};
         }
-        var uint w = p + 64U + kbits;
+        var uint w = p + 64 + kbits;
         var BigInt* x = BigFlt::toFixed(this, w);
         var BigInt* ln2 = BigFlt::ln2Fixed(w + kbits);
         var BigInt* k = x.Div(ln2.Shr(kbits));
         var BigInt* r = x.Sub(k.Mul(ln2).Shr(kbits));
 
-        var uint w2 = w + 16U;
+        var uint w2 = w + 16;
         var BigInt* sum = BigFlt::one(w2);
         var BigInt* term = sum;
-        for(var uint i = 1U; ; i++) {
+        for(var uint i = 1; ; i++) {
             term = term.Mul(r).Shr(w2).Div(BigFlt::small(i));
             if(term.IsZero()) {
                 break;
@@ -613,23 +613,23 @@ public class BigFlt {
         } else {
             f = f.Shr((-s){uint});
         }
-        if(f.Mul(f).Shl(1U).Cmp(one.Mul(one)) < 0) {
-            f = f.Shl(1U);
+        if(f.Mul(f).Shl(1).Cmp(one.Mul(one)) < 0) {
+            f = f.Shl(1);
             n--;
         }
         var BigInt* z = f.Sub(one).Shl(w).Div(f.Add(one));
         var BigInt* zz = z.Mul(z).Shr(w);
         var BigInt* term = z;
         var BigInt* sum = z;
-        for(var uint k = 1U; ; k++) {
+        for(var uint k = 1; ; k++) {
             term = term.Mul(zz).Shr(w);
-            var BigInt* t = term.Div(BigFlt::small(2U * k + 1U));
+            var BigInt* t = term.Div(BigFlt::small(2 * k + 1));
             if(t.IsZero()) {
                 break;
             }
             sum = sum.Add(t);
         }
-        return sum.Shl(1U).Add(BigInt::FromInt(n).Mul(BigFlt::ln2Fixed(w)));
+        return sum.Shl(1).Add(BigInt::FromInt(n).Mul(BigFlt::ln2Fixed(w)));
     }
 
     // Log returns the natural logarithm of this, which must be positive.
@@ -638,18 +638,18 @@ public class BigFlt {
             System::Panic("BigFlt logarithm of a number not above zero");
         }
         var uint p = this.prec;
-        if(this.exp == 0 && this.mant.BitLen() == 1U) {
+        if(this.exp == 0 && this.mant.BitLen() == 1) {
             return BigFlt::Zero(p);
         }
         var int n = this.top();
         if(n < 0) {
             n = -n;
         }
-        var uint w = p + 64U + Uints::Len(n{uint});
+        var uint w = p + 64 + Uints::Len(n{uint});
         var BigInt* r = BigFlt::logFixed(this, w);
         for(; !BigFlt::enough(r, p);) {
             var uint next = BigFlt::widen(r, w, p);
-            if(next == 0U) {
+            if(next == 0) {
                 break;
             }
             w = next;
@@ -673,14 +673,14 @@ public class BigFlt {
         }
         if(y.IsInt() && y.top() <= 40) {
             var uint e = y.Abs().ToBigInt().ToInt().0{uint};
-            var uint q = p + Uints::Len(e) + 16U;
+            var uint q = p + Uints::Len(e) + 16;
             var BigFlt* r = BigFlt::FromInt(1, q);
             var BigFlt* b = this.WithPrec(q);
-            for(; e > 0U; e = e >> 1U) {
-                if((e & 1U) == 1U) {
+            for(; e > 0; e = e >> 1) {
+                if((e & 1) == 1) {
                     r = r.Mul(b);
                 }
-                if(e > 1U) {
+                if(e > 1) {
                     b = b.Mul(b);
                 }
             }
@@ -692,7 +692,7 @@ public class BigFlt {
         if(this.neg) {
             System::Panic("BigFlt negative number to a non-whole power");
         }
-        var uint q = p + 64U;
+        var uint q = p + 64;
         var BigFlt* t = this.WithPrec(q).Log().Mul(y.WithPrec(q));
         var int extra = t.top();
         if(extra > 0) {
@@ -705,15 +705,15 @@ public class BigFlt {
     // trigFixed returns the sine of x at w fraction bits, or the cosine when
     // cos is true, reducing x by multiples of Pi / 2 first.
     private static fun BigInt*(BigFlt*, uint, bool) trigFixed = (x, w, cos) {
-        var uint wp = w + 8U;
+        var uint wp = w + 8;
         if(x.top() > 0) {
             wp = wp + x.top(){uint};
         }
         var BigInt* xf = BigFlt::toFixed(x, wp);
-        var BigInt* halfPi = BigFlt::piFixed(wp).Shr(1U);
+        var BigInt* halfPi = BigFlt::piFixed(wp).Shr(1);
         var BigInt* k = xf.Div(halfPi);
         var BigInt* r = xf.Sub(k.Mul(halfPi)).Shr(wp - w);
-        var int quarter = k.Mod(BigFlt::small(4U)).ToInt().0;
+        var int quarter = k.Mod(BigFlt::small(4)).ToInt().0;
         if(quarter < 0) {
             quarter = quarter + 4;
         }
@@ -724,14 +724,14 @@ public class BigFlt {
         var BigInt* one = BigFlt::one(w);
         var BigInt* rr = r.Mul(r).Shr(w);
         var BigInt* sum = r;
-        var uint first = 2U;
+        var uint first = 2;
         if(quarter % 2 == 1) {
             sum = one;
-            first = 1U;
+            first = 1;
         }
         var BigInt* term = sum;
-        for(var uint i = first; ; i = i + 2U) {
-            term = term.Mul(rr).Shr(w).Div(BigFlt::small(i * (i + 1U))).Neg();
+        for(var uint i = first; ; i = i + 2) {
+            term = term.Mul(rr).Shr(w).Div(BigFlt::small(i * (i + 1))).Neg();
             if(term.IsZero()) {
                 break;
             }
@@ -745,11 +745,11 @@ public class BigFlt {
 
     private fun BigFlt*(bool) trig = (cos) {
         var uint p = this.prec;
-        var uint w = p + 64U;
+        var uint w = p + 64;
         var BigInt* r = BigFlt::trigFixed(this, w, cos);
         for(; !BigFlt::enough(r, p);) {
             var uint next = BigFlt::widen(r, w, p);
-            if(next == 0U) {
+            if(next == 0) {
                 break;
             }
             w = next;
@@ -770,7 +770,7 @@ public class BigFlt {
     }
 
     public fun BigFlt*() Tan = () {
-        var uint q = this.prec + 32U;
+        var uint q = this.prec + 32;
         var BigFlt* x = this.WithPrec(q);
         return x.Sin().Div(x.Cos()).WithPrec(this.prec);
     }
@@ -791,17 +791,17 @@ public class BigFlt {
         var BigInt* aa = a.Mul(a).Shr(w);
         var BigInt* term = a;
         var BigInt* sum = a;
-        for(var uint k = 1U; ; k++) {
+        for(var uint k = 1; ; k++) {
             term = term.Mul(aa).Shr(w).Neg();
-            var BigInt* t = term.Div(BigFlt::small(2U * k + 1U));
+            var BigInt* t = term.Div(BigFlt::small(2 * k + 1));
             if(t.IsZero()) {
                 break;
             }
             sum = sum.Add(t);
         }
-        sum = sum.Shl(4U);
+        sum = sum.Shl(4);
         if(flip) {
-            sum = BigFlt::piFixed(w).Shr(1U).Sub(sum);
+            sum = BigFlt::piFixed(w).Shr(1).Sub(sum);
         }
         if(x.neg) {
             return sum.Neg();
@@ -814,11 +814,11 @@ public class BigFlt {
             return this;
         }
         var uint p = this.prec;
-        var uint w = p + 64U;
+        var uint w = p + 64;
         var BigInt* r = BigFlt::atanFixed(this, w);
         for(; !BigFlt::enough(r, p);) {
             var uint next = BigFlt::widen(r, w, p);
-            if(next == 0U) {
+            if(next == 0) {
                 break;
             }
             w = next;
@@ -868,7 +868,7 @@ public class BigFlt {
 
     // slice returns bytes [from, to) of b as a str.
     private static fun str(byte*, uint, uint) slice = (b, from, to) {
-        var byte* out = new(byte, to - from + 1U);
+        var byte* out = new(byte, to - from + 1);
         for(var uint i = from; i < to; i++) {
             out[i - from] = b[i];
         }
@@ -889,14 +889,14 @@ public class BigFlt {
     // decimal digits, trailing zeros dropped, in positional notation for a
     // decimal exponent in [-5, digits) and in scientific notation otherwise.
     public fun str(uint) Text = (digits) {
-        if(digits == 0U) {
-            digits = 1U;
+        if(digits == 0) {
+            digits = 1;
         }
         if(this.IsZero()) {
             return "0";
         }
-        var BigInt* ten = BigFlt::small(10U);
-        var BigInt* lo = ten.Pow(digits - 1U);
+        var BigInt* ten = BigFlt::small(10);
+        var BigInt* lo = ten.Pow(digits - 1);
         var BigInt* hi = ten.Pow(digits);
         var int scaled = (this.top() - 1) * 30103;
         var int e10 = scaled / 100000;
@@ -907,7 +907,7 @@ public class BigFlt {
         for {
             var int k = digits{int} - 1 - e10;
             var BigInt* num = this.mant;
-            var BigInt* den = BigFlt::small(1U);
+            var BigInt* den = BigFlt::small(1);
             if(this.exp >= 0) {
                 num = num.Shl(this.exp{uint});
             } else {
@@ -920,9 +920,9 @@ public class BigFlt {
             }
             var (BigInt*, BigInt*) d = num.DivMod(den);
             q = d.0;
-            var int c = d.1.Shl(1U).Cmp(den);
-            if(c > 0 || (c == 0 && q.Bit(0U))) {
-                q = q.Add(BigFlt::small(1U));
+            var int c = d.1.Shl(1).Cmp(den);
+            if(c > 0 || (c == 0 && q.Bit(0))) {
+                q = q.Add(BigFlt::small(1));
             }
             if(q.Cmp(hi) >= 0) {
                 e10++;
@@ -937,7 +937,7 @@ public class BigFlt {
         var (byte*, uint) p = Strs::ToBytes(text);
         var byte* b = p.0;
         var uint len = digits;
-        for(; len > 1U && b[len - 1U]{int} == '0'{int};) {
+        for(; len > 1 && b[len - 1]{int} == '0'{int};) {
             len--;
         }
         var str s = "";
@@ -945,9 +945,9 @@ public class BigFlt {
             s = "-";
         }
         if(e10 < -5 || e10 >= digits{int}) {
-            s = s + BigFlt::slice(b, 0U, 1U);
-            if(len > 1U) {
-                s = s + "." + BigFlt::slice(b, 1U, len);
+            s = s + BigFlt::slice(b, 0, 1);
+            if(len > 1) {
+                s = s + "." + BigFlt::slice(b, 1, len);
             }
             if(e10 < 0) {
                 return s + "e-" + (-e10){str};
@@ -955,17 +955,17 @@ public class BigFlt {
             return s + "e+" + e10{str};
         }
         if(e10 < 0) {
-            return s + "0." + BigFlt::zeros(-e10 - 1) + BigFlt::slice(b, 0U, len);
+            return s + "0." + BigFlt::zeros(-e10 - 1) + BigFlt::slice(b, 0, len);
         }
         var uint whole = (e10 + 1){uint};
         if(len <= whole) {
-            return s + BigFlt::slice(b, 0U, len) + BigFlt::zeros((whole - len){int});
+            return s + BigFlt::slice(b, 0, len) + BigFlt::zeros((whole - len){int});
         }
-        return s + BigFlt::slice(b, 0U, whole) + "." + BigFlt::slice(b, whole, len);
+        return s + BigFlt::slice(b, 0, whole) + "." + BigFlt::slice(b, whole, len);
     }
 
     // Str returns as many significant decimal digits as the precision holds.
     public fun str() Str = () {
-        return this.Text(this.prec * 30103U / 100000U + 1U);
+        return this.Text(this.prec * 30103 / 100000 + 1);
     }
 }

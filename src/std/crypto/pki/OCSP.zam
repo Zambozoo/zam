@@ -41,8 +41,8 @@ public namespace OCSP {
 
     // Request asks after cert, issued by issuer, in DER.
     public static fun (Arr[byte]*, Err*)(X509*, X509*) Request = (cert, issuer) {
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_OCSP_REQUEST){void(uint, uint, uint*, uint*, str*)}(cert.handle, issuer.handle, &h, &n, &errStr);
         return X509::take(h, n, errStr);
@@ -96,7 +96,7 @@ public namespace OCSP {
         if(resp.1 != null) {
             return out;
         }
-        if(resp.0.status != 200U) {
+        if(resp.0.status != 200) {
             out.1 = StrErr::New("the OCSP responder answered " + resp.0.status{str});
             return out;
         }
@@ -122,8 +122,8 @@ public namespace OCSP {
             der.1 = StrErr::New("answering OCSP needs the issuer's private key");
             return der;
         }
-        var uint h = 0U;
-        var uint len = 0U;
+        var uint h = 0;
+        var uint len = 0;
         var str errStr;
         native(STD_OCSP_RESPOND){void(byte*, uint, uint, byte*, uint, int, int, int, uint*, uint*, str*)}(b, n, issuer.handle, der.0.Arr(), der.0.Len(), status{int}, revokedAt.Unix(), validFor.InMilliseconds() / 1000, &h, &len, &errStr);
         return X509::take(h, len, errStr);

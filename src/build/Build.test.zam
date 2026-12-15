@@ -28,20 +28,20 @@ public namespace BuildTest {
         FS::WriteFile(Paths::Join(dir, "main.c"), "int main(void) {\n    return 0;\n}\n");
         var str objectPath = Paths::Join(dir, "main.o");
         var Process.Result cc;
-        cc, err = Process::Run(dir, Arr::[str]New(9U, "zig", "cc", "-target", host.zig, "-gdwarf", "-c", "main.c", "-o", objectPath), Zig::Env(dir));
+        cc, err = Process::Run(dir, Arr::[str]New(9, "zig", "cc", "-target", host.zig, "-gdwarf", "-c", "main.c", "-o", objectPath), Zig::Env(dir));
         if(!Assert::True(err == null && cc.code == 0, err == null ? cc.output : err.Err())) {
             return;
         }
         var (byte*, uint) bytes = Strs::ToBytes(FS::ReadFile(objectPath).0);
         var Codegen.Compiled* object = new(Codegen.Compiled);
-        object.object = ArrList::[byte]New(0U);
-        for(var uint i = 0U; i < bytes.1; i++) {
+        object.object = ArrList::[byte]New(0);
+        for(var uint i = 0; i < bytes.1; i++) {
             object.object.AddLast(bytes.0[i]);
         }
         var str entry = Paths::Join(dir, "Main.zam");
         FS::WriteFile(entry, "");
         var Command* cmd;
-        cmd, err = Command::New(Arr::[str]New(3U, "zam", "build", entry), LocalFiles::New());
+        cmd, err = Command::New(Arr::[str]New(3, "zam", "build", entry), LocalFiles::New());
         if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }

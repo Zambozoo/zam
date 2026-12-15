@@ -74,7 +74,7 @@ public namespace Process {
         public fun (System.Signal, bool)() EndedBy = () {
             var Arr[System.Signal]* all = Enums::[System.Signal]All();
             if(this.ended != 0) {
-                for(var uint i = 0U; i < all.Len(); i++) {
+                for(var uint i = 0; i < all.Len(); i++) {
                     if(all.Get(i){int} == this.ended) {
                         return (all.Get(i), true);
                     }
@@ -118,11 +118,11 @@ public namespace Process {
     // cannot be. On Windows, where only Ctrl-C reaches this process and it
     // reaches the program too, any signal ignores Ctrl-C here instead.
     public static fun (Process.Child*, Err*)(str, Arr[str]*, Arr[str]*, Process.Stdio, Arr[System.Signal]*) Start = (dir, argv, env, stdio, signals) {
-        if(argv.Len() == 0U) {
+        if(argv.Len() == 0) {
             return (null, StrErr::New("no program to run"));
         }
         var int* forwarded = new(int, signals.Len());
-        for(var uint i = 0U; i < signals.Len(); i++) {
+        for(var uint i = 0; i < signals.Len(); i++) {
             var System.Signal s = signals.Get(i);
             if(!s.Available()) {
                 return (null, StrErr::New(s.Str() + " is not a signal on this OS"));
@@ -137,7 +137,7 @@ public namespace Process {
         var str errStr;
         native(STD_PROCESS_START){void(str, str, uint, str, uint, int, int*, uint, uint*, uint*, uint*, int*, int*, str*)}(dir, Process::joined(argv), argv.Len(), Process::joined(env), env.Len(), stdio{int}, forwarded, signals.Len(), &(c.handle), &(c.id), &(c.forward), &in, &out, &errStr);
         if(errStr != null) {
-            return (null, StrErr::New("cannot run " + argv.Get(0U) + ": " + errStr));
+            return (null, StrErr::New("cannot run " + argv.Get(0) + ": " + errStr));
         }
         c.in = in < 0 ? null : File::FromFD(in);
         c.out = out < 0 ? null : File::FromFD(out);
@@ -152,7 +152,7 @@ public namespace Process {
         var Process.Result result;
         result.output = "";
         result.code = 0;
-        var (Process.Child*, Err*) started = Process::Start(dir, argv, env, Process.Stdio::Combine, Arr::[System.Signal]New(0U));
+        var (Process.Child*, Err*) started = Process::Start(dir, argv, env, Process.Stdio::Combine, Arr::[System.Signal]New(0));
         if(started.1 != null) {
             return (result, started.1);
         }
@@ -172,10 +172,10 @@ public namespace Process {
     // joined answers strs separated by NUL bytes.
     private static fun str(Arr[str]*) joined = (strs) {
         var byte zero = 0{byte};
-        var str separator = Strs::FromBytes(&zero, 1U);
+        var str separator = Strs::FromBytes(&zero, 1);
         var str out = "";
-        for(var uint i = 0U; i < strs.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < strs.Len(); i++) {
+            if(i > 0) {
                 out = out + separator;
             }
             out = out + strs.Get(i);

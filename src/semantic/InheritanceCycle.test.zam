@@ -16,26 +16,26 @@ public namespace InheritanceCycleTest {
     // reports checks that the program /p/Main.zam, written as main, has the
     // cycles want, each a message and its position in /p/Main.zam, in order
     private fun void(str, uint, str...) reports = (main, n, want) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", main));
-        if(!Assert::[uint]Equal(0U, parsed.1.Len())) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", main));
+        if(!Assert::[uint]Equal(0, parsed.1.Len())) {
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var Model* m = Model::New(parsed.0);
         var ArrList[Err*]* errs = Resolve::Run(m);
-        if(errs.Len() == 0U) {
+        if(errs.Len() == 0) {
             errs = Alias::Run(m);
         }
-        if(errs.Len() == 0U) {
+        if(errs.Len() == 0) {
             errs = GenericCycle::Run(m);
         }
-        if(!Assert::[uint]Equal(0U, errs.Len())) {
-            Assert::Fatal(errs.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, errs.Len())) {
+            Assert::Fatal(errs.Get(0).Err());
         }
 
         errs = InheritanceCycle::Run(m);
-        Assert::[uint]Equal(n / 2U, errs.Len());
-        for(var uint i = 0U; i + 1U < n && i / 2U < errs.Len(); i = i + 2U) {
-            Assert::[str]Equal("inheritance cycle detected: " + want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1U] + ")", errs.Get(i / 2U).Err());
+        Assert::[uint]Equal(n / 2, errs.Len());
+        for(var uint i = 0; i + 1 < n && i / 2 < errs.Len(); i = i + 2) {
+            Assert::[str]Equal("inheritance cycle detected: " + want[i] + " (" + Path::Display("/p/Main.zam") + want[i + 1] + ")", errs.Get(i / 2).Err());
         }
     }
 
@@ -57,7 +57,7 @@ public namespace InheritanceCycleTest {
             "        class G <: F* {\n" +
             "        }\n" +
             "    }\n" +
-            "}\n", 8U,
+            "}\n", 8,
             "A inherits from B", "[2:5]",
             "C inherits from C", "[6:5]",
             "D inherits from E", "[8:5]",
@@ -74,7 +74,7 @@ public namespace InheritanceCycleTest {
             "    }\n" +
             "    class D[T] <: C[str]* {\n" +
             "    }\n" +
-            "}\n", 4U,
+            "}\n", 4,
             "A inherits from B[T]", "[2:5]",
             "C inherits from D[int]", "[6:5]");
     }
@@ -89,22 +89,22 @@ public namespace InheritanceCycleTest {
             "        class Inner <: Holder* {}\n" +
             "    }\n" +
             "    class Box[T] {}\n" +
-            "}\n", 0U);
+            "}\n", 0);
     }
 
     // Broken finds cycles in what a parse recovered from without failing on
     // what it left out
     public fun void(uint, str...) Broken = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam",
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam",
             "public namespace Main {\n    class A <: A* {\n        fun void() f = () {\n            var int x = ;\n        }\n    }\n}\n"));
-        Assert::True(parsed.1.Len() > 0U, "the broken file parses");
+        Assert::True(parsed.1.Len() > 0, "the broken file parses");
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
             return;
         }
         var Model* m = Model::New(parsed.0);
-        Assert::[uint]Equal(0U, Resolve::Run(m).Len());
-        Assert::[uint]Equal(0U, Alias::Run(m).Len());
-        Assert::[uint]Equal(0U, GenericCycle::Run(m).Len());
-        Assert::[uint]Equal(1U, InheritanceCycle::Run(m).Len());
+        Assert::[uint]Equal(0, Resolve::Run(m).Len());
+        Assert::[uint]Equal(0, Alias::Run(m).Len());
+        Assert::[uint]Equal(0, GenericCycle::Run(m).Len());
+        Assert::[uint]Equal(1, InheritanceCycle::Run(m).Len());
     }
 }

@@ -8,11 +8,11 @@ import {
 public namespace Sort {
     // Walks the input finding natural runs, extends short runs to minRun.
     fun[A] void(A*, A*, ArrList[uint]*, ArrList[uint]*, uint) run = (arr, tmp, runBase, runLen, len) {
-        var uint lo = 0U;
+        var uint lo = 0;
         var uint remaining = len;
         var uint minRun = Sort::minRunLength(remaining);
 
-        for (;remaining != 0U;) {
+        for (;remaining != 0;) {
             var uint rl = Sort::[A]countRunAndMakeAscending(arr, lo, lo + remaining);
 
             if (rl < minRun) {
@@ -34,14 +34,14 @@ public namespace Sort {
 
     // Merge adjacent runs on the stack until the TimSort invariants hold.
     fun[A] void(A*, A*, ArrList[uint]*, ArrList[uint]*) mergeCollapse = (arr, tmp, runBase, runLen) {
-        for (;runBase.Len() > 1U;) {
-            var uint n = runBase.Len() - 2U;
-            if (n > 0U && runLen.Get(n - 1U) <= runLen.Get(n) + runLen.Get(n + 1U)) {
-                if (runLen.Get(n - 1U) < runLen.Get(n + 1U)) {
-                    n = n - 1U;
+        for (;runBase.Len() > 1;) {
+            var uint n = runBase.Len() - 2;
+            if (n > 0 && runLen.Get(n - 1) <= runLen.Get(n) + runLen.Get(n + 1)) {
+                if (runLen.Get(n - 1) < runLen.Get(n + 1)) {
+                    n = n - 1;
                 }
                 Sort::[A]mergeAt(arr, tmp, runBase, runLen, n);
-            } else if (runLen.Get(n) <= runLen.Get(n + 1U)) {
+            } else if (runLen.Get(n) <= runLen.Get(n + 1)) {
                 Sort::[A]mergeAt(arr, tmp, runBase, runLen, n);
             } else {
                 break;
@@ -51,10 +51,10 @@ public namespace Sort {
 
     // Merge all remaining runs into one.
     fun[A] void(A*, A*, ArrList[uint]*, ArrList[uint]*) mergeForceCollapse = (arr, tmp, runBase, runLen) {
-        for (;runBase.Len() > 1U;) {
-            var uint n = runBase.Len() - 2U;
-            if (n > 0U && runLen.Get(n - 1U) < runLen.Get(n + 1U)) {
-                n = n - 1U;
+        for (;runBase.Len() > 1;) {
+            var uint n = runBase.Len() - 2;
+            if (n > 0 && runLen.Get(n - 1) < runLen.Get(n + 1)) {
+                n = n - 1;
             }
             Sort::[A]mergeAt(arr, tmp, runBase, runLen, n);
         }
@@ -64,13 +64,13 @@ public namespace Sort {
     fun[A] void(A*, A*, ArrList[uint]*, ArrList[uint]*, uint) mergeAt = (arr, tmp, runBase, runLen, i) {
         var uint base1 = runBase.Get(i);
         var uint len1 = runLen.Get(i);
-        var uint base2 = runBase.Get(i + 1U);
-        var uint len2 = runLen.Get(i + 1U);
+        var uint base2 = runBase.Get(i + 1);
+        var uint len2 = runLen.Get(i + 1);
 
         runLen.Set(i, len1 + len2);
-        if (i + 3U == runBase.Len()) {
-            runBase.Set(i + 1U, runBase.Get(i + 2U));
-            runLen.Set(i + 1U, runLen.Get(i + 2U));
+        if (i + 3 == runBase.Len()) {
+            runBase.Set(i + 1, runBase.Get(i + 2));
+            runLen.Set(i + 1, runLen.Get(i + 2));
         }
         runBase.RemoveLast();
         runLen.RemoveLast();
@@ -86,24 +86,24 @@ public namespace Sort {
     fun[A] void(A*, A*, uint, uint, uint, uint) mergeLo = (arr, tmp, base1, len1, base2, len2) {
         Arrs::[A]Copy(len1, arr + base1, tmp);
 
-        var uint cursorT = 0U;
+        var uint cursorT = 0;
         var uint cursor2 = base2;
         var uint dest = base1;
 
-        for (;len1 > 0U && len2 > 0U;) {
+        for (;len1 > 0 && len2 > 0;) {
             if ((arr[cursor2] <=> tmp[cursorT]) < 0) {
                 arr[dest] = arr[cursor2];
-                cursor2 = cursor2 + 1U;
-                len2 = len2 - 1U;
+                cursor2 = cursor2 + 1;
+                len2 = len2 - 1;
             } else {
                 arr[dest] = tmp[cursorT];
-                cursorT = cursorT + 1U;
-                len1 = len1 - 1U;
+                cursorT = cursorT + 1;
+                len1 = len1 - 1;
             }
-            dest = dest + 1U;
+            dest = dest + 1;
         }
 
-        if (len1 > 0U) {
+        if (len1 > 0) {
             Arrs::[A]Copy(len1, tmp + cursorT, arr + dest);
         }
     }
@@ -116,20 +116,20 @@ public namespace Sort {
         var uint endT = len2;
         var uint endDest = base2 + len2;
 
-        for (;len1 > 0U && len2 > 0U;) {
-            endDest = endDest - 1U;
-            if ((tmp[endT - 1U] <=> arr[endLeft - 1U]) < 0) {
-                arr[endDest] = arr[endLeft - 1U];
-                endLeft = endLeft - 1U;
-                len1 = len1 - 1U;
+        for (;len1 > 0 && len2 > 0;) {
+            endDest = endDest - 1;
+            if ((tmp[endT - 1] <=> arr[endLeft - 1]) < 0) {
+                arr[endDest] = arr[endLeft - 1];
+                endLeft = endLeft - 1;
+                len1 = len1 - 1;
             } else {
-                arr[endDest] = tmp[endT - 1U];
-                endT = endT - 1U;
-                len2 = len2 - 1U;
+                arr[endDest] = tmp[endT - 1];
+                endT = endT - 1;
+                len2 = len2 - 1;
             }
         }
 
-        if (len2 > 0U) {
+        if (len2 > 0) {
             Arrs::[A]Copy(endT, tmp, arr + base1);
         }
     }
@@ -137,43 +137,43 @@ public namespace Sort {
     // minRunLength returns a value in [16, 32] such that len / result is
     // close to but no larger than a power of 2.
     fun uint(uint) minRunLength = (n) {
-        var uint r = 0U;
-        for (;n >= 32U;) {
-            r = r | (n & 1U);
-            n = n / 2U;
+        var uint r = 0;
+        for (;n >= 32;) {
+            r = r | (n & 1);
+            n = n / 2;
         }
         return n + r;
     }
 
     // Reverse arr[lo..hi) in place.
     fun[A] void(A*, uint, uint) reverseRange = (arr, lo, hi) {
-        if (lo + 1U >= hi) {
+        if (lo + 1 >= hi) {
             return;
         }
-        hi = hi - 1U;
+        hi = hi - 1;
         for (;lo < hi;) {
             var A t = arr[lo];
             arr[lo] = arr[hi];
             arr[hi] = t;
-            lo = lo + 1U;
-            hi = hi - 1U;
+            lo = lo + 1;
+            hi = hi - 1;
         }
     }
 
     // Find the length of the natural run beginning at lo in arr[lo..hi).
     fun[A] uint(A*, uint, uint) countRunAndMakeAscending = (arr, lo, hi) {
-        var uint runHi = lo + 1U;
+        var uint runHi = lo + 1;
         if (runHi == hi) {
-            return 1U;
+            return 1;
         }
 
         if ((arr[runHi] <=> arr[lo]) < 0) {
-            runHi = runHi + 1U;
-            for (;runHi < hi && (arr[runHi] <=> arr[runHi - 1U]) < 0; runHi = runHi + 1U) {}
+            runHi = runHi + 1;
+            for (;runHi < hi && (arr[runHi] <=> arr[runHi - 1]) < 0; runHi = runHi + 1) {}
             Sort::[A]reverseRange(arr, lo, runHi);
         } else {
-            runHi = runHi + 1U;
-            for (;runHi < hi && (arr[runHi] <=> arr[runHi - 1U]) >= 0; runHi = runHi + 1U) {}
+            runHi = runHi + 1;
+            for (;runHi < hi && (arr[runHi] <=> arr[runHi - 1]) >= 0; runHi = runHi + 1) {}
         }
         return runHi - lo;
     }
@@ -181,41 +181,41 @@ public namespace Sort {
     // Binary insertion sort over arr[lo..hi), assuming arr[lo..start) is already sorted.
     fun[A] void(A*, uint, uint, uint) binarySort = (arr, lo, hi, start) {
         if (start == lo) {
-            start = start + 1U;
+            start = start + 1;
         }
-        for (;start < hi; start = start + 1U) {
+        for (;start < hi; start = start + 1) {
             var A pivot = arr[start];
             var uint left = lo;
             var uint right = start;
             for (;left < right;) {
-                var uint mid = (left + right) / 2U;
+                var uint mid = (left + right) / 2;
                 if ((pivot <=> arr[mid]) < 0) {
                     right = mid;
                 } else {
-                    left = mid + 1U;
+                    left = mid + 1;
                 }
             }
-            for (var uint i = start; i > left; i = i - 1U) {
-                arr[i] = arr[i - 1U];
+            for (var uint i = start; i > left; i = i - 1) {
+                arr[i] = arr[i - 1];
             }
             arr[left] = pivot;
         }
     }
 
     public fun[A] void(uint, A...) Sort = (len, arr) {
-        if (len < 2U) {
+        if (len < 2) {
             return;
         }
 
-        if (len < 32U) {
-            var uint initRun = Sort::[A]countRunAndMakeAscending(arr, 0U, len);
-            Sort::[A]binarySort(arr, 0U, len, initRun);
+        if (len < 32) {
+            var uint initRun = Sort::[A]countRunAndMakeAscending(arr, 0, len);
+            Sort::[A]binarySort(arr, 0, len, initRun);
             return;
         }
 
-        var A* tmp = new(A, len / 2U + 1U);
-        var ArrList[uint]* runBase = ArrList::[uint]NewWithCap(32U, 0U);
-        var ArrList[uint]* runLen = ArrList::[uint]NewWithCap(32U, 0U);
+        var A* tmp = new(A, len / 2 + 1);
+        var ArrList[uint]* runBase = ArrList::[uint]NewWithCap(32, 0);
+        var ArrList[uint]* runLen = ArrList::[uint]NewWithCap(32, 0);
 
         Sort::[A]run(arr, tmp, runBase, runLen, len);
 

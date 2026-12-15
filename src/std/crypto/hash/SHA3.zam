@@ -8,42 +8,42 @@ import {
 public namespace SHA3 {
     // New224 starts a SHA3-224 digest.
     public static fun Digest*() New224 = () {
-        return Digest::Must(Digest.Kind::SHA3_224, 0U);
+        return Digest::Must(Digest.Kind::SHA3_224, 0);
     }
 
     // Sum224 returns the SHA3-224 digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum224 = (b, n) {
-        return Digest::Of(Digest.Kind::SHA3_224, 0U, b, n);
+        return Digest::Of(Digest.Kind::SHA3_224, 0, b, n);
     }
 
     // New256 starts a SHA3-256 digest.
     public static fun Digest*() New256 = () {
-        return Digest::Must(Digest.Kind::SHA3_256, 0U);
+        return Digest::Must(Digest.Kind::SHA3_256, 0);
     }
 
     // Sum256 returns the SHA3-256 digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum256 = (b, n) {
-        return Digest::Of(Digest.Kind::SHA3_256, 0U, b, n);
+        return Digest::Of(Digest.Kind::SHA3_256, 0, b, n);
     }
 
     // New384 starts a SHA3-384 digest.
     public static fun Digest*() New384 = () {
-        return Digest::Must(Digest.Kind::SHA3_384, 0U);
+        return Digest::Must(Digest.Kind::SHA3_384, 0);
     }
 
     // Sum384 returns the SHA3-384 digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum384 = (b, n) {
-        return Digest::Of(Digest.Kind::SHA3_384, 0U, b, n);
+        return Digest::Of(Digest.Kind::SHA3_384, 0, b, n);
     }
 
     // New512 starts a SHA3-512 digest.
     public static fun Digest*() New512 = () {
-        return Digest::Must(Digest.Kind::SHA3_512, 0U);
+        return Digest::Must(Digest.Kind::SHA3_512, 0);
     }
 
     // Sum512 returns the SHA3-512 digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum512 = (b, n) {
-        return Digest::Of(Digest.Kind::SHA3_512, 0U, b, n);
+        return Digest::Of(Digest.Kind::SHA3_512, 0, b, n);
     }
 
     // NewShake128 starts a SHAKE128 digest size bytes long.

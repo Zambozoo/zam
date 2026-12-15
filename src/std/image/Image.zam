@@ -22,7 +22,7 @@ public class Image {
 
 
     // byteBits is how far the high byte of a 16-bit channel is shifted
-    static var uint$ byteBits = 8U;
+    static var uint$ byteBits = 8;
 
     var Image.Layout layout;
     var uint width;
@@ -42,7 +42,7 @@ public class Image {
 
     // NewPaletted answers a width by height image of indexes into palette, which holds at most 256 colors, every pixel its first
     public static fun Image*(uint, uint, Arr[Color]*) NewPaletted = (width, height, palette) {
-        if(palette.Len() == 0U || palette.Len() > Image::most()) {
+        if(palette.Len() == 0 || palette.Len() > Image::most()) {
             System::Panic("a palette holds 1 to 256 colors");
         }
         return Image::make(Image.Layout::Paletted, width, height, palette);
@@ -64,13 +64,13 @@ public class Image {
     public static fun uint(Image.Layout) bytesPer = (layout) {
         switch(layout) {
             case (Image.Layout::Gray16)
-                return 2U;
+                return 2;
             case (Image.Layout::RGBA8)
-                return 4U;
+                return 4;
             case (Image.Layout::RGBA16)
-                return 8U;
+                return 8;
         }
-        return 1U;
+        return 1;
     }
 
     public fun Image.Layout() Layout = () {
@@ -114,13 +114,13 @@ public class Image {
         var uint i = this.offset(x, y);
         switch(this.layout) {
             case (Image.Layout::Gray8)
-                return Color::Gray(Color::Widen(this.pix.Get(i){uint}));
+                return Color::Gray(Color::Widen(this.pix.Get(i)));
             case (Image.Layout::Gray16)
                 return Color::Gray(this.word(i));
             case (Image.Layout::RGBA8)
-                return Color::Of8(this.pix.Get(i){uint}, this.pix.Get(i + 1U){uint}, this.pix.Get(i + 2U){uint}, this.pix.Get(i + 3U){uint});
+                return Color::Of8(this.pix.Get(i), this.pix.Get(i + 1), this.pix.Get(i + 2), this.pix.Get(i + 3));
             case (Image.Layout::RGBA16)
-                return Color::New(this.word(i), this.word(i + 2U), this.word(i + 4U), this.word(i + 6U));
+                return Color::New(this.word(i), this.word(i + 2), this.word(i + 4), this.word(i + 6));
         }
         return this.palette.Get(this.pix.Get(i){uint});
     }
@@ -130,20 +130,20 @@ public class Image {
         var uint i = this.offset(x, y);
         switch(this.layout) {
             case (Image.Layout::Gray8)
-                this.pix.Set(i, Color::Narrow(c.Luma()){byte});
+                this.pix.Set(i, Color::Narrow(c.Luma()));
             case (Image.Layout::Gray16)
                 this.setWord(i, c.Luma());
             case (Image.Layout::RGBA8) {
-                this.pix.Set(i, Color::Narrow(c.r){byte});
-                this.pix.Set(i + 1U, Color::Narrow(c.g){byte});
-                this.pix.Set(i + 2U, Color::Narrow(c.b){byte});
-                this.pix.Set(i + 3U, Color::Narrow(c.a){byte});
+                this.pix.Set(i, Color::Narrow(c.r));
+                this.pix.Set(i + 1, Color::Narrow(c.g));
+                this.pix.Set(i + 2, Color::Narrow(c.b));
+                this.pix.Set(i + 3, Color::Narrow(c.a));
             }
             case (Image.Layout::RGBA16) {
                 this.setWord(i, c.r);
-                this.setWord(i + 2U, c.g);
-                this.setWord(i + 4U, c.b);
-                this.setWord(i + 6U, c.a);
+                this.setWord(i + 2, c.g);
+                this.setWord(i + 4, c.b);
+                this.setWord(i + 6, c.a);
             }
             case (Image.Layout::Paletted)
                 this.pix.Set(i, Image::nearest(this.palette, c){byte});
@@ -181,8 +181,8 @@ public class Image {
 
     private fun void(Image*) fill = (out) {
         out.profile = this.profile;
-        for(var uint y = 0U; y < this.height; y++) {
-            for(var uint x = 0U; x < this.width; x++) {
+        for(var uint y = 0; y < this.height; y++) {
+            for(var uint x = 0; x < this.width; x++) {
                 out.Set(x, y, this.At(x, y));
             }
         }
@@ -210,28 +210,28 @@ public class Image {
         }
     }
 
-    private fun uint(uint) word = (i) {
-        return this.pix.Get(i){uint} << Image::byteBits | this.pix.Get(i + 1U){uint};
+    private fun uint16(uint) word = (i) {
+        return this.pix.Get(i){uint16} << Image::byteBits | this.pix.Get(i + 1);
     }
 
-    private fun void(uint, uint) setWord = (i, v) {
+    private fun void(uint, uint16) setWord = (i, v) {
         this.pix.Set(i, (v >> Image::byteBits){byte});
-        this.pix.Set(i + 1U, (v & Uints::Max8){byte});
+        this.pix.Set(i + 1, v{byte});
     }
 
     // most answers how many colors a palette may hold, as many as a byte indexes
     private static fun uint() most = () {
-        return Uints::Max8 + 1U;
+        return Uints::Max8{uint} + 1;
     }
 
     // nearest answers the index of palette's color closest to c, alpha counted as a channel
     private static fun uint(Arr[Color]*, Color) nearest = (palette, c) {
-        var uint best = 0U;
-        var uint bestDistance = 0U;
-        for(var uint i = 0U; i < palette.Len(); i++) {
+        var uint best = 0;
+        var uint bestDistance = 0;
+        for(var uint i = 0; i < palette.Len(); i++) {
             var Color p = palette.Get(i);
             var uint d = Image::square(p.r, c.r) + Image::square(p.g, c.g) + Image::square(p.b, c.b) + Image::square(p.a, c.a);
-            if(i == 0U || d < bestDistance) {
+            if(i == 0 || d < bestDistance) {
                 best = i;
                 bestDistance = d;
             }

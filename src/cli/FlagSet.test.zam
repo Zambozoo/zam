@@ -10,7 +10,7 @@ import {
 public namespace FlagSetTest {
     private fun Arr[str]*(str) argv = (line) {
         if(line == "") {
-            return Arr::[str]New(0U, new(str, 1U)...);
+            return Arr::[str]New(0, new(str, 1)...);
         }
         return Strs::Split(line, ' '{byte});
     }
@@ -120,10 +120,10 @@ public namespace FlagSetTest {
         fs.Bool("verbose", "v", false, "verbose");
         fs.Int("gc-markers", "", 0, "markers");
         fs.Size("stack-size", "s", 524288, "stack");
-        var str want = "  -o, --output string" + Strs::Repeat(" ", 5U) + "output file (default \"out\")\n" +
-            "  -v, --verbose" + Strs::Repeat(" ", 11U) + "verbose\n" +
-            "      --gc-markers int" + Strs::Repeat(" ", 4U) + "markers\n" +
-            "  -s, --stack-size size" + Strs::Repeat(" ", 3U) + "stack (default 512KB)\n";
+        var str want = "  -o, --output string" + Strs::Repeat(" ", 5) + "output file (default \"out\")\n" +
+            "  -v, --verbose" + Strs::Repeat(" ", 11) + "verbose\n" +
+            "      --gc-markers int" + Strs::Repeat(" ", 4) + "markers\n" +
+            "  -s, --stack-size size" + Strs::Repeat(" ", 3) + "stack (default 512KB)\n";
         Assert::[str]Equal(want, fs.Usages());
     }
 }

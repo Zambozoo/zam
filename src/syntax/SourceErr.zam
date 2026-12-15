@@ -34,24 +34,24 @@ public class SourceErr {
 
     // Position answers the line and column of offset, both from 1
     public static fun (uint, uint)(ArrList[uint]*, uint) Position = (lineStarts, offset) {
-        var uint low = 0U;
+        var uint low = 0;
         var uint high = lineStarts.Len();
         for(; low < high;) {
-            var uint mid = (low + high) / 2U;
+            var uint mid = (low + high) / 2;
             if(lineStarts.Get(mid) > offset) {
                 high = mid;
             } else {
-                low = mid + 1U;
+                low = mid + 1;
             }
         }
-        if(low == 0U) {
-            return (1U, offset + 1U);
+        if(low == 0) {
+            return (1, offset + 1);
         }
-        return (low, offset - lineStarts.Get(low - 1U) + 1U);
+        return (low, offset - lineStarts.Get(low - 1) + 1);
     }
 
     public fun str() Err = () {
-        if(this.line == 0U) {
+        if(this.line == 0) {
             return this.err.Err() + " (" + Path::Display(this.path) + ")";
         }
         return this.err.Err() + " (" + Path::Display(this.path) + "[" + this.line{str} + ":" + this.column{str} + "])";

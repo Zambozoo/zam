@@ -74,11 +74,11 @@ public class References <: ast.Walker* {
         var References* r = new(References);
         r.model = m;
         r.members = Members::New(m);
-        r.byFile = HashMap::[Source*, HashMap[uint, References.Reference*]*]New(0U);
-        r.named = HashMap::[Source*, HashMap[uint, References.Named*]*]New(0U);
-        r.aliases = HashMap::[ast.Type.Reference*, ast.Decl.Alias*]New(0U);
+        r.byFile = HashMap::[Source*, HashMap[uint, References.Reference*]*]New(0);
+        r.named = HashMap::[Source*, HashMap[uint, References.Named*]*]New(0);
+        r.aliases = HashMap::[ast.Type.Reference*, ast.Decl.Alias*]New(0);
         var ArrList[Model.Use*]* uses = m.Uses();
-        for(var uint i = 0U; i < uses.Len(); i++) {
+        for(var uint i = 0; i < uses.Len(); i++) {
             r.aliases.Put(uses.Get(i).at, uses.Get(i).named);
         }
         var Iter[(str, Source*)]* all = m.Program().sources.Iter();
@@ -105,7 +105,7 @@ public class References <: ast.Walker* {
 
     // To answers every reference to a target, in no particular order
     public fun ArrList[References.Reference*]*(References.Target*) To = (target) {
-        var ArrList[References.Reference*]* refs = ArrList::[References.Reference*]New(0U);
+        var ArrList[References.Reference*]* refs = ArrList::[References.Reference*]New(0);
         var Iter[(Source*, HashMap[uint, References.Reference*]*)]* files = this.byFile.Iter();
         for(var ((Source*, HashMap[uint, References.Reference*]*), bool) file = files.Next(); file.1; file = files.Next()) {
             var Iter[(uint, References.Reference*)]* names = file.0.1.Iter();
@@ -122,7 +122,7 @@ public class References <: ast.Walker* {
     public fun HashMap[uint, References.Named*]*(Source*) NamedIn = (source) {
         var HashMap[uint, References.Named*]* names, bool ok = this.named.Get(source);
         if(!ok) {
-            return HashMap::[uint, References.Named*]New(0U);
+            return HashMap::[uint, References.Named*]New(0);
         }
         return names;
     }
@@ -147,7 +147,7 @@ public class References <: ast.Walker* {
         }
         var HashMap[uint, References.Reference*]* names, bool ok = this.byFile.Get(this.source);
         if(!ok) {
-            names = HashMap::[uint, References.Reference*]New(0U);
+            names = HashMap::[uint, References.Reference*]New(0);
             this.byFile.Put(this.source, names);
         }
         if(names.Contains(tok.offset)) {
@@ -168,7 +168,7 @@ public class References <: ast.Walker* {
         }
         var HashMap[uint, References.Named*]* names, bool ok = this.named.Get(this.source);
         if(!ok) {
-            names = HashMap::[uint, References.Named*]New(0U);
+            names = HashMap::[uint, References.Named*]New(0);
             this.named.Put(this.source, names);
         }
         var References.Named* n = new(References.Named);
@@ -182,7 +182,7 @@ public class References <: ast.Walker* {
         if(gs == null) {
             return;
         }
-        for(var uint i = 0U; i < gs.Len(); i++) {
+        for(var uint i = 0; i < gs.Len(); i++) {
             this.name(gs.Get(i).name, References.Naming::Param);
         }
     }
@@ -209,7 +209,7 @@ public class References <: ast.Walker* {
         if(resolved != null && resolved.kind == Type.Kind::Generic) {
             resolved = resolved{Type.Generic*}.inner;
         }
-        var uint last = t.ids.Len() - 1U;
+        var uint last = t.ids.Len() - 1;
         var ast.Decl* d = null;
         if(resolved != null && resolved.kind == Type.Kind::Named) {
             d = resolved{Type.Named*}.decl;
@@ -220,8 +220,8 @@ public class References <: ast.Walker* {
         } else if(resolved != null && resolved.kind == Type.Kind::Param) {
             this.name(t.ids.Get(last), References.Naming::Param);
         }
-        for(var uint i = last; i > 0U; i--) {
-            var Token* id = t.ids.Get(i - 1U);
+        for(var uint i = last; i > 0; i--) {
+            var Token* id = t.ids.Get(i - 1);
             if(d != null) {
                 d = this.model.Outer(d);
             }
@@ -251,7 +251,7 @@ public class References <: ast.Walker* {
             return;
         }
         var ArrList[Type*]* types = t{Type.Function*}.parameters;
-        for(var uint i = 0U; i < names.Len() && i < types.Len(); i++) {
+        for(var uint i = 0; i < names.Len() && i < types.Len(); i++) {
             var Token* name = names.Get(i);
             if(name.kind == TokenKind::Underscore) {
                 continue;
@@ -286,8 +286,8 @@ public class References <: ast.Walker* {
 
     public fun void(ast.Import*) VisitImport = (i) {
         var ArrList[Source*]* files = this.model.Imported(i);
-        if(files != null && files.Len() > 0U && files.Get(0U).file.decl != null) {
-            this.add(i.path, this.TargetOf(files.Get(0U).file.decl), null);
+        if(files != null && files.Len() > 0 && files.Get(0).file.decl != null) {
+            this.add(i.path, this.TargetOf(files.Get(0).file.decl), null);
         }
     }
 
@@ -339,8 +339,8 @@ public class References <: ast.Walker* {
     }
 
     public fun void(ast.Expr.Path*) VisitExprPath = (e) {
-        this.bound(e.ids.Get(0U), this.model.Binding(e));
-        for(var uint i = 1U; i < e.ids.Len(); i++) {
+        this.bound(e.ids.Get(0), this.model.Binding(e));
+        for(var uint i = 1; i < e.ids.Len(); i++) {
             this.selected(e.ids.Get(i));
         }
     }
@@ -356,10 +356,10 @@ public class References <: ast.Walker* {
     }
 
     public fun void(ast.Type.Reference*) VisitTypeReference = (t) {
-        if(t.ids.Len() == 0U) {
+        if(t.ids.Len() == 0) {
             return;
         }
-        var Token* last = t.ids.Get(t.ids.Len() - 1U);
+        var Token* last = t.ids.Get(t.ids.Len() - 1);
         this.typeNames(t, this.model.TypeOf(t));
         var ast.Decl.Alias* named, bool ok = this.aliases.Get(t);
         if(ok) {

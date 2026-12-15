@@ -12,12 +12,12 @@ import {
 
 public namespace MembersTest {
     private fun Model*(str) validated = (body) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n" + body + "}\n"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var (Model*, ArrList[Err*]*) validated = Semantic::Validate(parsed.0);
-        for(var uint i = 0U; i < validated.1.Len(); i++) {
+        for(var uint i = 0; i < validated.1.Len(); i++) {
             Assert::True(false, validated.1.Get(i).Err());
         }
         return validated.0;
@@ -26,8 +26,8 @@ public namespace MembersTest {
     // names answers the names of fields, in order
     private fun str(ArrList[Members.Field*]*) names = (fields) {
         var str out = "";
-        for(var uint i = 0U; i < fields.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < fields.Len(); i++) {
+            if(i > 0) {
                 out = out + " ";
             }
             out = out + fields.Get(i).name;
@@ -58,7 +58,7 @@ public namespace MembersTest {
         var ArrList[Members.Field*]* layout = members.Layout(members.SelfType(m.Nested(m.Program().main, "C")));
         Assert::[str]Equal("a F b G c", MembersTest::names(layout));
         var Members.Field* f = null;
-        for(var uint i = 0U; i < layout.Len(); i++) {
+        for(var uint i = 0; i < layout.Len(); i++) {
             if(layout.Get(i).name == "F") {
                 f = layout.Get(i);
             }

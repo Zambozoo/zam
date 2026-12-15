@@ -36,16 +36,16 @@ public namespace ByteSize {
         var uint len = Strs::ByteLen(digits);
 
         if(Strs::HasSuffix(digits, suffixGiga)) {
-            digits = Strs::Slice(digits, 0U, len - Strs::ByteLen(suffixGiga));
+            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixGiga));
             multiplier = giga;
         } else if(Strs::HasSuffix(digits, suffixMega)) {
-            digits = Strs::Slice(digits, 0U, len - Strs::ByteLen(suffixMega));
+            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixMega));
             multiplier = mega;
         } else if(Strs::HasSuffix(digits, suffixKilo)) {
-            digits = Strs::Slice(digits, 0U, len - Strs::ByteLen(suffixKilo));
+            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixKilo));
             multiplier = kilo;
         } else if(Strs::HasSuffix(digits, suffixByte)) {
-            digits = Strs::Slice(digits, 0U, len - Strs::ByteLen(suffixByte));
+            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixByte));
         }
 
         var int count, Err* err = Strs::ParseInt(Strs::TrimSpace(digits));

@@ -21,7 +21,7 @@ public class Matrix {
 
     public static fun Matrix*(uint, uint) Zero = (rows, cols) {
         var flt* a = new(flt, rows * cols);
-        for(var uint i = 0U; i < rows * cols; i++) {
+        for(var uint i = 0; i < rows * cols; i++) {
             a[i] = 0.0;
         }
         return Matrix::New(rows, cols, a...);
@@ -29,7 +29,7 @@ public class Matrix {
 
     public static fun Matrix*(uint) Identity = (n) {
         var Matrix* m = Matrix::Zero(n, n);
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             m.arr[i * n + i] = 1.0;
         }
         return m;
@@ -79,25 +79,25 @@ public class Matrix {
 
     public fun Matrix*() Copy = () {
         var Matrix* m = Matrix::Zero(this.rows, this.cols);
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             m.arr[i] = this.arr[i];
         }
         return m;
     }
 
     public fun Vector*(uint) Row = (r) {
-        this.checkIndex(r, 0U);
+        this.checkIndex(r, 0);
         var Vector* v = Vector::Zero(this.cols);
-        for(var uint c = 0U; c < this.cols; c++) {
+        for(var uint c = 0; c < this.cols; c++) {
             v.Set(c, this.arr[r * this.cols + c]);
         }
         return v;
     }
 
     public fun Vector*(uint) Col = (c) {
-        this.checkIndex(0U, c);
+        this.checkIndex(0, c);
         var Vector* v = Vector::Zero(this.rows);
-        for(var uint r = 0U; r < this.rows; r++) {
+        for(var uint r = 0; r < this.rows; r++) {
             v.Set(r, this.arr[r * this.cols + c]);
         }
         return v;
@@ -106,7 +106,7 @@ public class Matrix {
     public fun Matrix*(Matrix*) Add = (o) {
         this.checkSame(o);
         var Matrix* m = Matrix::Zero(this.rows, this.cols);
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             m.arr[i] = this.arr[i] + o.arr[i];
         }
         return m;
@@ -115,7 +115,7 @@ public class Matrix {
     public fun Matrix*(Matrix*) Sub = (o) {
         this.checkSame(o);
         var Matrix* m = Matrix::Zero(this.rows, this.cols);
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             m.arr[i] = this.arr[i] - o.arr[i];
         }
         return m;
@@ -123,7 +123,7 @@ public class Matrix {
 
     public fun Matrix*(flt) Scale = (k) {
         var Matrix* m = Matrix::Zero(this.rows, this.cols);
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             m.arr[i] = this.arr[i] * k;
         }
         return m;
@@ -134,10 +134,10 @@ public class Matrix {
             System::Panic("Matrix dimensions do not chain");
         }
         var Matrix* m = Matrix::Zero(this.rows, o.cols);
-        for(var uint r = 0U; r < this.rows; r++) {
-            for(var uint k = 0U; k < this.cols; k++) {
+        for(var uint r = 0; r < this.rows; r++) {
+            for(var uint k = 0; k < this.cols; k++) {
                 var flt a = this.arr[r * this.cols + k];
-                for(var uint c = 0U; c < o.cols; c++) {
+                for(var uint c = 0; c < o.cols; c++) {
                     m.arr[r * o.cols + c] = m.arr[r * o.cols + c] + a * o.arr[k * o.cols + c];
                 }
             }
@@ -151,9 +151,9 @@ public class Matrix {
             System::Panic("Matrix and Vector dimensions do not chain");
         }
         var Vector* out = Vector::Zero(this.rows);
-        for(var uint r = 0U; r < this.rows; r++) {
+        for(var uint r = 0; r < this.rows; r++) {
             var flt s = 0.0;
-            for(var uint c = 0U; c < this.cols; c++) {
+            for(var uint c = 0; c < this.cols; c++) {
                 s = s + this.arr[r * this.cols + c] * v.Get(c);
             }
             out.Set(r, s);
@@ -163,8 +163,8 @@ public class Matrix {
 
     public fun Matrix*() Transpose = () {
         var Matrix* m = Matrix::Zero(this.cols, this.rows);
-        for(var uint r = 0U; r < this.rows; r++) {
-            for(var uint c = 0U; c < this.cols; c++) {
+        for(var uint r = 0; r < this.rows; r++) {
+            for(var uint c = 0; c < this.cols; c++) {
                 m.arr[c * this.rows + r] = this.arr[r * this.cols + c];
             }
         }
@@ -175,7 +175,7 @@ public class Matrix {
     // col.
     private fun uint(uint) pivot = (col) {
         var uint best = col;
-        for(var uint r = col + 1U; r < this.rows; r++) {
+        for(var uint r = col + 1; r < this.rows; r++) {
             if(Flts::Abs(this.arr[r * this.cols + col]) > Flts::Abs(this.arr[best * this.cols + col])) {
                 best = r;
             }
@@ -187,7 +187,7 @@ public class Matrix {
         if(a == b) {
             return;
         }
-        for(var uint c = 0U; c < this.cols; c++) {
+        for(var uint c = 0; c < this.cols; c++) {
             var flt t = this.arr[a * this.cols + c];
             this.arr[a * this.cols + c] = this.arr[b * this.cols + c];
             this.arr[b * this.cols + c] = t;
@@ -201,7 +201,7 @@ public class Matrix {
         var Matrix* m = this.Copy();
         var uint n = this.rows;
         var flt det = 1.0;
-        for(var uint col = 0U; col < n; col++) {
+        for(var uint col = 0; col < n; col++) {
             var uint p = m.pivot(col);
             if(m.arr[p * n + col] == 0.0) {
                 return 0.0;
@@ -212,7 +212,7 @@ public class Matrix {
             }
             var flt d = m.arr[col * n + col];
             det = det * d;
-            for(var uint r = col + 1U; r < n; r++) {
+            for(var uint r = col + 1; r < n; r++) {
                 var flt f = m.arr[r * n + col] / d;
                 for(var uint c = col; c < n; c++) {
                     m.arr[r * n + c] = m.arr[r * n + c] - f * m.arr[col * n + c];
@@ -230,7 +230,7 @@ public class Matrix {
         var uint n = this.rows;
         var Matrix* m = this.Copy();
         var Matrix* inv = Matrix::Identity(n);
-        for(var uint col = 0U; col < n; col++) {
+        for(var uint col = 0; col < n; col++) {
             var uint p = m.pivot(col);
             if(m.arr[p * n + col] == 0.0) {
                 out.0 = null;
@@ -240,14 +240,14 @@ public class Matrix {
             m.swapRows(p, col);
             inv.swapRows(p, col);
             var flt d = m.arr[col * n + col];
-            for(var uint c = 0U; c < n; c++) {
+            for(var uint c = 0; c < n; c++) {
                 m.arr[col * n + c] = m.arr[col * n + c] / d;
                 inv.arr[col * n + c] = inv.arr[col * n + c] / d;
             }
-            for(var uint r = 0U; r < n; r++) {
+            for(var uint r = 0; r < n; r++) {
                 if(r != col) {
                     var flt f = m.arr[r * n + col];
-                    for(var uint c = 0U; c < n; c++) {
+                    for(var uint c = 0; c < n; c++) {
                         m.arr[r * n + c] = m.arr[r * n + c] - f * m.arr[col * n + c];
                         inv.arr[r * n + c] = inv.arr[r * n + c] - f * inv.arr[col * n + c];
                     }
@@ -264,7 +264,7 @@ public class Matrix {
         if(m.rows != this.rows || m.cols != this.cols) {
             return false;
         }
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             if(this.arr[i] != m.arr[i]) {
                 return false;
             }
@@ -274,7 +274,7 @@ public class Matrix {
 
     public fun int() Hash = () {
         var uint h = Hash::Combine(Hash::Int(this.rows{int}), Hash::Int(this.cols{int}));
-        for(var uint i = 0U; i < this.rows * this.cols; i++) {
+        for(var uint i = 0; i < this.rows * this.cols; i++) {
             h = Hash::Combine(h, Hash::Flt(this.arr[i]));
         }
         return h{int};
@@ -282,13 +282,13 @@ public class Matrix {
 
     public fun str() Str = () {
         var str s = "[";
-        for(var uint r = 0U; r < this.rows; r++) {
-            if(r > 0U) {
+        for(var uint r = 0; r < this.rows; r++) {
+            if(r > 0) {
                 s = s + ", ";
             }
             s = s + "[";
-            for(var uint c = 0U; c < this.cols; c++) {
-                if(c > 0U) {
+            for(var uint c = 0; c < this.cols; c++) {
+                if(c > 0) {
                     s = s + ", ";
                 }
                 s = s + this.arr[r * this.cols + c]{str};
@@ -301,7 +301,7 @@ public class Matrix {
     public fun void() Delete = () {
         free(this.arr);
         this.arr = null;
-        this.rows = 0U;
-        this.cols = 0U;
+        this.rows = 0;
+        this.cols = 0;
     }
 }

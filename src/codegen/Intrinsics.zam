@@ -10,8 +10,8 @@ public namespace Intrinsics {
     // Is reports whether the native named name is lowered inline
     public fun bool(str) Is = (name) {
         if(Intrinsics::names == null) {
-            Intrinsics::names = HashSet::[str]New(0U);
-            var Arr[str]* all = Arr::[str]New(43U,
+            Intrinsics::names = HashSet::[str]New(0);
+            var Arr[str]* all = Arr::[str]New(43,
             "STD_BITS_ONES",
             "STD_BITS_LEADING_ZEROS",
             "STD_BITS_TRAILING_ZEROS",
@@ -55,7 +55,7 @@ public namespace Intrinsics {
             "STD_ENUM_ORDINAL",
             "STD_ENUM_VALUES",
             "STD_ENUM_ADDRESS");
-            for(var uint i = 0U; i < all.Len(); i++) {
+            for(var uint i = 0; i < all.Len(); i++) {
                 Intrinsics::names.Add(all.Get(i));
             }
         }

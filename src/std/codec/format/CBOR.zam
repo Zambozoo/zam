@@ -43,7 +43,7 @@ public class CBOR {
     // Parse decodes exactly one item from n bytes at b.
     public static fun (CBOR*, Err*)(byte*, uint) Parse = (b, n) {
         var (CBOR*, Err*) out;
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_CBOR_PARSE){void(byte*, int, uint*, str*)}(b, n{int}, &h, &errStr);
         out.0 = null;
@@ -236,8 +236,8 @@ public class CBOR {
     public fun Arr[str]*() Keys = () {
         var str joined;
         native(STD_CBOR_KEYS){void(uint, str*)}(this.handle, &joined);
-        if(this.Len() == 0U) {
-            return Arr::[str]New(0U, new(str, 0U)...);
+        if(this.Len() == 0) {
+            return Arr::[str]New(0, new(str, 0)...);
         }
         return Strs::Split(joined, 0{byte});
     }
@@ -284,6 +284,6 @@ public class CBOR {
 
     public fun void() Delete = () {
         native(STD_CBOR_RELEASE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

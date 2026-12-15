@@ -46,35 +46,35 @@ public namespace ParserTest {
     }
 
     public fun void(uint, str...) SkipsPastSemicolons = (argC, argV) {
-        ParserTest::recovers("a; b c; d;", "ad", 1U, null);
-        ParserTest::recovers("a; 1 2 3; b;", "ab", 1U, null);
+        ParserTest::recovers("a; b c; d;", "ad", 1, null);
+        ParserTest::recovers("a; 1 2 3; b;", "ab", 1, null);
     }
 
     public fun void(uint, str...) SkipsBlocks = (argC, argV) {
-        ParserTest::recovers("a; b { x; } c; }", "ac", 1U, null);
-        ParserTest::recovers("a; b {} c;", "ac", 1U, null);
-        ParserTest::recovers("a; b { { x } } c;", "ac", 1U, null);
+        ParserTest::recovers("a; b { x; } c; }", "ac", 1, null);
+        ParserTest::recovers("a; b {} c;", "ac", 1, null);
+        ParserTest::recovers("a; b { { x } } c;", "ac", 1, null);
     }
 
     public fun void(uint, str...) SkipsCastBraces = (argC, argV) {
-        ParserTest::recovers("a; b {T} c; d;", "ad", 1U, null);
+        ParserTest::recovers("a; b {T} c; d;", "ad", 1, null);
     }
 
     public fun void(uint, str...) StopsAtEnclosingBrace = (argC, argV) {
-        ParserTest::recovers("a; b } c;", "a", 1U, null);
+        ParserTest::recovers("a; b } c;", "a", 1, null);
     }
 
     public fun void(uint, str...) GivesUp = (argC, argV) {
-        ParserTest::recovers("a; b", "a", 1U, Parser.Errs::Recorded);
-        ParserTest::recovers("a; ;", "a", 1U, null);
+        ParserTest::recovers("a; b", "a", 1, Parser.Errs::Recorded);
+        ParserTest::recovers("a; ;", "a", 1, null);
     }
 
     public fun void(uint, str...) RecordsWhere = (argC, argV) {
         var Parser* p = Parser::New("a b");
         p.Consume(TokenKind::Identifier);
         p.Checkpoint().Recover(p.Consume(TokenKind::SemiColon).1);
-        Assert::[uint]Equal(1U, p.diagnostics.Len());
-        Assert::[uint]Equal(2U, p.diagnostics.Get(0U).token.offset);
-        Assert::[str]Equal("unexpected token: \"IDENTIFIER\", expected \";\"", p.diagnostics.Get(0U).err.Err());
+        Assert::[uint]Equal(1, p.diagnostics.Len());
+        Assert::[uint]Equal(2, p.diagnostics.Get(0).token.offset);
+        Assert::[str]Equal("unexpected token: \"IDENTIFIER\", expected \";\"", p.diagnostics.Get(0).err.Err());
     }
 }

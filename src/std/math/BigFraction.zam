@@ -90,7 +90,7 @@ public class BigFraction {
     }
 
     public fun str() Str = () {
-        if(this.den == BigInt::FromUint(1U)) {
+        if(this.den == BigInt::FromUint(1)) {
             return this.num.Str();
         }
         return this.num.Str() + "/" + this.den.Str();

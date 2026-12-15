@@ -152,32 +152,32 @@ public class Model {
     public static fun Model*(ProjectParser.Program*) New = (program) {
         var Model* m = new(Model);
         m.program = program;
-        m.sources = HashMap::[ast.Decl*, Source*]New(0U);
-        m.outer = HashMap::[ast.Field*, ast.Decl*]New(0U);
-        m.types = HashMap::[ast.Type*, Type*]New(0U);
-        m.written = HashMap::[ast.Type*, Type*]New(0U);
-        m.imported = HashMap::[ast.Import*, ArrList[Source*]*]New(0U);
-        m.selections = HashMap::[Token*, Selection*]New(0U);
-        m.bases = HashMap::[ast.Decl*, Type*]New(0U);
-        m.uses = ArrList::[Use*]New(0U);
-        m.exprTypes = HashMap::[ast.Expr*, Type*]New(0U);
-        m.captures = HashMap::[ast.Expr.Lambda*, ArrList[str]*]New(0U);
-        m.bindings = HashMap::[ast.Expr*, Binding*]New(0U);
-        m.paths = HashMap::[ast.Expr.Path*, ArrList[Type*]*]New(0U);
-        m.instances = ArrList::[Type*]New(0U);
-        m.methodInstances = ArrList::[MethodInstance*]New(0U);
-        m.openTypes = HashMap::[ast.Field*, TypeSet*]New(0U);
-        m.implementations = ArrList::[Implementation*]New(0U);
+        m.sources = HashMap::[ast.Decl*, Source*]New(0);
+        m.outer = HashMap::[ast.Field*, ast.Decl*]New(0);
+        m.types = HashMap::[ast.Type*, Type*]New(0);
+        m.written = HashMap::[ast.Type*, Type*]New(0);
+        m.imported = HashMap::[ast.Import*, ArrList[Source*]*]New(0);
+        m.selections = HashMap::[Token*, Selection*]New(0);
+        m.bases = HashMap::[ast.Decl*, Type*]New(0);
+        m.uses = ArrList::[Use*]New(0);
+        m.exprTypes = HashMap::[ast.Expr*, Type*]New(0);
+        m.captures = HashMap::[ast.Expr.Lambda*, ArrList[str]*]New(0);
+        m.bindings = HashMap::[ast.Expr*, Binding*]New(0);
+        m.paths = HashMap::[ast.Expr.Path*, ArrList[Type*]*]New(0);
+        m.instances = ArrList::[Type*]New(0);
+        m.methodInstances = ArrList::[MethodInstance*]New(0);
+        m.openTypes = HashMap::[ast.Field*, TypeSet*]New(0);
+        m.implementations = ArrList::[Implementation*]New(0);
         var Iter[(str, Source*)]* all = program.sources.Iter();
         for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
             var Source* s = next.0.1;
             if(s.file.decl != null) {
                 m.declare(s, s.file.decl);
             }
-            for(var uint i = 0U; i < s.imports.Len(); i++) {
+            for(var uint i = 0; i < s.imports.Len(); i++) {
                 var Source.Resolved* r = s.imports.Get(i);
-                var ArrList[Source*]* files = ArrList::[Source*]New(0U);
-                for(var uint j = 0U; j < r.paths.Len(); j++) {
+                var ArrList[Source*]* files = ArrList::[Source*]New(0);
+                for(var uint j = 0; j < r.paths.Len(); j++) {
                     var Source* file, bool ok = program.sources.Get(r.paths.Get(j));
                     if(ok) {
                         files.AddLast(file);
@@ -192,7 +192,7 @@ public class Model {
     // declare records d, and the fields and declarations within it, as written in s
     fun void(Source*, ast.Decl*) declare = (s, d) {
         this.sources.Put(d, s);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             this.outer.Put(f, d);
             var ast.Decl* nested = f{ast.Decl*};
@@ -219,7 +219,7 @@ public class Model {
 
     // Nested answers the declaration named name written in d, or null for none
     public fun ast.Decl*(ast.Decl*, str) Nested = (d, name) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null && nested.name != null && nested.name.value{str} == name) {
                 return nested;
@@ -251,7 +251,7 @@ public class Model {
     public fun ArrList[str]*(ast.Expr.Lambda*) Captures = (l) {
         var ArrList[str]* names, bool ok = this.captures.Get(l);
         if(!ok) {
-            return ArrList::[str]New(0U);
+            return ArrList::[str]New(0);
         }
         return names;
     }
@@ -268,9 +268,9 @@ public class Model {
 
     // ResolvedTypes answers what every type written resolves to
     public fun ArrList[Type*]*() ResolvedTypes = () {
-        var ArrList[Type*]* all = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* all = ArrList::[Type*]New(0);
         var Arr[(ast.Type*, Type*)]* entries = this.types.Arr();
-        for(var uint i = 0U; i < entries.Len(); i++) {
+        for(var uint i = 0; i < entries.Len(); i++) {
             all.AddLast(entries.Get(i).1);
         }
         return all;
@@ -321,7 +321,7 @@ public class Model {
     public fun ArrList[Source*]*(ast.Import*) Imported = (i) {
         var ArrList[Source*]* files, bool ok = this.imported.Get(i);
         if(!ok) {
-            return ArrList::[Source*]New(0U);
+            return ArrList::[Source*]New(0);
         }
         return files;
     }
@@ -358,7 +358,7 @@ public class Model {
     // capture records l as closing over name, unless it already does
     fun void(ast.Expr.Lambda*, str) capture = (l, name) {
         var ArrList[str]* names = this.Captures(l);
-        for(var uint i = 0U; i < names.Len(); i++) {
+        for(var uint i = 0; i < names.Len(); i++) {
             if(names.Get(i) == name) {
                 return;
             }

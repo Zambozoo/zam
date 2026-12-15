@@ -93,7 +93,7 @@ public namespace Path {
     public fun str(str) FileName = (p) {
         var str base = Paths::Base(p);
         if(Strs::HasSuffix(base, Path::Extension)) {
-            return Strs::Slice(base, 0U, Strs::ByteLen(base) - Strs::ByteLen(Path::Extension));
+            return Strs::Slice(base, 0, Strs::ByteLen(base) - Strs::ByteLen(Path::Extension));
         }
         return base;
     }

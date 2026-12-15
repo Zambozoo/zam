@@ -14,9 +14,9 @@ import {
 
 public namespace TypeSetTest {
     public fun void(uint, str...) Add = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {}"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {}"));
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var TypeSet* set = TypeSet::New(Subtyping::New(Model::New(parsed.0)));
         var Type* i = Type.Primitive::New(null, TokenKind::Int);
@@ -26,9 +26,9 @@ public namespace TypeSetTest {
         Assert::True(set.Add(i), "int is not added");
         Assert::True(set.Contains(Type.Primitive::New(null, TokenKind::Int)), "int is not held");
         Assert::False(set.Contains(Type.Primitive::New(null, TokenKind::Uint)), "uint is held");
-        if(Assert::[uint]Equal(2U, set.Len())) {
-            Assert::[str]Equal("int*", set.Get(0U).Text());
-            Assert::[str]Equal("int", set.Get(1U).Text());
+        if(Assert::[uint]Equal(2, set.Len())) {
+            Assert::[str]Equal("int*", set.Get(0).Text());
+            Assert::[str]Equal("int", set.Get(1).Text());
         }
     }
 }

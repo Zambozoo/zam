@@ -1,0 +1,98 @@
+import {
+    std("test/Assert.zam");
+}
+
+// BitFieldsTest runs bit fields as a program does: each stored at its width,
+// wrapping or extended by its sign, its neighbors left alone, and instances
+// holding them compared and hashed by the runtime.
+public namespace BitFieldsTest {
+    struct Flags {
+        var uint:3 mode;
+        var int:5 delta;
+        var char:21 letter;
+        var bool on;
+        var uint:64 all;
+        var int:1 sign;
+    }
+
+    abstract Base {
+        var uint:4 low;
+    }
+
+    class Sub <: Base* {
+        var uint:4 high;
+    }
+
+    struct Box[T] {
+        var T value;
+        var uint:7 tag;
+    }
+
+    public fun void(uint, str...) Wrapping = (argC, argV) {
+        var Flags f;
+        f.mode = 9;
+        Assert::[uint]Equal(1, f.mode);
+        f.mode = 7;
+        f.mode++;
+        Assert::[uint]Equal(0, f.mode);
+        f.delta = 15;
+        f.delta++;
+        Assert::[int]Equal(-16, f.delta);
+        f.delta = 31;
+        Assert::[int]Equal(-1, f.delta);
+        f.delta = f.delta + 3;
+        Assert::[int]Equal(2, f.delta);
+        f.sign = 1;
+        Assert::[int]Equal(-1, f.sign);
+        f.letter = 'z';
+        Assert::True(f.letter == 'z', "a char bit field changes its char");
+        f.all = 18446744073709551615U;
+        Assert::[uint]Equal(18446744073709551615U, f.all);
+    }
+
+    public fun void(uint, str...) Neighbors = (argC, argV) {
+        var Flags f;
+        f.mode = 5;
+        f.delta = -3;
+        f.letter = 'Q';
+        f.on = true;
+        f.all = 12345;
+        f.sign = -1;
+        f.mode = 2;
+        f.delta = 0;
+        Assert::[uint]Equal(2, f.mode);
+        Assert::[int]Equal(0, f.delta);
+        Assert::True(f.letter == 'Q' && f.on, "a store reaches past its bit field");
+        Assert::[uint]Equal(12345, f.all);
+        Assert::[int]Equal(-1, f.sign);
+    }
+
+    public fun void(uint, str...) Runtime = (argC, argV) {
+        var Flags a;
+        a.mode = 3;
+        a.delta = -7;
+        a.letter = 'k';
+        var Flags b = a;
+        Assert::True(a == b, "equal instances with bit fields differ");
+        Assert::True(#a == #b, "equal instances with bit fields hash apart");
+        b.delta = 7;
+        Assert::False(a == b, "instances differing in a bit field are equal");
+        Assert::[int]Equal(-7, a.delta);
+        var any boxed = a;
+        Assert::[int]Equal(-7, boxed{Flags}.delta);
+    }
+
+    public fun void(uint, str...) Inherited = (argC, argV) {
+        var Sub* s = new(Sub);
+        s.low = 17;
+        s.high = 3;
+        var Base* base = s;
+        Assert::[uint]Equal(1, base.low);
+        Assert::[uint]Equal(3, s.high);
+        var Box[str] box;
+        box.value = "x";
+        box.tag = 200;
+        Assert::[uint]Equal(72, box.tag);
+        Assert::[str]Equal("x", box.value);
+    }
+}

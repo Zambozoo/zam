@@ -66,7 +66,7 @@ public class Proxy {
             return (null, StrErr::New("cannot create debug directory: " + err.Err()));
         }
         var Process.Child* child;
-        child, err = Process::Start("", Arr::[str]New(1U, adapter), Arr::[str]New(0U), Process.Stdio::Pipe, Arr::[System.Signal]New(0U));
+        child, err = Process::Start("", Arr::[str]New(1, adapter), Arr::[str]New(0), Process.Stdio::Pipe, Arr::[System.Signal]New(0));
         if(err != null) {
             FS::RemoveAll(dir);
             return (null, StrErr::New("cannot start " + adapter + ": " + err.Err()));
@@ -82,7 +82,7 @@ public class Proxy {
         p.adapterLock = Mutex::New();
         p.dir = dir;
         p.knownLock = Mutex::New();
-        p.known = ArrList::[str]New(0U);
+        p.known = ArrList::[str]New(0);
         return (p, null);
     }
 
@@ -193,7 +193,7 @@ public class Proxy {
         var str name = Paths::Base(FS::ToSlash(program));
         var uint dot, bool ok = Strs::Index(name, ".");
         if(ok) {
-            name = Strs::Slice(name, 0U, dot);
+            name = Strs::Slice(name, 0, dot);
         }
         var str binary;
         binary, err = Build::Link(compiled.object, compiled.cmd, Paths::Join(this.dir, name), compiled.project, this.cache, this.runtime, true);
@@ -203,7 +203,7 @@ public class Proxy {
 
         var JSON* launch = JSON::NewObject();
         var JSON* args = JSON::NewArray();
-        for(var uint i = 0U; i < compiled.args.Len(); i++) {
+        for(var uint i = 0; i < compiled.args.Len(); i++) {
             args.Append(JSON::NewStr(compiled.args.Get(i)));
         }
         launch.Set("args", args);
@@ -211,12 +211,12 @@ public class Proxy {
         if(cwd != "") {
             launch.Set("cwd", JSON::NewStr(cwd));
         }
-        launch.Set("initCommands", Proxy::strings(1U, "command script import " + Strs::Quote(FS::FromSlash(Build::Formatters(this.runtime)))));
+        launch.Set("initCommands", Proxy::strings(1, "command script import " + Strs::Quote(FS::FromSlash(Build::Formatters(this.runtime)))));
         if(Proxy::flag(arguments, "noDebug")) {
             launch.Set("noDebug", JSON::NewBool(true));
         }
         if(Proxy::flag(arguments, "stopOnEntry")) {
-            launch.Set("preRunCommands", Proxy::strings(1U, "breakpoint set --one-shot true --name " + compiled.main));
+            launch.Set("preRunCommands", Proxy::strings(1, "breakpoint set --one-shot true --name " + compiled.main));
         }
         launch.Set("program", JSON::NewStr(FS::FromSlash(binary)));
         if(Proxy::text(arguments, "console") == Proxy::terminal) {
@@ -228,10 +228,10 @@ public class Proxy {
 
     // compile compiles the program
     fun (Proxy.Compiled*, Err*)(JSON*, str) compile = (arguments, program) {
-        var ArrList[str]* runArgs = ArrList::[str]New(0U);
+        var ArrList[str]* runArgs = ArrList::[str]New(0);
         var JSON* given = Proxy::member(arguments, "args");
         if(given != null && given.Kind() == JSON.Kind::Array) {
-            for(var uint i = 0U; i < given.Len(); i++) {
+            for(var uint i = 0; i < given.Len(); i++) {
                 runArgs.AddLast(given.At(i).AsStr());
             }
         }
@@ -243,10 +243,10 @@ public class Proxy {
             argv.AddLast(test);
         }
         argv.AddLast(program);
-        if(testing && runArgs.Len() > 0U) {
+        if(testing && runArgs.Len() > 0) {
             argv.AddLast("--");
         }
-        for(var uint i = 0U; i < runArgs.Len(); i++) {
+        for(var uint i = 0; i < runArgs.Len(); i++) {
             argv.AddLast(runArgs.Get(i));
         }
         var Command* cmd, Err* err = Command::New(argv.Arr(), LocalFiles::New());
@@ -256,22 +256,22 @@ public class Proxy {
         cmd.optimization = Optimization::None;
 
         var str entry = cmd.inputPath;
-        var Arr[str]* extra = Arr::[str]New(0U);
+        var Arr[str]* extra = Arr::[str]New(0);
         var ArrList[str]* tests = null;
         if(testing) {
             var ArrList[str]* resolved;
             resolved, err = TestFiles::Resolve(cmd.testTargets);
             if(err != null) {
                 return (null, err);
-            } else if(resolved.Len() == 0U) {
+            } else if(resolved.Len() == 0) {
                 return (null, StrErr::New("no test files"));
             }
             tests = resolved;
-            entry = tests.Get(0U);
+            entry = tests.Get(0);
         }
         var ProjectParser* parser = ProjectParser::New(this.sources, this.packages, cmd.maxThreads{uint}, cmd.noProject, cmd.writeProject);
         var (ProjectParser.Program*, ArrList[Err*]*) parsed = parser.Parse(entry, extra);
-        if(parsed.1.Len() > 0U) {
+        if(parsed.1.Len() > 0) {
             return (null, Proxy::joined(parsed.1));
         }
         var ProjectParser.Program* runner = parsed.0;
@@ -283,7 +283,7 @@ public class Proxy {
             runner = prepared.0.program;
         }
         var (Model*, ArrList[Err*]*) model = Semantic::Validate(runner);
-        if(model.1.Len() > 0U) {
+        if(model.1.Len() > 0) {
             return (null, Proxy::joined(model.1));
         }
         var Err* entered = Codegen::Main(model.0);
@@ -302,8 +302,8 @@ public class Proxy {
         c.main = Codegen::MainName(model.0);
         c.args = cmd.runArgs;
         if(testing) {
-            var ArrList[str]* indexed = ArrList::[str]New(1U, "0");
-            for(var uint i = 0U; i < cmd.runArgs.Len(); i++) {
+            var ArrList[str]* indexed = ArrList::[str]New(1, "0");
+            for(var uint i = 0; i < cmd.runArgs.Len(); i++) {
                 indexed.AddLast(cmd.runArgs.Get(i));
             }
             c.args = indexed.Arr();
@@ -325,11 +325,11 @@ public class Proxy {
                 }
             }
             var Arr[str]* keys = message.Keys();
-            for(var uint i = 0U; i < keys.Len(); i++) {
+            for(var uint i = 0; i < keys.Len(); i++) {
                 changed = this.refer(message.Get(keys.Get(i)).0) || changed;
             }
         } else if(message.Kind() == JSON.Kind::Array) {
-            for(var uint i = 0U; i < message.Len(); i++) {
+            for(var uint i = 0; i < message.Len(); i++) {
                 changed = this.refer(message.At(i)) || changed;
             }
         }
@@ -340,7 +340,7 @@ public class Proxy {
     fun int(str) reference = (path) {
         this.knownLock.Lock();
         defer this.knownLock.Unlock();
-        for(var uint i = 0U; i < this.known.Len(); i++) {
+        for(var uint i = 0; i < this.known.Len(); i++) {
             if(this.known.Get(i) == path) {
                 return Proxy::ReferenceBase + i{int};
             }
@@ -403,8 +403,8 @@ public class Proxy {
     // joined answers errs as one error, a line each
     static fun Err*(ArrList[Err*]*) joined = (errs) {
         var str message = "";
-        for(var uint i = 0U; i < errs.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < errs.Len(); i++) {
+            if(i > 0) {
                 message = message + "\n";
             }
             message = message + errs.Get(i).Err();
@@ -451,7 +451,7 @@ public class Proxy {
     // strings answers the n strings given as a JSON array
     static fun JSON*(uint, str...) strings = (n, values) {
         var JSON* a = JSON::NewArray();
-        for(var uint i = 0U; i < n; i++) {
+        for(var uint i = 0; i < n; i++) {
             a.Append(JSON::NewStr(values[i]));
         }
         return a;

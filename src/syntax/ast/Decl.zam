@@ -1,6 +1,7 @@
 import {
     std("data/list/ArrList.zam");
     "../Token.zam";
+    "../TokenKind.zam";
     "Field.zam";
     "Generic.zam";
     "Modifier.zam";
@@ -20,7 +21,7 @@ public abstract Decl <: Field* {
         this.start = start;
         this.modifiers = modifiers;
         this.name = name;
-        this.fields = ArrList::[Field*]New(0U);
+        this.fields = ArrList::[Field*]New(0);
     }
 
     // header writes the parenthesis a declaration begins with
@@ -38,7 +39,7 @@ public abstract Decl <: Field* {
     // body writes the fields after a space each
     fun str() body = () {
         var str out = "";
-        for(var uint i = 0U; i < this.fields.Len(); i++) {
+        for(var uint i = 0; i < this.fields.Len(); i++) {
             out = out + " " + this.fields.Get(i).Str();
         }
         return out + ")";
@@ -77,6 +78,11 @@ public abstract Decl <: Field* {
 
         public fun str() Str = () {
             return this.header(this.tailed) + this.body();
+        }
+
+        // IsUnion reports whether the struct is a union, its instance members all lying at its start
+        public fun bool() IsUnion = () {
+            return this.start.kind == TokenKind::Union;
         }
     }
 

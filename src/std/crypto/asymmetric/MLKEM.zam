@@ -34,10 +34,10 @@ public namespace MLKEM {
         if(out.1 != null) {
             return out;
         }
-        var uint ctH = 0U;
-        var uint ctN = 0U;
-        var uint secretH = 0U;
-        var uint secretN = 0U;
+        var uint ctH = 0;
+        var uint ctN = 0;
+        var uint secretH = 0;
+        var uint secretN = 0;
         var str errStr;
         native(STD_PKEY_ENCAPSULATE){void(uint, uint*, uint*, uint*, uint*, str*)}(key.handle, &ctH, &ctN, &secretH, &secretN, &errStr);
         if(errStr != null) {
@@ -60,8 +60,8 @@ public namespace MLKEM {
             out.1 = e;
             return out;
         }
-        var uint h = 0U;
-        var uint len = 0U;
+        var uint h = 0;
+        var uint len = 0;
         var str errStr;
         native(STD_PKEY_DECAPSULATE){void(uint, byte*, uint, uint*, uint*, str*)}(key.handle, b, n, &h, &len, &errStr);
         return Key::take(h, len, errStr);

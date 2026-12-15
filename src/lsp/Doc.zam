@@ -11,17 +11,17 @@ public namespace Doc {
 
     // Of answers the doc comment of the declaration beginning at a character offset of t
     public fun ArrList[str]*(Text*, uint) Of = (t, offset) {
-        var ArrList[str]* doc = ArrList::[str]New(0U);
-        for(var uint line = t.Position(offset).0; line > 0U; line--) {
-            var str text = Strs::TrimSpace(t.Line(line - 1U));
+        var ArrList[str]* doc = ArrList::[str]New(0);
+        for(var uint line = t.Position(offset).0; line > 0; line--) {
+            var str text = Strs::TrimSpace(t.Line(line - 1));
             if(!Strs::HasPrefix(text, "//")) {
                 break;
             }
-            var str comment = Strs::Slice(text, 2U, Strs::ByteLen(text));
+            var str comment = Strs::Slice(text, 2, Strs::ByteLen(text));
             if(Strs::HasPrefix(comment, " ")) {
-                comment = Strs::Slice(comment, 1U, Strs::ByteLen(comment));
+                comment = Strs::Slice(comment, 1, Strs::ByteLen(comment));
             }
-            doc.Add(0U, comment);
+            doc.Add(0, comment);
         }
         return doc;
     }
@@ -29,7 +29,7 @@ public namespace Doc {
     // Markdown renders a doc comment the way Go's are read
     public fun str(ArrList[str]*) Markdown = (doc) {
         var str out = "";
-        for(var uint i = 0U; i < doc.Len();) {
+        for(var uint i = 0; i < doc.Len();) {
             if(!Doc::indented(doc.Get(i))) {
                 out = out + Doc::escape(doc.Get(i)) + "\n";
                 i++;
@@ -41,13 +41,13 @@ public namespace Doc {
                     end = j;
                 }
             }
-            var ArrList[str]* block = ArrList::[str]New(0U);
+            var ArrList[str]* block = ArrList::[str]New(0);
             for(var uint j = i; j <= end; j++) {
                 block.AddLast(doc.Get(j));
             }
             var str indent = Doc::commonIndent(block);
             out = out + "```\n";
-            for(var uint j = 0U; j < block.Len(); j++) {
+            for(var uint j = 0; j < block.Len(); j++) {
                 var str line = block.Get(j);
                 if(Strs::HasPrefix(line, indent)) {
                     line = Strs::Slice(line, Strs::ByteLen(indent), Strs::ByteLen(line));
@@ -55,7 +55,7 @@ public namespace Doc {
                 out = out + line + "\n";
             }
             out = out + "```\n";
-            i = end + 1U;
+            i = end + 1;
         }
         return Strs::TrimSpace(out);
     }
@@ -69,22 +69,22 @@ public namespace Doc {
     fun str(ArrList[str]*) commonIndent = (lines) {
         var str indent = "";
         var bool first = true;
-        for(var uint i = 0U; i < lines.Len(); i++) {
+        for(var uint i = 0; i < lines.Len(); i++) {
             var str line = lines.Get(i);
             if(Strs::TrimSpace(line) == "") {
                 continue;
             }
-            var uint n = 0U;
+            var uint n = 0;
             var (byte*, uint) b = Strs::ToBytes(line);
             for(; n < b.1 && (b.0[n] == ' '{byte} || b.0[n] == '\t'{byte}); n++) {}
-            var str lead = Strs::Slice(line, 0U, n);
+            var str lead = Strs::Slice(line, 0, n);
             if(first) {
                 indent = lead;
                 first = false;
                 continue;
             }
             for(; !Strs::HasPrefix(lead, indent);) {
-                indent = Strs::Slice(indent, 0U, Strs::ByteLen(indent) - 1U);
+                indent = Strs::Slice(indent, 0, Strs::ByteLen(indent) - 1);
             }
         }
         return indent;
@@ -94,9 +94,9 @@ public namespace Doc {
     fun str(str) escape = (line) {
         var (byte*, uint) b = Strs::ToBytes(line);
         var str out = "";
-        var uint from = 0U;
-        for(var uint i = 0U; i < b.1; i++) {
-            if(Strs::Contains(Doc::escaped, Strs::Slice(line, i, i + 1U))) {
+        var uint from = 0;
+        for(var uint i = 0; i < b.1; i++) {
+            if(Strs::Contains(Doc::escaped, Strs::Slice(line, i, i + 1))) {
                 out = out + Strs::Slice(line, from, i) + "\\";
                 from = i;
             }

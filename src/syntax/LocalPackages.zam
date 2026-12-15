@@ -128,12 +128,12 @@ public class LocalPackages {
         if(err != null) {
             return err;
         }
-        err = LocalPackages::git(tree, Arr::[str]New(2U, "init", "-q"));
+        err = LocalPackages::git(tree, Arr::[str]New(2, "init", "-q"));
         if(err == null) {
-            err = LocalPackages::git(tree, Arr::[str]New(6U, "fetch", "-q", "--depth", "1", this.remote(repo), version));
+            err = LocalPackages::git(tree, Arr::[str]New(6, "fetch", "-q", "--depth", "1", this.remote(repo), version));
         }
         if(err == null) {
-            err = LocalPackages::git(tree, Arr::[str]New(3U, "checkout", "-q", "FETCH_HEAD"));
+            err = LocalPackages::git(tree, Arr::[str]New(3, "checkout", "-q", "FETCH_HEAD"));
         }
         if(err != null) {
             return err;
@@ -149,15 +149,15 @@ public class LocalPackages {
 
     // git runs git with args in dir
     static fun Err*(str, Arr[str]*) git = (dir, args) {
-        var ArrList[str]* argv = ArrList::[str]New(3U, "git", "-c", "core.autocrlf=false");
-        for(var uint i = 0U; i < args.Len(); i++) {
+        var ArrList[str]* argv = ArrList::[str]New(3, "git", "-c", "core.autocrlf=false");
+        for(var uint i = 0; i < args.Len(); i++) {
             argv.AddLast(args.Get(i));
         }
-        var Process.Result run, Err* err = Process::Run(dir, argv.Arr(), Arr::[str]New(1U, "GIT_TERMINAL_PROMPT=0"));
+        var Process.Result run, Err* err = Process::Run(dir, argv.Arr(), Arr::[str]New(1, "GIT_TERMINAL_PROMPT=0"));
         if(err != null) {
             return err;
         } else if(run.code != 0) {
-            return Errs::Git(args.Get(0U), run.code, run.output);
+            return Errs::Git(args.Get(0), run.code, run.output);
         }
         return null;
     }
@@ -166,35 +166,35 @@ public class LocalPackages {
     static fun (str, str, Err*)(str) parseRef = (ref) {
         var (byte*, uint) b = Strs::ToBytes(ref);
         var uint at = b.1;
-        for(var uint i = b.1; i > 0U; i--) {
-            if(b.0[i - 1U] == '@'{byte}) {
-                at = i - 1U;
+        for(var uint i = b.1; i > 0; i--) {
+            if(b.0[i - 1] == '@'{byte}) {
+                at = i - 1;
                 break;
             }
         }
         if(at == b.1) {
             return ("", "", Errs::NoVersion(ref));
         }
-        var str repo = Strs::Slice(ref, 0U, at);
-        var str version = Strs::Slice(ref, at + 1U, b.1);
+        var str repo = Strs::Slice(ref, 0, at);
+        var str version = Strs::Slice(ref, at + 1, b.1);
 
         var Iter[str]* elements = Strs::Splits(repo, '/'{byte});
-        var uint count = 0U;
+        var uint count = 0;
         var bool validRepo = true;
         for(var (str, bool) next = elements.Next(); validRepo && next.1; next = elements.Next()) {
             var str element = next.0;
             validRepo = element != "" && element != "." && element != ".." && LocalPackages::all(element, "._~-");
             count++;
         }
-        validRepo = validRepo && count >= 2U;
+        validRepo = validRepo && count >= 2;
         if(validRepo) {
-            validRepo = LocalPackages::alphanumeric(Strs::ToBytes(repo).0[0U]);
+            validRepo = LocalPackages::alphanumeric(Strs::ToBytes(repo).0[0]);
         }
         if(!validRepo) {
             return ("", "", Errs::BadRepo(ref, repo));
         }
 
-        if(version == "" || !LocalPackages::alphanumeric(Strs::ToBytes(version).0[0U]) || !LocalPackages::all(version, "._+-") || Strs::Contains(version, "..")) {
+        if(version == "" || !LocalPackages::alphanumeric(Strs::ToBytes(version).0[0]) || !LocalPackages::all(version, "._+-") || Strs::Contains(version, "..")) {
             return ("", "", Errs::BadVersion(ref, version));
         } else if(LocalPackages::shortCommit(version)) {
             return ("", "", Errs::ShortCommit(ref));
@@ -205,8 +205,8 @@ public class LocalPackages {
     // all reports whether every byte of s is alphanumeric or one of extra
     static fun bool(str, str) all = (s, extra) {
         var (byte*, uint) b = Strs::ToBytes(s);
-        for(var uint i = 0U; i < b.1; i++) {
-            if(!LocalPackages::alphanumeric(b.0[i]) && !Strs::Contains(extra, Strs::FromBytes(&(b.0[i]), 1U))) {
+        for(var uint i = 0; i < b.1; i++) {
+            if(!LocalPackages::alphanumeric(b.0[i]) && !Strs::Contains(extra, Strs::FromBytes(&(b.0[i]), 1))) {
                 return false;
             }
         }
@@ -221,10 +221,10 @@ public class LocalPackages {
     // shortCommit reports whether version reads as an abbreviated commit
     static fun bool(str) shortCommit = (version) {
         var (byte*, uint) b = Strs::ToBytes(version);
-        if(b.1 < 7U || b.1 > 39U) {
+        if(b.1 < 7 || b.1 > 39) {
             return false;
         }
-        for(var uint i = 0U; i < b.1; i++) {
+        for(var uint i = 0; i < b.1; i++) {
             var byte c = b.0[i];
             if(!((c >= '0'{byte} && c <= '9'{byte}) || (c >= 'a'{byte} && c <= 'f'{byte}))) {
                 return false;

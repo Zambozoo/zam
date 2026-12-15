@@ -52,16 +52,16 @@ public class Statics {
         s.model = m;
         s.ids = ids;
         s.layout = layout;
-        s.offsets = ArrList::[uint]New(0U);
-        s.literal = ArrList::[bool]New(0U);
-        s.fields = HashMap::[ast.Field*, uint]New(0U);
-        s.instances = HashMap::[str, uint]New(0U);
-        s.values = HashMap::[ast.Decl*, uint]New(0U);
-        s.strings = HashMap::[str, uint]New(0U);
-        s.roots = ArrList::[Root*]New(0U);
-        s.image = ArrList::[byte]New(0U);
+        s.offsets = ArrList::[uint]New(0);
+        s.literal = ArrList::[bool]New(0);
+        s.fields = HashMap::[ast.Field*, uint]New(0);
+        s.instances = HashMap::[str, uint]New(0);
+        s.values = HashMap::[ast.Decl*, uint]New(0);
+        s.strings = HashMap::[str, uint]New(0);
+        s.roots = ArrList::[Root*]New(0);
+        s.image = ArrList::[byte]New(0);
         var ArrList[Source*]* files = ids.Files();
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             s.decl(files.Get(i).file.decl);
         }
         s.size = s.cursor;
@@ -111,7 +111,7 @@ public class Statics {
         if(d.kind == ast.Field.Kind::Alias) {
             return;
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} != null) {
                 continue;
@@ -124,7 +124,7 @@ public class Statics {
                 this.method(d, f{ast.Field.Method*});
             }
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 this.decl(nested);
@@ -155,12 +155,12 @@ public class Statics {
             return;
         }
         var ArrList[Model.MethodInstance*]* instances = this.ids.MethodInstancesOf(f);
-        for(var uint i = 0U; i < instances.Len(); i++) {
+        for(var uint i = 0; i < instances.Len(); i++) {
             var Model.MethodInstance* instance = instances.Get(i);
             var uint slot = this.slot(Layout::Word);
             this.instances.Put(this.instanceKey(owner, f, instance.arguments), slot);
-            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-            for(var uint k = 0U; k < f.generics.Len() && k < instance.arguments.Len(); k++) {
+            var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+            for(var uint k = 0; k < f.generics.Len() && k < instance.arguments.Len(); k++) {
                 bindings.Put(f.generics.Get(k), instance.arguments.Get(k));
             }
             this.root(slot, signature.Instantiate(bindings, null));
@@ -183,7 +183,7 @@ public class Statics {
         var (uint, uint) info = this.layout.FieldInfo(primitive);
         this.alignTo(info.1);
         this.values.Put(d, this.offsets.Len());
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             if(d.fields.Get(i).kind != ast.Field.Kind::Value) {
                 continue;
             }
@@ -197,11 +197,11 @@ public class Statics {
 
     // literals lays each literal out in a region of its own, then moves every static past it
     fun void(ArrList[str]*) literals = (all) {
-        if(all.Len() == 0U) {
+        if(all.Len() == 0) {
             return;
         }
-        var ArrList[byte]* region = ArrList::[byte]New(0U);
-        for(var uint i = 0U; i < all.Len(); i++) {
+        var ArrList[byte]* region = ArrList::[byte]New(0);
+        for(var uint i = 0; i < all.Len(); i++) {
             this.strings.Put(all.Get(i), this.offsets.Len());
             this.offsets.AddLast(region.Len());
             this.literal.AddLast(true);
@@ -212,16 +212,16 @@ public class Statics {
             widest = Layout::Word;
         }
         var uint shift = Layout::AlignUp(region.Len(), widest);
-        for(var uint i = 0U; i < this.offsets.Len(); i++) {
+        for(var uint i = 0; i < this.offsets.Len(); i++) {
             if(!this.literal.Get(i)) {
                 this.offsets.Set(i, this.offsets.Get(i) + shift);
             }
         }
-        if(this.image.Len() > 0U) {
+        if(this.image.Len() > 0) {
             for(; region.Len() < shift;) {
                 region.AddLast(0{byte});
             }
-            for(var uint i = 0U; i < this.image.Len(); i++) {
+            for(var uint i = 0; i < this.image.Len(); i++) {
                 region.AddLast(this.image.Get(i));
             }
         }
@@ -260,27 +260,27 @@ public class Statics {
     fun void(uint, Type*) stamp = (offset, t) {
         var InlineClass* value = this.inlineClassOf(t);
         if(value != null) {
-            this.stampInline(offset, value, value.count, 0U);
+            this.stampInline(offset, value, value.count, 0);
         }
     }
 
     // stampInline writes a run's headers, then the headers of each element's class members, then those of each element behind the front
     fun void(uint, InlineClass*, uint, uint) stampInline = (offset, value, count, back) {
-        var bool tailed = value.tail != 0U;
-        var uint kind = 1U;
-        var uint header = 2U * Layout::Word;
+        var bool tailed = value.tail != 0;
+        var uint kind = 1;
+        var uint header = 2 * Layout::Word;
         if(tailed) {
-            kind = 2U;
-            header = 3U * Layout::Word;
+            kind = 2;
+            header = 3 * Layout::Word;
         }
         var TypeIds.Instance* id = this.ids.Instance(value.bound);
-        this.put(offset, kind << 2U | 1U << 5U | back << 8U);
-        this.put(offset + Layout::Word, (id.typeID << 16U | id.genericID) | count << 32U);
+        this.put(offset, kind << 2 | 1U << 5 | back << 8);
+        this.put(offset + Layout::Word, (id.typeID << 16 | id.genericID) | count << 32);
         if(tailed) {
-            this.put(offset + 2U * Layout::Word, value.tail);
+            this.put(offset + 2 * Layout::Word, value.tail);
         }
         var Layout.Shape* shape = this.layout.Of(value.bound);
-        for(var uint i = 0U; i < shape.fields.Len(); i++) {
+        for(var uint i = 0; i < shape.fields.Len(); i++) {
             var Members.Field* f = shape.fields.Get(i);
             if(f.IsMethod()) {
                 continue;
@@ -292,16 +292,16 @@ public class Statics {
             var uint at = header + shape.offsets.Get(f.name).0;
             this.stampInline(offset + at, member, member.count, at);
         }
-        for(var uint index = 1U; index < count; index++) {
+        for(var uint index = 1; index < count; index++) {
             var uint at = index * value.stride;
-            this.stampInline(offset + at, value, 1U, at);
+            this.stampInline(offset + at, value, 1, at);
         }
     }
 
     // inlineClassOf answers the class a location of t holds inline, through sized arrays and tails, or null
     fun InlineClass*(Type*) inlineClassOf = (t) {
         var InlineClass* value = new(InlineClass);
-        value.count = 1U;
+        value.count = 1;
         var Type* element = t;
         for {
             if(t.kind == Type.Kind::Wrapped && (t{Type.Wrapped*}.wrap == ast.Type.Wrap::Variadic || t{Type.Wrapped*}.wrap == ast.Type.Wrap::Const)) {
@@ -337,11 +337,11 @@ public class Statics {
 
     // put writes w as the little-endian word at offset of the image, growing it with zeroes to reach it
     fun void(uint, uint) put = (offset, w) {
-        for(; this.image.Len() < offset + 8U;) {
+        for(; this.image.Len() < offset + 8;) {
             this.image.AddLast(0{byte});
         }
-        for(var uint i = 0U; i < 8U; i++) {
-            this.image.Set(offset + i, (w >> (8U * i) & 255U){byte});
+        for(var uint i = 0; i < 8; i++) {
+            this.image.Set(offset + i, (w >> (8 * i)){byte});
         }
     }
 

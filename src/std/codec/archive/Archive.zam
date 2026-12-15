@@ -57,7 +57,7 @@ public namespace Archive {
     // Read reads every entry of an archive in format f from n bytes at b.
     static fun (Arr[Archive.Entry*]*, Err*)(byte*, uint, Archive.Format) Read = (b, n, f) {
         var (Arr[Archive.Entry*]*, Err*) out;
-        var uint list = 0U;
+        var uint list = 0;
         var int count = 0;
         var str errStr;
         native(STD_ARCHIVE_READ){void(byte*, int, int, uint*, int*, str*)}(b, n{int}, f{int}, &list, &count, &errStr);
@@ -93,10 +93,10 @@ public namespace Archive {
         out.1 = null;
         var uint w;
         native(STD_ARCHIVE_WRITER_NEW){void(int, uint*)}(f{int}, &w);
-        for(var uint i = 0U; i < entries.Len(); i++) {
+        for(var uint i = 0; i < entries.Len(); i++) {
             var Archive.Entry* e = entries.Get(i);
             var byte* data = null;
-            var uint n = 0U;
+            var uint n = 0;
             if(!e.isDir && e.data != null) {
                 data = e.data.Arr();
                 n = e.data.Len();

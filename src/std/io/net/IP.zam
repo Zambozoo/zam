@@ -38,7 +38,7 @@ public struct IP {
         }
         var Arr[str]* texts = Strs::Split(joined, 0{byte});
         out.0 = Arr::[IP]New(texts.Len(), new(IP, texts.Len())...);
-        for(var uint i = 0U; i < texts.Len(); i++) {
+        for(var uint i = 0; i < texts.Len(); i++) {
             out.0.Set(i, IP::Parse(texts.Get(i)).0);
         }
         return out;
@@ -50,9 +50,9 @@ public struct IP {
 
     public fun bool() IsLoopback = () {
         if(this.v6) {
-            return this.hi == 0U && this.lo == 1U;
+            return this.hi == 0 && this.lo == 1;
         }
-        return (this.hi >> 56U) == 127U;
+        return (this.hi >> 56) == 127;
     }
 
     public fun bool(IP) Eq = (o) {

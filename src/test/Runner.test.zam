@@ -14,8 +14,8 @@ public namespace RunnerTest {
         var TestFiles.File* f = new(TestFiles.File);
         f.path = path;
         f.decl = decl;
-        f.tests = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < n; i++) {
+        f.tests = ArrList::[str]New(0);
+        for(var uint i = 0; i < n; i++) {
             f.tests.AddLast(tests[i]);
         }
         return f;
@@ -26,9 +26,9 @@ public namespace RunnerTest {
     }
 
     public fun void(uint, str...) Source = (argC, argV) {
-        var ArrList[TestFiles.File*]* files = ArrList::[TestFiles.File*]New(2U,
-            RunnerTest::file("/p/A.test.zam", "ATest", 2U, "First", "Second"),
-            RunnerTest::file("/p/b/B.test.zam", "BTest", 1U, "Only"));
+        var ArrList[TestFiles.File*]* files = ArrList::[TestFiles.File*]New(2,
+            RunnerTest::file("/p/A.test.zam", "ATest", 2, "First", "Second"),
+            RunnerTest::file("/p/b/B.test.zam", "BTest", 1, "Only"));
         var str source, Err* err = Runner::Source(files);
         Assert::True(err == null, "the runner has no source");
         Assert::[str]Equal("import std(\"test/Test.zam\");\n" +
@@ -58,12 +58,12 @@ public namespace RunnerTest {
             "    }\n" +
             "}\n", source);
 
-        _, err = Runner::Source(ArrList::[TestFiles.File*]New(1U, RunnerTest::file("/p/\"/A.test.zam", "ATest", 1U, "Only")));
+        _, err = Runner::Source(ArrList::[TestFiles.File*]New(1, RunnerTest::file("/p/\"/A.test.zam", "ATest", 1, "Only")));
         Assert::[str]Equal(Path::Display("/p/\"/A.test.zam") + " cannot be imported by the test runner", err.Err());
     }
 
     public fun void(uint, str...) Sources = (argC, argV) {
-        var Runner.Sources* s = Runner.Sources::New(MapSourcesTest.Sources::New(MapSourcesTest::Files(2U, "/p/A.test.zam", "a")), "/p/ZamTestMain.test.zam", "runner");
+        var Runner.Sources* s = Runner.Sources::New(MapSourcesTest.Sources::New(MapSourcesTest::Files(2, "/p/A.test.zam", "a")), "/p/ZamTestMain.test.zam", "runner");
         Assert::[str]Equal("runner", s.Read("/p/ZamTestMain.test.zam").0);
         Assert::[str]Equal("a", s.Read("/p/A.test.zam").0);
         Assert::True(s.Read("/p/Missing.zam").1 != null, "a missing file reads");

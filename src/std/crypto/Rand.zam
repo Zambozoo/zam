@@ -19,19 +19,19 @@ public namespace Rand {
 
     // Uint returns a uniformly random uint.
     public static fun uint() Uint = () {
-        var uint u = 0U;
-        var byte* b = new(byte, 8U);
+        var uint u = 0;
+        var byte* b = new(byte, 8);
         defer free(b);
-        Rand::Read(b, 8U);
-        for(var uint i = 0U; i < 8U; i++) {
-            u = (u << 8U) | b[i]{uint};
+        Rand::Read(b, 8);
+        for(var uint i = 0; i < 8; i++) {
+            u = (u << 8) | b[i]{uint};
         }
         return u;
     }
 
     // UintN returns a uniformly random uint in [0, n). It panics if n is 0.
     public static fun uint(uint) UintN = (n) {
-        if(n == 0U) {
+        if(n == 0) {
             System::Panic("Rand.UintN: n is 0");
         }
         var uint limit = (-1){uint} - (-1){uint} % n;
@@ -41,6 +41,6 @@ public namespace Rand {
                 return u % n;
             }
         }
-        return 0U;
+        return 0;
     }
 }

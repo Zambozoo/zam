@@ -34,7 +34,7 @@ public namespace Codegen {
         var ast.Decl* d = m.Program().main;
         var str name = d.name.value{str};
         var ast.Field.Method* entry = null;
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field.Method* f = d.fields.Get(i){ast.Field.Method*};
             if(f != null && ast.Modifier::Static.In(f.modifiers) && f.name.value{str} == "main") {
                 entry = f;
@@ -43,7 +43,7 @@ public namespace Codegen {
         if(entry == null) {
             return m.At(d, d.start, StrErr::New("main method not found in main code declaration " + name));
         }
-        var Type* want = Type.Function::New(null, Type.Primitive::New(null, TokenKind::Void), ArrList::[Type*]New(2U,
+        var Type* want = Type.Function::New(null, Type.Primitive::New(null, TokenKind::Void), ArrList::[Type*]New(2,
             Type.Primitive::New(null, TokenKind::Uint),
             Type.Wrapped::New(null, ast.Type.Wrap::Variadic, Type.Primitive::New(null, TokenKind::String))));
         var Type* got = m.TypeOf(entry.signature);

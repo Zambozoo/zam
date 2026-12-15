@@ -108,7 +108,7 @@ public class ACME {
             return out;
         }
         var (JSON*, Err*) dir = JSON::Parse(body.0);
-        if(dir.1 != null || resp.0.status != 200U) {
+        if(dir.1 != null || resp.0.status != 200) {
             out.1 = ACME::fail("no directory at " + directoryURL);
             return out;
         }
@@ -119,11 +119,11 @@ public class ACME {
         a.key = accountKey;
         a.kid = "";
         a.nonce = "";
-        a.pollMs = 1000U;
-        a.attempts = 60U;
+        a.pollMs = 1000;
+        a.attempts = 60;
         var Arr[byte]* der = accountKey.Public().DER().0;
-        var byte* point = der.Arr() + (der.Len() - 64U);
-        a.jwk = "{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"" + Base64::EncodeURL(point, 32U) + "\",\"y\":\"" + Base64::EncodeURL(point + 32U, 32U) + "\"}";
+        var byte* point = der.Arr() + (der.Len() - 64);
+        a.jwk = "{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"" + Base64::EncodeURL(point, 32) + "\",\"y\":\"" + Base64::EncodeURL(point + 32, 32) + "\"}";
         var (byte*, uint) j = Strs::ToBytes(a.jwk);
         var Arr[byte]* sum = SHA256::Sum(j.0, j.1);
         a.thumbprint = Base64::EncodeURL(sum.Arr(), sum.Len());
@@ -139,22 +139,22 @@ public class ACME {
     // that JWS wants.
     static fun str(Arr[byte]*) rawSignature = (der) {
         var byte* d = der.Arr();
-        var byte* out = new(byte, 64U);
+        var byte* out = new(byte, 64);
         defer free(out);
-        var uint at = 2U;
-        for(var uint part = 0U; part < 2U; part++) {
-            var uint len = d[at + 1U]{uint};
-            var uint start = at + 2U;
-            var uint skip = 0U;
-            for(; len - skip > 32U;) {
+        var uint at = 2;
+        for(var uint part = 0; part < 2; part++) {
+            var uint len = d[at + 1]{uint};
+            var uint start = at + 2;
+            var uint skip = 0;
+            for(; len - skip > 32;) {
                 skip++;
             }
             for(var uint i = skip; i < len; i++) {
-                out[part * 32U + 32U - (len - i)] = d[start + i];
+                out[part * 32 + 32 - (len - i)] = d[start + i];
             }
             at = start + len;
         }
-        return Base64::EncodeURL(out, 64U);
+        return Base64::EncodeURL(out, 64);
     }
 
     fun Err*() fetchNonce = () {
@@ -216,7 +216,7 @@ public class ACME {
                 out.1 = text.1;
                 return out;
             }
-            if(resp.0.status >= 400U) {
+            if(resp.0.status >= 400) {
                 var str kind = "";
                 var str detail = text.0;
                 var (JSON*, Err*) problem = JSON::Parse(text.0);
@@ -284,12 +284,12 @@ public class ACME {
         o.finalize = ACME::field(j, "finalize");
         o.certificate = ACME::field(j, "certificate");
         var (JSON*, bool) auths = j.Get("authorizations");
-        var uint n = 0U;
+        var uint n = 0;
         if(auths.1) {
             n = auths.0.Len();
         }
-        o.authorizations = Arr::[str]New(n, new(str, n + 1U)...);
-        for(var uint i = 0U; i < n; i++) {
+        o.authorizations = Arr::[str]New(n, new(str, n + 1)...);
+        for(var uint i = 0; i < n; i++) {
             o.authorizations.Set(i, auths.0.At(i).AsStr());
         }
     }
@@ -303,7 +303,7 @@ public class ACME {
             return out;
         }
         var JSON* ids = JSON::NewArray();
-        for(var uint i = 0U; i < domains.Len(); i++) {
+        for(var uint i = 0; i < domains.Len(); i++) {
             var JSON* id = JSON::NewObject();
             id.Set("type", JSON::NewStr("dns"));
             id.Set("value", JSON::NewStr(domains.Get(i)));
@@ -336,8 +336,8 @@ public class ACME {
         out.0 = null;
         out.1 = null;
         var uint n = o.authorizations.Len();
-        var Arr[ACME.Challenge*]* list = Arr::[ACME.Challenge*]New(n, new(ACME.Challenge*, n + 1U)...);
-        for(var uint i = 0U; i < n; i++) {
+        var Arr[ACME.Challenge*]* list = Arr::[ACME.Challenge*]New(n, new(ACME.Challenge*, n + 1)...);
+        for(var uint i = 0; i < n; i++) {
             var (JSON*, Err*) auth = this.postJSON(o.authorizations.Get(i), "");
             if(auth.1 != null) {
                 out.1 = auth.1;
@@ -350,7 +350,7 @@ public class ACME {
             }
             var (JSON*, bool) all = auth.0.Get("challenges");
             var ACME.Challenge* found = null;
-            for(var uint k = 0U; all.1 && found == null && k < all.0.Len(); k++) {
+            for(var uint k = 0; all.1 && found == null && k < all.0.Len(); k++) {
                 var JSON* c = all.0.At(k);
                 if(ACME::field(c, "type") == kind) {
                     found = new(ACME.Challenge);
@@ -382,7 +382,7 @@ public class ACME {
     // poll reads the order until its status is want, failing if it turns
     // invalid or attempts run out.
     fun Err*(ACME.Order*, str) poll = (o, want) {
-        for(var uint i = 0U; i < this.attempts; i++) {
+        for(var uint i = 0; i < this.attempts; i++) {
             var (JSON*, Err*) j = this.postJSON(o.url, "");
             if(j.1 != null) {
                 return j.1;

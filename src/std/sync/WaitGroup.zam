@@ -14,7 +14,7 @@ public class WaitGroup {
     var uint max;
 
     public static fun WaitGroup*() New = () {
-        return WaitGroup::NewWithMaxSize(0U);
+        return WaitGroup::NewWithMaxSize(0);
     }
 
     public static fun WaitGroup*(uint) NewWithMaxSize = (max) {
@@ -24,14 +24,14 @@ public class WaitGroup {
     }
 
     public fun void() Init = () {
-        this.InitWithMaxSize(0U);
+        this.InitWithMaxSize(0);
     }
 
     public fun void(uint) InitWithMaxSize = (max) {
         this.m = Mutex::New();
         this.c = Cond::New(this.m);
         this.count = 0;
-        this.running = 0U;
+        this.running = 0;
         this.max = max;
     }
 
@@ -48,7 +48,7 @@ public class WaitGroup {
     // has a max size.
     public fun void(void()) Do = (f) {
         this.m.Lock();
-        for(; this.max > 0U && this.running >= this.max;) {
+        for(; this.max > 0 && this.running >= this.max;) {
             this.c.Wait();
         }
         this.running++;

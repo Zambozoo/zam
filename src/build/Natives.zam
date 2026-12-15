@@ -20,21 +20,21 @@ public namespace Natives {
     // Compile compiles the native.files of project into dir with zig for t, against pack's headers and the runtime's under runtime, answering their objects
     public fun (ArrList[str]*, Err*)(Project*, str, Target, str, str, str) Compile = (project, dir, t, pack, runtime, cache) {
         var ArrList[str]* sources, Err* err = Natives::sources(project);
-        if(err != null || sources.Len() == 0U) {
-            return (ArrList::[str]New(0U), err);
+        if(err != null || sources.Len() == 0) {
+            return (ArrList::[str]New(0), err);
         }
         var Arr[str]* env = Zig::Env(cache);
         var Process.Result version;
-        version, err = Process::Run("", Arr::[str]New(2U, "zig", "version"), env);
+        version, err = Process::Run("", Arr::[str]New(2, "zig", "version"), env);
         if(err != null || version.code != 0) {
             return (null, StrErr::New("the project has native files to compile, which needs zig on PATH"));
         }
         var ArrList[str]* flags = RuntimeArchive::CFlags(t, pack);
-        var ArrList[str]* objects = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < sources.Len(); i++) {
+        var ArrList[str]* objects = ArrList::[str]New(0);
+        for(var uint i = 0; i < sources.Len(); i++) {
             var str object = Paths::Join(dir, "native" + i{str} + ".o");
-            var ArrList[str]* argv = ArrList::[str]New(2U, "zig", "cc");
-            for(var uint j = 0U; j < flags.Len(); j++) {
+            var ArrList[str]* argv = ArrList::[str]New(2, "zig", "cc");
+            for(var uint j = 0; j < flags.Len(); j++) {
                 argv.AddLast(flags.Get(j));
             }
             argv.AddLast("-c");
@@ -60,18 +60,18 @@ public namespace Natives {
     // Links answers the linker flags project's native.links says it links with, or none
     public fun ArrList[str]*(Project*) Links = (project) {
         if(project == null) {
-            return ArrList::[str]New(0U);
+            return ArrList::[str]New(0);
         }
         return project.links;
     }
 
     // sources answers the native.files of project, each resolved against its project file and found on disk
     fun (ArrList[str]*, Err*)(Project*) sources = (project) {
-        var ArrList[str]* sources = ArrList::[str]New(0U);
+        var ArrList[str]* sources = ArrList::[str]New(0);
         if(project == null) {
             return (sources, null);
         }
-        for(var uint i = 0U; i < project.files.Len(); i++) {
+        for(var uint i = 0; i < project.files.Len(); i++) {
             var str file = project.files.Get(i);
             var str path = Path::Resolve(project.path, file);
             if(!FS::Exists(path)) {

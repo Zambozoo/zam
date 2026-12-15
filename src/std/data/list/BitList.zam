@@ -5,7 +5,7 @@ import {
 
 // Circularly buffered list of bools packed one per bit
 public class BitList {
-    static var uint$ wordBits = 64U;
+    static var uint$ wordBits = 64;
 
     var uint* words;
     var uint start;
@@ -30,19 +30,19 @@ public class BitList {
         if(cap < len) {
             cap = len;
         }
-        var uint count = (cap + BitList::wordBits - 1U) / BitList::wordBits;
+        var uint count = (cap + BitList::wordBits - 1) / BitList::wordBits;
         this.words = new(uint, count);
         this.cap = count * BitList::wordBits;
         this.len = len;
-        this.start = this.cap / 4U;
-        for(var uint i = 0U; i < len; i++) {
+        this.start = this.cap / 4;
+        for(var uint i = 0; i < len; i++) {
             this.put(i, args[i]);
         }
     }
 
     private fun bool(uint) at = (i) {
         var uint p = (this.start + i) % this.cap;
-        return ((this.words[p / BitList::wordBits] >> (p % BitList::wordBits)) & 1U) == 1U;
+        return ((this.words[p / BitList::wordBits] >> (p % BitList::wordBits)) & 1) == 1;
     }
 
     private fun void(uint, bool) put = (i, v) {
@@ -56,35 +56,35 @@ public class BitList {
     }
 
     private fun void() grow = () {
-        var uint count = this.cap * 2U / BitList::wordBits;
-        if(count == 0U) {
-            count = 1U;
+        var uint count = this.cap * 2 / BitList::wordBits;
+        if(count == 0) {
+            count = 1;
         }
         var uint* oldWords = this.words;
         var uint oldStart = this.start;
         var uint oldCap = this.cap;
         this.words = new(uint, count);
         this.cap = count * BitList::wordBits;
-        this.start = this.cap / 4U;
-        for(var uint i = 0U; i < this.len; i++) {
+        this.start = this.cap / 4;
+        for(var uint i = 0; i < this.len; i++) {
             var uint p = (oldStart + i) % oldCap;
-            this.put(i, ((oldWords[p / BitList::wordBits] >> (p % BitList::wordBits)) & 1U) == 1U);
+            this.put(i, ((oldWords[p / BitList::wordBits] >> (p % BitList::wordBits)) & 1) == 1);
         }
         free(oldWords);
     }
 
     public fun bool() GetFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
-        return this.at(0U);
+        return this.at(0);
     }
 
     public fun bool() GetLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
-        return this.at(this.len - 1U);
+        return this.at(this.len - 1);
     }
 
     public fun bool(uint) Get = (i) {
@@ -95,20 +95,20 @@ public class BitList {
     }
 
     public fun bool(bool) SetFirst = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
-        var bool old = this.at(0U);
-        this.put(0U, v);
+        var bool old = this.at(0);
+        this.put(0, v);
         return old;
     }
 
     public fun bool(bool) SetLast = (v) {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
-        var bool old = this.at(this.len - 1U);
-        this.put(this.len - 1U, v);
+        var bool old = this.at(this.len - 1);
+        this.put(this.len - 1, v);
         return old;
     }
 
@@ -125,9 +125,9 @@ public class BitList {
         if(this.len == this.cap) {
             this.grow();
         }
-        this.start = (this.start + this.cap - 1U) % this.cap;
+        this.start = (this.start + this.cap - 1) % this.cap;
         this.len++;
-        this.put(0U, v);
+        this.put(0, v);
     }
 
     public fun void(bool) AddLast = (v) {
@@ -135,7 +135,7 @@ public class BitList {
             this.grow();
         }
         this.len++;
-        this.put(this.len - 1U, v);
+        this.put(this.len - 1, v);
     }
 
     public fun void(uint, bool) Add = (i, v) {
@@ -143,7 +143,7 @@ public class BitList {
             System::Panic("BitList out of bounds");
         } else if(i == this.len) {
             return this.AddLast(v);
-        } else if(i == 0U) {
+        } else if(i == 0) {
             return this.AddFirst(v);
         }
 
@@ -151,24 +151,24 @@ public class BitList {
             this.grow();
         }
         for(var uint j = this.len; j > i; j--) {
-            this.put(j, this.at(j - 1U));
+            this.put(j, this.at(j - 1));
         }
         this.put(i, v);
         this.len++;
     }
 
     public fun bool() RemoveFirst = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
-        var bool old = this.at(0U);
-        this.start = (this.start + 1U) % this.cap;
+        var bool old = this.at(0);
+        this.start = (this.start + 1) % this.cap;
         this.len--;
         return old;
     }
 
     public fun bool() RemoveLast = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("BitList out of bounds");
         }
         this.len--;
@@ -182,7 +182,7 @@ public class BitList {
         var bool old = this.at(i);
         this.len--;
         for(var uint j = i; j < this.len; j++) {
-            this.put(j, this.at(j + 1U));
+            this.put(j, this.at(j + 1));
         }
         return old;
     }
@@ -193,12 +193,12 @@ public class BitList {
 
     public fun void() Clear = () {
         this.Delete();
-        this.InitWithCap(BitList::wordBits, 0U);
+        this.InitWithCap(BitList::wordBits, 0);
     }
 
     public fun Arr[bool]*() Arr = () {
         var bool* a = new(bool, this.len);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             a[i] = this.at(i);
         }
         return Arr::[bool]New(this.len, a...);
@@ -213,7 +213,7 @@ public class BitList {
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + this.at(i){str};
             spacer = ", ";
         }
@@ -230,7 +230,7 @@ public class BitList {
         var uint i;
 
         public fun void(BitList*) Init = (l) {
-            this.InitWithIndex(l, 0U);
+            this.InitWithIndex(l, 0);
         }
 
         public fun void(BitList*, uint) InitWithIndex = (l, i) {
@@ -255,7 +255,7 @@ public class BitList {
 
         public fun (bool, bool)() Prev = () {
             var (bool, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

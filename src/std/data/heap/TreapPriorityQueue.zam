@@ -26,9 +26,9 @@ public class TreapPriorityQueue[A, B] {
     }
 
     public fun void(uint, (A, B)...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.root = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i].0, args[i].1);
         }
     }
@@ -100,10 +100,10 @@ public class TreapPriorityQueue[A, B] {
         }
     }
 
-    // union merges the subtree b into the subtree in the link slot, keeping the
+    // meld merges the subtree b into the subtree in the link slot, keeping the
     // lower priority on top and splitting the other around it. Only the pieces
     // not yet linked in are pinned, so pins never overlap.
-    private fun void(Node[A, B]**, Node[A, B]*) union = (link, b) {
+    private fun void(Node[A, B]**, Node[A, B]*) meld = (link, b) {
         if(b == null) {
             return;
         }
@@ -126,9 +126,9 @@ public class TreapPriorityQueue[A, B] {
         hi.Init(null, TreapPriorityQueue::[A, B]markTree, null);
         this.split(b, a.key, &(lo.s), &(hi.s));
         rest.s = null;
-        this.union(&(a.left), lo.s);
+        this.meld(&(a.left), lo.s);
         lo.s = null;
-        this.union(&(a.right), hi.s);
+        this.meld(&(a.right), hi.s);
         hi.s = null;
     }
 
@@ -170,7 +170,7 @@ public class TreapPriorityQueue[A, B] {
         i = this.fill(n.left, a, i);
         a[i].0 = n.key;
         a[i].1 = n.val;
-        return this.fill(n.right, a, i + 1U);
+        return this.fill(n.right, a, i + 1);
     }
 
     private static fun[A, B] void(Node[A, B]*) markTree = (n) {
@@ -202,7 +202,7 @@ public class TreapPriorityQueue[A, B] {
     }
 
     public fun (A, B)() GetMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreapPriorityQueue is empty");
         }
         var Node[A, B]* n = this.root;
@@ -213,7 +213,7 @@ public class TreapPriorityQueue[A, B] {
     }
 
     public fun (A, B)() GetMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreapPriorityQueue is empty");
         }
         var Node[A, B]* n = this.root;
@@ -224,7 +224,7 @@ public class TreapPriorityQueue[A, B] {
     }
 
     public fun (A, B)() RemoveMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreapPriorityQueue is empty");
         }
         var (A, B) v = this.GetMin();
@@ -234,7 +234,7 @@ public class TreapPriorityQueue[A, B] {
     }
 
     public fun (A, B)() RemoveMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("TreapPriorityQueue is empty");
         }
         var (A, B) v = this.GetMax();
@@ -248,10 +248,10 @@ public class TreapPriorityQueue[A, B] {
         if(other{void*} == this{void*}) {
             System::Panic("TreapPriorityQueue merged with itself");
         }
-        this.union(&(this.root), other.root);
+        this.meld(&(this.root), other.root);
         this.len = this.len + other.len;
         other.root = null;
-        other.len = 0U;
+        other.len = 0;
     }
 
     public fun void() Clear = () {
@@ -261,7 +261,7 @@ public class TreapPriorityQueue[A, B] {
     // Arr returns the entries in ascending order of priority.
     public fun Arr[(A, B)]*() Arr = () {
         var (A, B)* a = new((A, B), this.len);
-        this.fill(this.root, a, 0U);
+        this.fill(this.root, a, 0);
         return Arr::[(A, B)]New(this.len, a...);
     }
 
@@ -270,7 +270,7 @@ public class TreapPriorityQueue[A, B] {
     public fun Iter[A, B]*() Iter = () {
         var Iter[A, B]* i = new(Iter[A, B]);
         i.items = this.Arr();
-        i.i = 0U;
+        i.i = 0;
         return i;
     }
 
@@ -278,7 +278,7 @@ public class TreapPriorityQueue[A, B] {
         var Arr[(A, B)]* a = this.Arr();
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < a.Len(); i++) {
+        for(var uint i = 0; i < a.Len(); i++) {
             s = s + spacer + a.Get(i).0{str} + ": " + a.Get(i).1{str};
             spacer = ", ";
         }
@@ -290,7 +290,7 @@ public class TreapPriorityQueue[A, B] {
     public fun void() Delete = () {
         var Node[A, B]* n = this.root;
         this.root = null;
-        this.len = 0U;
+        this.len = 0;
         this.freeAll(n);
     }
 
@@ -319,7 +319,7 @@ public class TreapPriorityQueue[A, B] {
 
         public fun ((A, B), bool)() Prev = () {
             var ((A, B), bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

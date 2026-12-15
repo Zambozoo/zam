@@ -1,0 +1,104 @@
+import {
+    std("test/Assert.zam");
+}
+
+// UnionsTest runs unions as a program does: members over one another, their
+// methods and statics, instances laid out in them, and what a union holds
+// living on through collections while something else holds it too.
+public namespace UnionsTest {
+    union Word {
+        var int i;
+        var flt f;
+        var (uint, uint) pair;
+        var uint:12 low;
+        var str s;
+        static var int$ Made = 2;
+
+        fun bool() Zero = () {
+            return this.i == 0;
+        }
+
+        static fun Word(flt) Of = (f) {
+            var Word w;
+            w.f = f;
+            return w;
+        }
+    }
+
+    union Either[A, B] {
+        var A a;
+        var B b;
+    }
+
+    abstract Shape {
+        virtual fun int() Sides;
+    }
+
+    class Square <: Shape* {
+        var int size;
+
+        fun int() Sides = () {
+            return 4;
+        }
+    }
+
+    union Slot {
+        var Square square;
+        var int i;
+    }
+
+    class Holder {
+        var Word w;
+        var str kept;
+    }
+
+    public fun void(uint, str...) Overlaid = (argC, argV) {
+        var Word w = Word::Of(1.0);
+        Assert::[int]Equal(4607182418800017408, w.i);
+        Assert::False(w.Zero(), "a union reads a member other than the one stored");
+        w.pair = (5, 6);
+        Assert::[int]Equal(5, w.i);
+        Assert::[uint]Equal(5, w.low);
+        w.low = 4095;
+        Assert::[uint]Equal(4095, w.pair.0);
+        w.i = 0;
+        Assert::True(w.Zero(), "a stored member is not what the union holds");
+        Assert::[int]Equal(2, Word::Made);
+        var Either[int, flt] e;
+        e.b = 2.0;
+        Assert::[int]Equal(4611686018427387904, e.a);
+    }
+
+    public fun void(uint, str...) Bytes = (argC, argV) {
+        var Word a;
+        var Word b;
+        a.i = 7;
+        b.i = 7;
+        Assert::True(a == b, "unions of equal bytes differ");
+        Assert::True(#a == #b, "unions of equal bytes hash apart");
+        b.f = 7.0;
+        Assert::False(a == b, "unions of different bytes are equal");
+    }
+
+    public fun void(uint, str...) Instances = (argC, argV) {
+        var Square sq;
+        sq.size = 3;
+        var Slot slot;
+        slot.i = 99;
+        slot.square = sq;
+        var Shape* shape = &slot.square;
+        Assert::[int]Equal(4, shape.Sides());
+        Assert::[int]Equal(3, slot.square.size);
+    }
+
+    public fun void(uint, str...) Collected = (argC, argV) {
+        var Holder* h = new(Holder);
+        h.kept = "held " + 42{str};
+        h.w.s = h.kept;
+        var str churn = "";
+        for(var uint i = 0; i < 20000; i++) {
+            churn = "churn " + i{str};
+        }
+        Assert::[str]Equal("held 42", h.w.s);
+    }
+}

@@ -6,7 +6,7 @@ import {
 
 // Array-based min max heap
 public class ArrHeap[A] {
-    static var uint$ minCap = 8U;
+    static var uint$ minCap = 8;
 
     var A* arr;
     var uint len;
@@ -24,8 +24,8 @@ public class ArrHeap[A] {
             this.cap = len;
         }
         this.arr = new(A, this.cap);
-        this.len = 0U;
-        for(var uint i = 0U; i < len; i++) {
+        this.len = 0;
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i]);
         }
     }
@@ -33,7 +33,7 @@ public class ArrHeap[A] {
     // minLevel reports whether slot i lies on a level ordered by minimum.
     private fun bool(uint) minLevel = (i) {
         var bool even = true;
-        for(var uint x = i + 1U; x > 1U; x = x >> 1U) {
+        for(var uint x = i + 1; x > 1; x = x >> 1) {
             even = !even;
         }
         return even;
@@ -55,8 +55,8 @@ public class ArrHeap[A] {
     }
 
     private fun void(uint, bool) bubbleUpAlong = (i, min) {
-        for(; i >= 3U;) {
-            var uint g = ((i - 1U) / 2U - 1U) / 2U;
+        for(; i >= 3;) {
+            var uint g = ((i - 1) / 2 - 1) / 2;
             if(!this.before(i, g, min)) {
                 return;
             }
@@ -66,10 +66,10 @@ public class ArrHeap[A] {
     }
 
     private fun void(uint) bubbleUp = (i) {
-        if(i == 0U) {
+        if(i == 0) {
             return;
         }
-        var uint p = (i - 1U) / 2U;
+        var uint p = (i - 1) / 2;
         var bool min = this.minLevel(i);
         if(this.before(p, i, min)) {
             this.swap(i, p);
@@ -82,17 +82,17 @@ public class ArrHeap[A] {
     private fun void(uint) trickleDown = (i) {
         var bool min = this.minLevel(i);
         for {
-            var uint first = 2U * i + 1U;
+            var uint first = 2 * i + 1;
             if(first >= this.len) {
                 return;
             }
             var uint m = first;
             var bool grandchild = false;
-            for(var uint c = first; c <= first + 1U && c < this.len; c++) {
+            for(var uint c = first; c <= first + 1 && c < this.len; c++) {
                 if(this.before(c, m, min)) {
                     m = c;
                 }
-                for(var uint g = 2U * c + 1U; g <= 2U * c + 2U && g < this.len; g++) {
+                for(var uint g = 2 * c + 1; g <= 2 * c + 2 && g < this.len; g++) {
                     if(this.before(g, m, min)) {
                         m = g;
                         grandchild = true;
@@ -109,7 +109,7 @@ public class ArrHeap[A] {
             if(!grandchild) {
                 return;
             }
-            var uint p = (m - 1U) / 2U;
+            var uint p = (m - 1) / 2;
             if(this.before(p, m, min)) {
                 this.swap(m, p);
             }
@@ -119,18 +119,18 @@ public class ArrHeap[A] {
 
     // maxIndex returns the slot holding the maximum.
     private fun uint() maxIndex = () {
-        if(this.len < 3U) {
-            return this.len - 1U;
+        if(this.len < 3) {
+            return this.len - 1;
         }
         if(this.arr[1] < this.arr[2]) {
-            return 2U;
+            return 2;
         }
-        return 1U;
+        return 1;
     }
 
     private fun A(uint) removeAt = (i) {
         var A old = this.arr[i];
-        var uint last = this.len - 1U;
+        var uint last = this.len - 1;
         this.arr[i] = this.arr[last];
         this.len = last;
         if(i < last) {
@@ -145,14 +145,14 @@ public class ArrHeap[A] {
             return;
         }
         var A* old = this.arr;
-        if(this.cap == 0U) {
+        if(this.cap == 0) {
             this.cap = ArrHeap::minCap;
         }
         for(; this.cap < n;) {
-            this.cap = this.cap * 2U;
+            this.cap = this.cap * 2;
         }
         var A* arr = new(A, this.cap);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             arr[i] = old[i];
         }
         this.arr = arr;
@@ -164,35 +164,35 @@ public class ArrHeap[A] {
     }
 
     public fun void(A) Add = (v) {
-        this.reserve(this.len + 1U);
+        this.reserve(this.len + 1);
         this.arr[this.len] = v;
         this.len++;
-        this.bubbleUp(this.len - 1U);
+        this.bubbleUp(this.len - 1);
     }
 
     public fun A() GetMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrHeap is empty");
         }
         return this.arr[0];
     }
 
     public fun A() GetMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrHeap is empty");
         }
         return this.arr[this.maxIndex()];
     }
 
     public fun A() RemoveMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrHeap is empty");
         }
-        return this.removeAt(0U);
+        return this.removeAt(0);
     }
 
     public fun A() RemoveMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("ArrHeap is empty");
         }
         return this.removeAt(this.maxIndex());
@@ -204,25 +204,25 @@ public class ArrHeap[A] {
             System::Panic("ArrHeap merged with itself");
         }
         this.reserve(this.len + other.len);
-        for(var uint i = 0U; i < other.len; i++) {
+        for(var uint i = 0; i < other.len; i++) {
             this.arr[this.len] = other.arr[i];
             this.len++;
         }
-        other.len = 0U;
-        for(var uint i = this.len / 2U; i > 0U; i--) {
-            this.trickleDown(i - 1U);
+        other.len = 0;
+        for(var uint i = this.len / 2; i > 0; i--) {
+            this.trickleDown(i - 1);
         }
     }
 
     public fun void() Clear = () {
         this.Delete();
-        this.Init(0U);
+        this.Init(0);
     }
 
     // Arr returns the elements in no particular order.
     public fun Arr[A]*() Arr = () {
         var A* a = new(A, this.len);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             a[i] = this.arr[i];
         }
         return Arr::[A]New(this.len, a...);
@@ -232,14 +232,14 @@ public class ArrHeap[A] {
     public fun Iter[A]*() Iter = () {
         var Iter[A]* i = new(Iter[A]);
         i.h = this;
-        i.i = 0U;
+        i.i = 0;
         return i;
     }
 
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + this.arr[i]{str};
             spacer = ", ";
         }
@@ -250,8 +250,8 @@ public class ArrHeap[A] {
     // freed.
     public fun void() Delete = () {
         var A* arr = this.arr;
-        this.len = 0U;
-        this.cap = 0U;
+        this.len = 0;
+        this.cap = 0;
         this.arr = null;
         free(arr);
     }
@@ -278,7 +278,7 @@ public class ArrHeap[A] {
 
         public fun (A, bool)() Prev = () {
             var (A, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

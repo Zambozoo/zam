@@ -8,7 +8,7 @@ import {
 // Advanced Encryption Standard, with keys of 16, 24 or 32 bytes and IVs of
 // BlockSize bytes
 public namespace AES {
-    public var uint$ BlockSize = 16U;
+    public var uint$ BlockSize = 16;
 
     enum Mode : byte {
         CBC(0{byte}),
@@ -17,23 +17,23 @@ public namespace AES {
 
     // GCM returns an AES-GCM key with 12-byte nonces and 16-byte tags.
     public static fun (AEAD*, Err*)(byte*, uint) GCM = (key, keyLen) {
-        var uint size = 32U;
-        if(keyLen == 16U || keyLen == 24U) {
+        var uint size = 32;
+        if(keyLen == 16 || keyLen == 24) {
             size = keyLen;
         }
-        return AEAD::New(AEAD.Kind::AES_GCM, key, keyLen, size, 12U, 16U);
+        return AEAD::New(AEAD.Kind::AES_GCM, key, keyLen, size, 12, 16);
     }
 
     private static fun (Arr[byte]*, Err*)(AES.Mode, bool, byte*, uint, byte*, byte*, uint) run = (mode, encrypt, key, keyLen, iv, b, n) {
         var (Arr[byte]*, Err*) r;
         r.0 = null;
         r.1 = null;
-        if(keyLen != 16U && keyLen != 24U && keyLen != 32U) {
+        if(keyLen != 16 && keyLen != 24 && keyLen != 32) {
             r.1 = StrErr::New("AES needs a 16, 24 or 32-byte key, not " + keyLen{str});
             return r;
         }
         var byte* out = new(byte, n + AES::BlockSize);
-        var uint written = 0U;
+        var uint written = 0;
         var str errStr;
         native(STD_AES){void(byte, bool, byte*, uint, byte*, byte*, uint, byte*, uint*, str*)}(mode{byte}, encrypt, key, keyLen, iv, b, n, out, &written, &errStr);
         if(errStr != null) {

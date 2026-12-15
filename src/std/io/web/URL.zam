@@ -54,26 +54,26 @@ public class URL {
     // ParseQuery decodes a query as name=value pairs joined by &, reading +
     // as a space. A pair with no = has an empty value.
     public static fun Arr[(str, str)]*(str) ParseQuery = (q) {
-        var ArrList[(str, str)]* pairs = ArrList::[(str, str)]New(0U);
-        if(Strs::ByteLen(q) == 0U) {
+        var ArrList[(str, str)]* pairs = ArrList::[(str, str)]New(0);
+        if(Strs::ByteLen(q) == 0) {
             return pairs.Arr();
         }
         var Arr[str]* parts = Strs::Split(q, '&'{int}{byte});
-        for(var uint i = 0U; i < parts.Len(); i++) {
+        for(var uint i = 0; i < parts.Len(); i++) {
             var str part = parts.Get(i);
-            if(Strs::ByteLen(part) == 0U) {
+            if(Strs::ByteLen(part) == 0) {
                 continue;
             }
             var Arr[str]* kv = Strs::Split(part, '='{int}{byte});
             var str value = "";
-            for(var uint j = 1U; j < kv.Len(); j++) {
-                if(j > 1U) {
+            for(var uint j = 1; j < kv.Len(); j++) {
+                if(j > 1) {
                     value = value + "=";
                 }
                 value = value + kv.Get(j);
             }
             var (str, str) p;
-            p.0 = URL::Unescape(URL::plusToSpace(kv.Get(0U)));
+            p.0 = URL::Unescape(URL::plusToSpace(kv.Get(0)));
             p.1 = URL::Unescape(URL::plusToSpace(value));
             pairs.AddLast(p);
         }
@@ -82,8 +82,8 @@ public class URL {
 
     private static fun str(str) plusToSpace = (s) {
         var Arr[str]* parts = Strs::Split(s, '+'{int}{byte});
-        var str out = parts.Get(0U);
-        for(var uint i = 1U; i < parts.Len(); i++) {
+        var str out = parts.Get(0);
+        for(var uint i = 1; i < parts.Len(); i++) {
             out = out + " " + parts.Get(i);
         }
         return out;
@@ -101,7 +101,7 @@ public class URL {
         out.0 = "";
         out.1 = false;
         var Arr[(str, str)]* values = this.QueryValues();
-        for(var uint i = 0U; i < values.Len(); i++) {
+        for(var uint i = 0; i < values.Len(); i++) {
             if(values.Get(i).0 == name) {
                 out.0 = values.Get(i).1;
                 out.1 = true;

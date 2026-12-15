@@ -102,7 +102,7 @@ public namespace RegexTest {
     }
 
     public fun void(uint, str...) Pathological = (argC, argV) {
-        var str text = Strs::Repeat("a", 40U);
+        var str text = Strs::Repeat("a", 40);
         RegexTest::check("^(a+)+$", text + "b", false);
         RegexTest::check("^(a|aa)+$", text, true);
     }

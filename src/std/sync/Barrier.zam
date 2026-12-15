@@ -19,14 +19,14 @@ public class Barrier {
     }
 
     public fun void(uint) Init = (parties) {
-        if(parties == 0U) {
+        if(parties == 0) {
             System::Panic("Barrier needs at least one party");
         }
         this.m = Mutex::New();
         this.c = Cond::New(this.m);
         this.parties = parties;
-        this.waiting = 0U;
-        this.generation = 0U;
+        this.waiting = 0;
+        this.generation = 0;
     }
 
     // Wait blocks until every party has called it, then releases them all and
@@ -37,7 +37,7 @@ public class Barrier {
         var uint gen = this.generation;
         this.waiting++;
         if(this.waiting == this.parties) {
-            this.waiting = 0U;
+            this.waiting = 0;
             this.generation++;
             this.c.Broadcast();
             return true;

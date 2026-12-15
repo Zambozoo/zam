@@ -71,7 +71,7 @@ public namespace StmtParser {
 
     // Block reads the statements of a block
     public fun (Stmt*, Err*)(Parser*, Token*) Block = (p, start) {
-        var ArrList[Stmt*]* statements = ArrList::[Stmt*]New(0U);
+        var ArrList[Stmt*]* statements = ArrList::[Stmt*]New(0);
         var bool broken = false;
         var bool imported = false;
         for {
@@ -89,7 +89,7 @@ public namespace StmtParser {
             } else if(importing != null) {
                 var Parser.Recovery* r = p.Checkpoint();
                 var (ArrList[Import*]*, bool, Err*) imports = ImportParser::Parse(p, importing);
-                if(imports.0 != null && imports.0.Len() > 0U) {
+                if(imports.0 != null && imports.0.Len() > 0) {
                     statements.AddLast(Stmt.Imports::New(importing, imports.0));
                     imported = true;
                 }
@@ -260,7 +260,7 @@ public namespace StmtParser {
         if(err != null) {
             return (null, err);
         }
-        var ArrList[Stmt.Case*]* cases = ArrList::[Stmt.Case*]New(0U);
+        var ArrList[Stmt.Case*]* cases = ArrList::[Stmt.Case*]New(0);
         for {
             var (Token*, Err*) next = p.ConsumeAny(StmtParser::caseStarts());
             if(next.1 != null) {
@@ -272,7 +272,7 @@ public namespace StmtParser {
             if(err != null) {
                 return (null, err);
             }
-            var ArrList[Expr*]* values = ArrList::[Expr*]New(0U);
+            var ArrList[Expr*]* values = ArrList::[Expr*]New(0);
             for {
                 var Expr* value;
                 value, err = ExprParser::ParseAssign(p);
@@ -345,7 +345,7 @@ public namespace StmtParser {
                 break;
             }
             if(unpack == null) {
-                var ArrList[Stmt.Variable*]* variables = ArrList::[Stmt.Variable*]New(0U);
+                var ArrList[Stmt.Variable*]* variables = ArrList::[Stmt.Variable*]New(0);
                 variables.AddLast(first.0);
                 unpack = Stmt.Unpack::New(start, variables);
                 s = unpack;
@@ -429,7 +429,7 @@ public namespace StmtParser {
     // keywords answers the keywords a statement begins with
     fun TreeSet[TokenKind]*() keywords = () {
         if(StmtParser::keywordsSet == null) {
-            StmtParser::keywordsSet = TreeSet::[TokenKind]New(13U, TokenKind::Break, TokenKind::Continue,
+            StmtParser::keywordsSet = TreeSet::[TokenKind]New(13, TokenKind::Break, TokenKind::Continue,
                 TokenKind::Delete, TokenKind::Free, TokenKind::For, TokenKind::If, TokenKind::Switch,
                 TokenKind::Label, TokenKind::LeftBrace, TokenKind::Mark, TokenKind::Return, TokenKind::Var,
                 TokenKind::Defer);
@@ -440,7 +440,7 @@ public namespace StmtParser {
     // loops answers the keywords a label may name
     fun TreeSet[TokenKind]*() loops = () {
         if(StmtParser::loopsSet == null) {
-            StmtParser::loopsSet = TreeSet::[TokenKind]New(2U, TokenKind::For, TokenKind::Switch);
+            StmtParser::loopsSet = TreeSet::[TokenKind]New(2, TokenKind::For, TokenKind::Switch);
         }
         return StmtParser::loopsSet;
     }
@@ -448,7 +448,7 @@ public namespace StmtParser {
     // inits answers the tokens that begin what a for begins with, other than an expression
     fun TreeSet[TokenKind]*() inits = () {
         if(StmtParser::initsSet == null) {
-            StmtParser::initsSet = TreeSet::[TokenKind]New(2U, TokenKind::Var, TokenKind::SemiColon);
+            StmtParser::initsSet = TreeSet::[TokenKind]New(2, TokenKind::Var, TokenKind::SemiColon);
         }
         return StmtParser::initsSet;
     }
@@ -456,7 +456,7 @@ public namespace StmtParser {
     // variableNames answers the tokens a variable is named by, _ for none
     fun TreeSet[TokenKind]*() variableNames = () {
         if(StmtParser::variableNamesSet == null) {
-            StmtParser::variableNamesSet = TreeSet::[TokenKind]New(2U, TokenKind::Identifier, TokenKind::Underscore);
+            StmtParser::variableNamesSet = TreeSet::[TokenKind]New(2, TokenKind::Identifier, TokenKind::Underscore);
         }
         return StmtParser::variableNamesSet;
     }
@@ -464,7 +464,7 @@ public namespace StmtParser {
     // variableEnds answers the tokens that follow the variables a var declares
     fun TreeSet[TokenKind]*() variableEnds = () {
         if(StmtParser::variableEndsSet == null) {
-            StmtParser::variableEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Equal, TokenKind::SemiColon);
+            StmtParser::variableEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Equal, TokenKind::SemiColon);
         }
         return StmtParser::variableEndsSet;
     }
@@ -472,7 +472,7 @@ public namespace StmtParser {
     // caseValueEnds answers the tokens that follow a value of a case
     fun TreeSet[TokenKind]*() caseValueEnds = () {
         if(StmtParser::caseValueEndsSet == null) {
-            StmtParser::caseValueEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::RightParen);
+            StmtParser::caseValueEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::RightParen);
         }
         return StmtParser::caseValueEndsSet;
     }
@@ -480,7 +480,7 @@ public namespace StmtParser {
     // caseStarts answers the tokens that begin a case, or end the cases
     fun TreeSet[TokenKind]*() caseStarts = () {
         if(StmtParser::caseStartsSet == null) {
-            StmtParser::caseStartsSet = TreeSet::[TokenKind]New(2U, TokenKind::Case, TokenKind::RightBrace);
+            StmtParser::caseStartsSet = TreeSet::[TokenKind]New(2, TokenKind::Case, TokenKind::RightBrace);
         }
         return StmtParser::caseStartsSet;
     }

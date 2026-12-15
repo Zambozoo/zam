@@ -17,21 +17,21 @@ public namespace ReferencesTest {
 
     // offset answers the byte offset of the nth occurrence, from 0, of word in source
     private fun uint(str, uint) offset = (word, n) {
-        var uint from = 0U;
+        var uint from = 0;
         for(;;) {
             var uint at, bool _ = Strs::Index(Strs::Slice(ReferencesTest::source, from, Strs::ByteLen(ReferencesTest::source)), word);
-            if(n == 0U) {
+            if(n == 0) {
                 return from + at;
             }
             n--;
-            from = from + at + 1U;
+            from = from + at + 1;
         }
-        return 0U;
+        return 0;
     }
 
     public fun void(uint, str...) Resolves = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) program = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", ReferencesTest::source));
-        if(!Assert::True(program.1.Len() == 0U, "the program does not parse")) {
+        var (ProjectParser.Program*, ArrList[Err*]*) program = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", ReferencesTest::source));
+        if(!Assert::True(program.1.Len() == 0, "the program does not parse")) {
             return;
         }
         var (Model*, ArrList[Err*]*) model = Semantic::Validate(program.0);
@@ -41,14 +41,14 @@ public namespace ReferencesTest {
         var References* refs = References::Of(model.0);
         var Source* main = program.0.sources.Get("/p/Main.zam").0;
 
-        var References.Reference* typed = refs.At(main, ReferencesTest::offset("Point", 1U));
-        Assert::True(typed != null && typed.target.name.offset == ReferencesTest::offset("Point", 0U) && typed.signature == null, "a type name does not refer to its class");
-        var References.Reference* member = refs.At(main, ReferencesTest::offset("x", 1U));
-        Assert::True(member != null && member.target.name.offset == ReferencesTest::offset("x", 0U) && member.signature.Text() == "int", "a selected field does not refer to its member");
-        var References.Reference* parameter = refs.At(main, ReferencesTest::offset("argC", 1U));
-        Assert::True(parameter != null && parameter.target.name.offset == ReferencesTest::offset("argC", 0U) && parameter.target.start == null, "a parameter's use does not refer to it");
-        var References.Reference* local = refs.At(main, ReferencesTest::offset("p.x", 0U));
-        Assert::True(local != null && local.target.name.offset == ReferencesTest::offset("* p", 0U) + 2U && local.signature.Text() == "Point*", "a local's use does not refer to it");
-        Assert::[uint]Equal(3U, refs.To(member.target).Len());
+        var References.Reference* typed = refs.At(main, ReferencesTest::offset("Point", 1));
+        Assert::True(typed != null && typed.target.name.offset == ReferencesTest::offset("Point", 0) && typed.signature == null, "a type name does not refer to its class");
+        var References.Reference* member = refs.At(main, ReferencesTest::offset("x", 1));
+        Assert::True(member != null && member.target.name.offset == ReferencesTest::offset("x", 0) && member.signature.Text() == "int", "a selected field does not refer to its member");
+        var References.Reference* parameter = refs.At(main, ReferencesTest::offset("argC", 1));
+        Assert::True(parameter != null && parameter.target.name.offset == ReferencesTest::offset("argC", 0) && parameter.target.start == null, "a parameter's use does not refer to it");
+        var References.Reference* local = refs.At(main, ReferencesTest::offset("p.x", 0));
+        Assert::True(local != null && local.target.name.offset == ReferencesTest::offset("* p", 0) + 2 && local.signature.Text() == "Point*", "a local's use does not refer to it");
+        Assert::[uint]Equal(3, refs.To(member.target).Len());
     }
 }

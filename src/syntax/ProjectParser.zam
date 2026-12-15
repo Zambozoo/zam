@@ -139,19 +139,19 @@ public class ProjectParser {
         p.projectLock = Mutex::New();
         p.loads = SingleFlight::[(Project*, Err*)]New();
         p.fetchedLock = Mutex::New();
-        p.projects = TreeMap::[str, Project*]New(0U);
-        p.unreadable = HashSet::[str]New(0U);
-        p.fetched = TreeMap::[str, str]New(0U);
+        p.projects = TreeMap::[str, Project*]New(0);
+        p.unreadable = HashSet::[str]New(0);
+        p.fetched = TreeMap::[str, str]New(0);
         p.threads = threads;
-        if(p.threads == 0U) {
-            p.threads = 1U;
+        if(p.threads == 0) {
+            p.threads = 1;
         }
         p.lock = Mutex::New();
         p.changed = Cond::New(p.lock);
-        p.queue = LinkList::[str]New(0U);
-        p.seen = HashSet::[str]New(0U);
-        p.sources = TreeMap::[str, Source*]New(0U);
-        p.errs = ArrList::[Err*]New(0U);
+        p.queue = LinkList::[str]New(0);
+        p.seen = HashSet::[str]New(0);
+        p.sources = TreeMap::[str, Source*]New(0);
+        p.errs = ArrList::[Err*]New(0);
         return p;
     }
 
@@ -160,14 +160,14 @@ public class ProjectParser {
         this.entry = entry;
         this.lock.Lock();
         this.add(entry);
-        for(var uint i = 0U; i < extra.Len(); i++) {
+        for(var uint i = 0; i < extra.Len(); i++) {
             this.add(extra.Get(i));
         }
         this.lock.Unlock();
 
         var WaitGroup* wg = WaitGroup::New();
         wg.Add(this.threads{int});
-        for(var uint i = 0U; i < this.threads; i++) {
+        for(var uint i = 0; i < this.threads; i++) {
             async(this.work(wg));
         }
         wg.Wait();
@@ -196,10 +196,10 @@ public class ProjectParser {
         defer wg.Done();
         for {
             this.lock.Lock();
-            for(; this.queue.Len() == 0U && this.pending > 0U;) {
+            for(; this.queue.Len() == 0 && this.pending > 0;) {
                 this.changed.Wait();
             }
-            if(this.queue.Len() == 0U) {
+            if(this.queue.Len() == 0) {
                 this.lock.Unlock();
                 return;
             }
@@ -209,7 +209,7 @@ public class ProjectParser {
             var (Source*, ArrList[Err*]*, bool) parsed = this.parse(path);
 
             this.lock.Lock();
-            for(var uint i = 0U; i < parsed.1.Len(); i++) {
+            for(var uint i = 0; i < parsed.1.Len(); i++) {
                 this.errs.AddLast(parsed.1.Get(i));
             }
             if(!parsed.2) {
@@ -217,9 +217,9 @@ public class ProjectParser {
             }
             if(parsed.0 != null) {
                 this.sources.Put(path, parsed.0);
-                for(var uint i = 0U; i < parsed.0.imports.Len(); i++) {
+                for(var uint i = 0; i < parsed.0.imports.Len(); i++) {
                     var ArrList[str]* paths = parsed.0.imports.Get(i).paths;
-                    for(var uint j = 0U; j < paths.Len(); j++) {
+                    for(var uint j = 0; j < paths.Len(); j++) {
                         this.add(paths.Get(j));
                     }
                 }
@@ -236,7 +236,7 @@ public class ProjectParser {
 
     // parse reads, parses and resolves the file at path
     fun (Source*, ArrList[Err*]*, bool)(str) parse = (path) {
-        var ArrList[Err*]* errs = ArrList::[Err*]New(0U);
+        var ArrList[Err*]* errs = ArrList::[Err*]New(0);
         var Project* project, Err* err = this.projectOf(path);
         if(project == null) {
             if(err != null) {
@@ -254,7 +254,7 @@ public class ProjectParser {
         var Parser* p = Parser::New(text);
         var File* file;
         file, err = FileParser::Parse(p);
-        for(var uint i = 0U; i < p.diagnostics.Len(); i++) {
+        for(var uint i = 0; i < p.diagnostics.Len(); i++) {
             var Parser.Diagnostic* d = p.diagnostics.Get(i);
             errs.AddLast(SourceErr::At(d.err, path, p.LineStarts(), d.token));
         }
@@ -272,10 +272,10 @@ public class ProjectParser {
         s.lineStarts = p.LineStarts();
         var (ArrList[Source.Resolved*]*, ArrList[Parser.Diagnostic*]*) resolved = Resolver::Resolve(this.provider, project, path, file, p.importBlocks);
         s.imports = resolved.0;
-        if(resolved.1.Len() > 0U) {
+        if(resolved.1.Len() > 0) {
             file.brokenImports = true;
         }
-        for(var uint i = 0U; i < resolved.1.Len(); i++) {
+        for(var uint i = 0; i < resolved.1.Len(); i++) {
             var Parser.Diagnostic* d = resolved.1.Get(i);
             errs.AddLast(SourceErr::At(d.err, path, s.lineStarts, d.token));
         }
@@ -289,7 +289,7 @@ public class ProjectParser {
         } else if((d.kind == Field.Kind::Class || d.kind == Field.Kind::Abstract) && d{Decl.Object*}.base == null) {
             return true;
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var Decl* nested = d.fields.Get(i){Decl*};
             if(nested != null && ProjectParser::descendsFromObj(nested)) {
                 return true;
@@ -373,7 +373,7 @@ public class ProjectParser {
             return (null, parsed.1);
         }
         var Project* p = parsed.0;
-        for(var uint i = 0U; i < p.declared.Len(); i++) {
+        for(var uint i = 0; i < p.declared.Len(); i++) {
             if(p.declared.Get(i).pkg == "std") {
                 return (null, Errs::ReservedPackage);
             }
@@ -382,21 +382,21 @@ public class ProjectParser {
         var (str, str, bool) at = this.fetchedRoot(path);
         p.archive = at.0;
         p.root = at.1;
-        var ArrList[Project.Dependency*]* missing = ArrList::[Project.Dependency*]New(0U);
-        for(var uint i = 0U; i < p.declared.Len(); i++) {
+        var ArrList[Project.Dependency*]* missing = ArrList::[Project.Dependency*]New(0);
+        for(var uint i = 0; i < p.declared.Len(); i++) {
             if(p.declared.Get(i).repo == "") {
                 return (null, Errs::NoRepo(p.declared.Get(i).pkg));
             }
         }
-        var ArrList[thread[(str, str, Err*)]]* fetches = ArrList::[thread[(str, str, Err*)]]New(0U);
-        for(var uint i = 0U; i < p.declared.Len(); i++) {
+        var ArrList[thread[(str, str, Err*)]]* fetches = ArrList::[thread[(str, str, Err*)]]New(0);
+        for(var uint i = 0; i < p.declared.Len(); i++) {
             fetches.AddLast(async(this.packages.Fetch(p.declared.Get(i).repo)));
         }
-        var ArrList[(str, str, Err*)]* results = ArrList::[(str, str, Err*)]New(0U);
-        for(var uint i = 0U; i < fetches.Len(); i++) {
+        var ArrList[(str, str, Err*)]* results = ArrList::[(str, str, Err*)]New(0);
+        for(var uint i = 0; i < fetches.Len(); i++) {
             results.AddLast(wait(fetches.Get(i)));
         }
-        for(var uint i = 0U; i < p.declared.Len(); i++) {
+        for(var uint i = 0; i < p.declared.Len(); i++) {
             var Project.Dependency* d = p.declared.Get(i);
             var (str, str, Err*) fetched = results.Get(i);
             if(fetched.2 != null) {
@@ -416,7 +416,7 @@ public class ProjectParser {
             }
             p.dependencies.Put(d.pkg, fetched.0);
         }
-        if(this.writeProject && p.root == "" && missing.Len() > 0U) {
+        if(this.writeProject && p.root == "" && missing.Len() > 0) {
             var Err* err = this.setDependencies(path, missing);
             if(err != null) {
                 return (null, Errs::Unrecorded(err));
@@ -444,16 +444,16 @@ public class ProjectParser {
     // Get adds each of refs to the project file at projectFile
     public fun Err*(str, Arr[str]*, str) Get = (projectFile, refs, named) {
         this.writeProject = true;
-        if(refs.Len() > 0U) {
-            var ArrList[Project.Dependency*]* added = ArrList::[Project.Dependency*]New(0U);
-            for(var uint i = 0U; i < refs.Len(); i++) {
+        if(refs.Len() > 0) {
+            var ArrList[Project.Dependency*]* added = ArrList::[Project.Dependency*]New(0);
+            for(var uint i = 0; i < refs.Len(); i++) {
                 var str ref = refs.Get(i);
                 var str name = named;
                 if(name == "") {
                     var uint at, bool ok = Strs::Index(ref, "@");
                     var str repo = ref;
                     if(ok) {
-                        repo = Strs::Slice(ref, 0U, at);
+                        repo = Strs::Slice(ref, 0, at);
                     }
                     name = Paths::Base(repo);
                 }
@@ -461,7 +461,7 @@ public class ProjectParser {
                 if(invalid != null) {
                     return invalid;
                 }
-                for(var uint j = 0U; j < added.Len(); j++) {
+                for(var uint j = 0; j < added.Len(); j++) {
                     if(added.Get(j).pkg == name) {
                         return Errs::NamedTwice(name);
                     }
@@ -481,7 +481,7 @@ public class ProjectParser {
                 return err;
             }
         }
-        return this.visit(projectFile, HashSet::[str]New(0U));
+        return this.visit(projectFile, HashSet::[str]New(0));
     }
 
     // visit reads the project file at path and every one its dependencies
@@ -499,7 +499,7 @@ public class ProjectParser {
             if(Path::IsStd(dir)) {
                 continue;
             }
-            var (str, Err*) file = this.provider.ProjectFile(Paths::Join(dir, Project::FileNames.Get(0U)));
+            var (str, Err*) file = this.provider.ProjectFile(Paths::Join(dir, Project::FileNames.Get(0)));
             if(file.1 != null || !Paths::Contains(dir, file.0)) {
                 return Errs::NoDependencyFile(next.0.0);
             }

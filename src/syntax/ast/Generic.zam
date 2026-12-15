@@ -39,8 +39,8 @@ public class Generic {
     // List writes generics in brackets
     public static fun str(ArrList[Generic*]*) List = (generics) {
         var str out = "[";
-        for(var uint i = 0U; i < generics.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < generics.Len(); i++) {
+            if(i > 0) {
                 out = out + " ";
             }
             out = out + generics.Get(i).Str();

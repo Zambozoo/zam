@@ -12,7 +12,7 @@ public namespace TypeTest {
     // named answers a reference named name to a declaration of that name
     private fun Type*(str, str) named = (name, archive) {
         var Token* id = Token::New(TokenKind::Identifier, 0U, name);
-        var ast.Decl* d = ast.Decl.Object::New(ast.Field.Kind::Class, id, 0U, id);
+        var ast.Decl* d = ast.Decl.Object::New(ast.Field.Kind::Class, id, 0, id);
         return Type.Named::New(id, d, name, archive);
     }
 
@@ -28,17 +28,17 @@ public namespace TypeTest {
         Assert::[str]Equal("int$", Type.Wrapped::New(null, ast.Type.Wrap::Const, i).Text());
         Assert::[str]Equal("int...", Type.Wrapped::New(null, ast.Type.Wrap::Variadic, i).Text());
         Assert::[str]Equal("thread[int]", Type.Wrapped::New(null, ast.Type.Wrap::Thread, i).Text());
-        Assert::[str]Equal("int[4]", Type.Array::New(null, i, true, 4U).Text());
-        Assert::[str]Equal("int[~]", Type.Array::New(null, i, false, 0U).Text());
-        Assert::[str]Equal("(int, str)", Type.Tuple::New(null, ArrList::[Type*]New(2U, i, s)).Text());
-        Assert::[str]Equal("int(str, int)", Type.Function::New(null, i, ArrList::[Type*]New(2U, s, i)).Text());
-        Assert::[str]Equal("void()", Type.Function::New(null, TypeTest::primitive(TokenKind::Void), ArrList::[Type*]New(0U)).Text());
+        Assert::[str]Equal("int[4]", Type.Array::New(null, i, true, 4).Text());
+        Assert::[str]Equal("int[~]", Type.Array::New(null, i, false, 0).Text());
+        Assert::[str]Equal("(int, str)", Type.Tuple::New(null, ArrList::[Type*]New(2, i, s)).Text());
+        Assert::[str]Equal("int(str, int)", Type.Function::New(null, i, ArrList::[Type*]New(2, s, i)).Text());
+        Assert::[str]Equal("void()", Type.Function::New(null, TypeTest::primitive(TokenKind::Void), ArrList::[Type*]New(0)).Text());
 
         Assert::[str]Equal("lib.Dep", TypeTest::named("lib.Dep", "").Text());
         Assert::[str]Equal("example.com/dep@v1:lib.Dep", TypeTest::named("lib.Dep", "example.com/dep@v1").Text());
-        Assert::[str]Equal("Node~", Type.Tailed::New(null, TypeTest::named("Node", ""), false, 0U).Text());
-        Assert::[str]Equal("Node~3", Type.Tailed::New(null, TypeTest::named("Node", ""), true, 3U).Text());
-        Assert::[str]Equal("Map[str, int*]", Type.Generic::New(null, TypeTest::named("Map", ""), ArrList::[Type*]New(2U, s, Type.Wrapped::New(null, ast.Type.Wrap::Pointer, i))).Text());
+        Assert::[str]Equal("Node~", Type.Tailed::New(null, TypeTest::named("Node", ""), false, 0).Text());
+        Assert::[str]Equal("Node~3", Type.Tailed::New(null, TypeTest::named("Node", ""), true, 3).Text());
+        Assert::[str]Equal("Map[str, int*]", Type.Generic::New(null, TypeTest::named("Map", ""), ArrList::[Type*]New(2, s, Type.Wrapped::New(null, ast.Type.Wrap::Pointer, i))).Text());
 
         var Token* t = Token::New(TokenKind::Identifier, 0U, "T");
         var ast.Generic* g = ast.Generic::New(t, ast.Generic.Bound::None, null);
@@ -52,8 +52,8 @@ public namespace TypeTest {
         var Type* s = TypeTest::primitive(TokenKind::String);
         var Type* uParam = Type.Param::New(null, u, null);
         var Type* box = TypeTest::named("Box", "");
-        var Type* f = Type.Function::New(null, Type.Param::New(null, t, null), ArrList::[Type*]New(3U, uParam, TypeTest::primitive(TokenKind::Int), box));
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(1U, (t, s));
+        var Type* f = Type.Function::New(null, Type.Param::New(null, t, null), ArrList::[Type*]New(3, uParam, TypeTest::primitive(TokenKind::Int), box));
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(1, (t, s));
         var Token* at = Token::New(TokenKind::Identifier, 7U, "Use");
 
         var Type* got = f.Instantiate(bindings, at);
@@ -62,9 +62,9 @@ public namespace TypeTest {
         Assert::True(got.at == at, "the copy is not written at the use");
         var Type.Function* copied = got{Type.Function*};
         Assert::True(copied.returns == s, "a bound parameter is not replaced by what it is bound to");
-        Assert::True(copied.parameters.Get(0U) == uParam, "an unbound parameter is not kept");
-        Assert::True(copied.parameters.Get(1U).at == at, "a primitive is not written at the use");
-        var Type.Named* named = copied.parameters.Get(2U){Type.Named*};
+        Assert::True(copied.parameters.Get(0) == uParam, "an unbound parameter is not kept");
+        Assert::True(copied.parameters.Get(1).at == at, "a primitive is not written at the use");
+        var Type.Named* named = copied.parameters.Get(2){Type.Named*};
         Assert::True(named.at == at, "a declaration is not written at the use");
         Assert::True(named.decl == box{Type.Named*}.decl, "a declaration is not kept");
     }
@@ -76,8 +76,8 @@ public namespace TypeTest {
         Assert::True(Type::ContainsParam(param), "T holds no parameter");
         Assert::False(Type::ContainsParam(i), "int holds a parameter");
         Assert::True(Type::ContainsParam(Type.Wrapped::New(null, ast.Type.Wrap::Pointer, param)), "T* holds no parameter");
-        Assert::True(Type::ContainsParam(Type.Function::New(null, i, ArrList::[Type*]New(1U, param))), "int(T) holds no parameter");
-        Assert::True(Type::ContainsParam(Type.Generic::New(null, TypeTest::named("Box", ""), ArrList::[Type*]New(1U, Type.Tuple::New(null, ArrList::[Type*]New(2U, i, param))))), "Box[(int, T)] holds no parameter");
-        Assert::False(Type::ContainsParam(Type.Generic::New(null, TypeTest::named("Box", ""), ArrList::[Type*]New(1U, i))), "Box[int] holds a parameter");
+        Assert::True(Type::ContainsParam(Type.Function::New(null, i, ArrList::[Type*]New(1, param))), "int(T) holds no parameter");
+        Assert::True(Type::ContainsParam(Type.Generic::New(null, TypeTest::named("Box", ""), ArrList::[Type*]New(1, Type.Tuple::New(null, ArrList::[Type*]New(2, i, param))))), "Box[(int, T)] holds no parameter");
+        Assert::False(Type::ContainsParam(Type.Generic::New(null, TypeTest::named("Box", ""), ArrList::[Type*]New(1, i))), "Box[int] holds a parameter");
     }
 }

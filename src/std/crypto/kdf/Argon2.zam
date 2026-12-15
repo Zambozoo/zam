@@ -6,9 +6,9 @@ import {
 
 // Argon2id password-hashing function (RFC 9106)
 public namespace Argon2 {
-    public var uint$ DefaultTime = 3U;
-    public var uint$ DefaultMemory = 65536U;
-    public var uint$ DefaultLanes = 4U;
+    public var uint$ DefaultTime = 3;
+    public var uint$ DefaultMemory = 65536;
+    public var uint$ DefaultLanes = 4;
 
     // Key derives length bytes from a password and salt over time passes of
     // memory KiB split into lanes.

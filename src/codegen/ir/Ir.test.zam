@@ -17,16 +17,16 @@ import {
 
 public namespace IrTest {
     private fun Value*(int) i64 = (v) {
-        return Value::Int(IrType::Int(64U), v);
+        return Value::Int(IrType::Int(64), v);
     }
 
     public fun void(uint, str...) Constants = (argC, argV) {
-        var IrType* i64 = IrType::Int(64U);
-        Assert::[str]Equal("[2 x i64]", IrType::Array(2U, i64).Text());
-        Assert::[str]Equal("{ i64, ptr }", IrType::Struct(ArrList::[IrType*]New(2U, i64, IrType::Ptr())).Text());
-        Assert::[str]Equal("void (i64, ...)", IrType::Function(IrType::Void(), ArrList::[IrType*]New(1U, i64), true).Text());
+        var IrType* i64 = IrType::Int(64);
+        Assert::[str]Equal("[2 x i64]", IrType::Array(2, i64).Text());
+        Assert::[str]Equal("{ i64, ptr }", IrType::Struct(ArrList::[IrType*]New(2, i64, IrType::Ptr())).Text());
+        Assert::[str]Equal("void (i64, ...)", IrType::Function(IrType::Void(), ArrList::[IrType*]New(1, i64), true).Text());
         Assert::[str]Equal("double 0x3FF8000000000000", Value::Double(1.5).Typed());
-        Assert::[str]Equal("[2 x i64] [i64 1, i64 2]", Value::Array(i64, ArrList::[Value*]New(2U, IrTest::i64(1), IrTest::i64(2))).Typed());
+        Assert::[str]Equal("[2 x i64] [i64 1, i64 2]", Value::Array(i64, ArrList::[Value*]New(2, IrTest::i64(1), IrTest::i64(2))).Typed());
         var (byte*, uint) hi = Strs::ToBytes("h\"\n");
         Assert::[str]Equal("[3 x i8] c\"h\\22\\0A\"", Value::Bytes(hi.0, hi.1).Typed());
         Assert::[str]Equal("plain.name$1", Quote::Name("plain.name$1"));
@@ -36,17 +36,17 @@ public namespace IrTest {
 
     // module builds a module holding a loop, an indirect call, a switch and a select
     private fun Module*() module = () {
-        var IrType* i64 = IrType::Int(64U);
+        var IrType* i64 = IrType::Int(64);
         var Module* m = Module::New();
-        m.AddStruct("Pair", ArrList::[IrType*]New(2U, i64, IrType::Ptr()));
+        m.AddStruct("Pair", ArrList::[IrType*]New(2, i64, IrType::Ptr()));
         var (byte*, uint) hi = Strs::ToBytes("hi");
-        var Module.Global* greeting = m.AddGlobal("greeting", IrType::Array(2U, IrType::Int(8U)), Value::Bytes(hi.0, hi.1));
+        var Module.Global* greeting = m.AddGlobal("greeting", IrType::Array(2, IrType::Int(8)), Value::Bytes(hi.0, hi.1));
         greeting.constant = true;
         greeting.linkage = "private";
         greeting.unnamed = true;
-        greeting.align = 1U;
+        greeting.align = 1;
 
-        var IrType* unary = IrType::Function(i64, ArrList::[IrType*]New(1U, i64), false);
+        var IrType* unary = IrType::Function(i64, ArrList::[IrType*]New(1, i64), false);
         var Module.Function* sum = m.AddFunction("sum", unary);
         var Builder* b = Builder::New(sum);
         var Module.Block* entry = sum.AddBlock();
@@ -63,15 +63,15 @@ public namespace IrTest {
         Builder::Incoming(i, next, loop);
         Builder::Incoming(total, IrTest::i64(0), entry);
         Builder::Incoming(total, grown, loop);
-        b.CondBr(b.ICmp("ult", next, sum.params.Get(0U)), loop, done);
+        b.CondBr(b.ICmp("ult", next, sum.params.Get(0)), loop, done);
         b.At(done);
         b.Ret(grown);
 
-        var Module.Function* apply = m.AddFunction("apply", IrType::Function(i64, ArrList::[IrType*]New(2U, IrType::Ptr(), i64), false));
+        var Module.Function* apply = m.AddFunction("apply", IrType::Function(i64, ArrList::[IrType*]New(2, IrType::Ptr(), i64), false));
         apply.attributes.AddLast("nounwind");
         b = Builder::New(apply);
         b.At(apply.AddBlock());
-        b.Ret(b.Call(unary, apply.params.Get(0U), ArrList::[Value*]New(1U, apply.params.Get(1U))));
+        b.Ret(b.Call(unary, apply.params.Get(0), ArrList::[Value*]New(1, apply.params.Get(1))));
 
         var Module.Function* pick = m.AddFunction("pick", unary);
         b = Builder::New(pick);
@@ -79,16 +79,16 @@ public namespace IrTest {
         var Module.Block* one = pick.AddBlock();
         var Module.Block* other = pick.AddBlock();
         b.At(start);
-        b.Switch(pick.params.Get(0U), other, ArrList::[Value*]New(1U, IrTest::i64(1)), ArrList::[Module.Block*]New(1U, one));
+        b.Switch(pick.params.Get(0), other, ArrList::[Value*]New(1, IrTest::i64(1)), ArrList::[Module.Block*]New(1, one));
         b.At(one);
-        b.Ret(b.Call(unary, sum.Ref(), ArrList::[Value*]New(1U, IrTest::i64(10))));
+        b.Ret(b.Call(unary, sum.Ref(), ArrList::[Value*]New(1, IrTest::i64(10))));
         b.At(other);
-        var Value* slot = b.Alloca(i64, null, 8U);
-        b.Store(pick.params.Get(0U), slot, true, 8U);
-        var Value* loaded = b.Load(i64, slot, true, 8U);
+        var Value* slot = b.Alloca(i64, null, 8);
+        b.Store(pick.params.Get(0), slot, true, 8);
+        var Value* loaded = b.Load(i64, slot, true, 8);
         var Value* big = b.ICmp("sgt", loaded, IrTest::i64(100));
-        var Value* address = b.Gep(IrType::Array(2U, IrType::Int(8U)), greeting.Ref(), ArrList::[Value*]New(2U, IrTest::i64(0), IrTest::i64(1)), true);
-        var Value* letter = b.Cast("zext", b.Load(IrType::Int(8U), address, false, 1U), i64);
+        var Value* address = b.Gep(IrType::Array(2, IrType::Int(8)), greeting.Ref(), ArrList::[Value*]New(2, IrTest::i64(0), IrTest::i64(1)), true);
+        var Value* letter = b.Cast("zext", b.Load(IrType::Int(8), address, false, 1), i64);
         b.Ret(b.Select(big, letter, loaded));
         return m;
     }
@@ -120,9 +120,9 @@ public namespace IrTest {
         var str source = Paths::Join(dir, "module.ll");
         var str object = Paths::Join(dir, "module.o");
         Assert::True(FS::WriteFile(source, IrTest::module().Text()) == null, "cannot write the module");
-        var Arr[str]* env = Arr::[str]New(2U, IrTest::cache("ZIG_GLOBAL_CACHE_DIR", dir), IrTest::cache("ZIG_LOCAL_CACHE_DIR", dir));
+        var Arr[str]* env = Arr::[str]New(2, IrTest::cache("ZIG_GLOBAL_CACHE_DIR", dir), IrTest::cache("ZIG_LOCAL_CACHE_DIR", dir));
         var Process.Result run;
-        run, err = Process::Run("", Arr::[str]New(5U, "zig", "cc", "-c", source, "-o" + object), env);
+        run, err = Process::Run("", Arr::[str]New(5, "zig", "cc", "-c", source, "-o" + object), env);
         if(Assert::True(err == null, "cannot run zig")) {
             Assert::True(run.code == 0, run.output);
             Assert::True(FS::Exists(object), "zig wrote no object file");

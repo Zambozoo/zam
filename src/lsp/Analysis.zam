@@ -51,14 +51,14 @@ public class Analysis {
 
     // check parses and checks the document, reporting what it finds
     fun void(ProjectParser.PackageProvider*, uint) check = (packages, threads) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = ProjectParser::New(this.files, packages, threads, false, false).Parse(this.entry, Arr::[str]New(0U));
-        var ArrList[Err*]* errs = ArrList::[Err*]New(0U);
-        for(var uint i = 0U; i < parsed.1.Len(); i++) {
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = ProjectParser::New(this.files, packages, threads, false, false).Parse(this.entry, Arr::[str]New(0));
+        var ArrList[Err*]* errs = ArrList::[Err*]New(0);
+        for(var uint i = 0; i < parsed.1.Len(); i++) {
             errs.AddLast(parsed.1.Get(i));
         }
         this.Program = parsed.0;
         if(parsed.0 != null) {
-            var HashSet[str]* broken = HashSet::[str]New(0U);
+            var HashSet[str]* broken = HashSet::[str]New(0);
             var Iter[(str, Source*)]* all = parsed.0.sources.Iter();
             for(var ((str, Source*), bool) next = all.Next(); next.1; next = all.Next()) {
                 if(next.0.1.file.brokenImports) {
@@ -67,7 +67,7 @@ public class Analysis {
             }
             var (Model*, ArrList[Err*]*) checked = Semantic::Validate(parsed.0);
             this.Model = checked.0;
-            for(var uint i = 0U; i < checked.1.Len(); i++) {
+            for(var uint i = 0; i < checked.1.Len(); i++) {
                 var SourceErr* located = checked.1.Get(i){SourceErr*};
                 if(located == null || !broken.Contains(located.path)) {
                     errs.AddLast(checked.1.Get(i));
@@ -75,31 +75,31 @@ public class Analysis {
             }
         }
 
-        var HashMap[str, ArrList[Err*]*]* elsewhere = HashMap::[str, ArrList[Err*]*]New(0U);
-        var ArrList[str]* order = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < errs.Len(); i++) {
+        var HashMap[str, ArrList[Err*]*]* elsewhere = HashMap::[str, ArrList[Err*]*]New(0);
+        var ArrList[str]* order = ArrList::[str]New(0);
+        for(var uint i = 0; i < errs.Len(); i++) {
             var SourceErr* located = errs.Get(i){SourceErr*};
             if(located == null) {
-                this.Diagnostics.Append(Analysis::diagnostic(0U, 0U, 0U, 0U, errs.Get(i).Err()));
+                this.Diagnostics.Append(Analysis::diagnostic(0, 0, 0, 0, errs.Get(i).Err()));
             } else if(located.path == this.entry) {
                 this.Diagnostics.Append(this.at(located));
             } else {
                 var ArrList[Err*]* found, bool ok = elsewhere.Get(located.path);
                 if(!ok) {
                     order.AddLast(located.path);
-                    elsewhere.Put(located.path, ArrList::[Err*]New(1U, errs.Get(i)));
+                    elsewhere.Put(located.path, ArrList::[Err*]New(1, errs.Get(i)));
                 } else {
                     found.AddLast(errs.Get(i));
                 }
             }
         }
-        for(var uint i = 0U; i < order.Len(); i++) {
+        for(var uint i = 0; i < order.Len(); i++) {
             var ArrList[Err*]* found = elsewhere.Get(order.Get(i)).0;
-            var str message = found.Get(0U).Err();
-            if(found.Len() > 1U) {
-                message = message + " (and " + (found.Len() - 1U){str} + " more in " + Path::Display(order.Get(i)) + ")";
+            var str message = found.Get(0).Err();
+            if(found.Len() > 1) {
+                message = message + " (and " + (found.Len() - 1){str} + " more in " + Path::Display(order.Get(i)) + ")";
             }
-            this.Diagnostics.Append(Analysis::diagnostic(0U, 0U, 0U, 0U, message));
+            this.Diagnostics.Append(Analysis::diagnostic(0, 0, 0, 0, message));
         }
     }
 
@@ -116,7 +116,7 @@ public class Analysis {
     // rescue reports a panic checking the document as an internal compiler error
     fun void(str) rescue = (panic) {
         if(panic != null) {
-            this.Diagnostics.Append(Analysis::diagnostic(0U, 0U, 0U, 0U, "internal compiler error: " + panic));
+            this.Diagnostics.Append(Analysis::diagnostic(0, 0, 0, 0, "internal compiler error: " + panic));
             this.Program = null;
             this.Model = null;
         }
@@ -124,16 +124,16 @@ public class Analysis {
 
     // at reports an error located in the document over the token it was found at, found by lexing the document again
     fun JSON*(SourceErr*) at = (err) {
-        if(err.line == 0U) {
-            return Analysis::diagnostic(0U, 0U, 0U, 0U, err.err.Err());
+        if(err.line == 0) {
+            return Analysis::diagnostic(0, 0, 0, 0, err.err.Err());
         }
         if(this.text == null) {
             var (str, Err*) source = this.files.Read(this.entry);
             if(source.1 != null) {
-                return Analysis::diagnostic(0U, 0U, 0U, 0U, err.err.Err());
+                return Analysis::diagnostic(0, 0, 0, 0, err.err.Err());
             }
             this.text = Text::New(source.0);
-            this.tokens = ArrList::[Lexer.Lexed*]New(0U);
+            this.tokens = ArrList::[Lexer.Lexed*]New(0);
             var Lexer.Iter* it = Lexer::New(source.0).Iter();
             for(var Lexer.Lexed* t = it.Next(); t != null; t = it.Next()) {
                 this.tokens.AddLast(t);
@@ -141,14 +141,14 @@ public class Analysis {
         }
         var uint start = this.text.Offset(err.line, err.column);
         var uint end = start;
-        var uint low = 0U;
+        var uint low = 0;
         var uint high = this.tokens.Len();
         for(; low < high;) {
-            var uint mid = (low + high) / 2U;
+            var uint mid = (low + high) / 2;
             if(this.tokens.Get(mid).token.offset >= start) {
                 high = mid;
             } else {
-                low = mid + 1U;
+                low = mid + 1;
             }
         }
         if(low < this.tokens.Len() && this.tokens.Get(low).token.offset == start) {

@@ -20,31 +20,31 @@ public namespace Semantic {
     public fun (Model*, ArrList[Err*]*)(ProjectParser.Program*) Validate = (program) {
         var Model* m = Model::New(program);
         var ArrList[Err*]* errs = Resolve::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = Alias::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = GenericCycle::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = InheritanceCycle::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = MemberCycle::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = AliasUse::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         errs = Static::Run(m);
-        if(errs.Len() > 0U) {
+        if(errs.Len() > 0) {
             return (m, errs);
         }
         Monomorphize::Run(m);

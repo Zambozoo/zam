@@ -62,8 +62,8 @@ public namespace Runner {
 
     // Source answers the runner of files
     public fun (str, Err*)(ArrList[TestFiles.File*]*) Source = (files) {
-        var ArrList[str]* lines = ArrList::[str]New(1U, "import std(\"test/Test.zam\");");
-        for(var uint i = 0U; i < files.Len(); i++) {
+        var ArrList[str]* lines = ArrList::[str]New(1, "import std(\"test/Test.zam\");");
+        for(var uint i = 0; i < files.Len(); i++) {
             var str path = files.Get(i).path;
             if(Strs::Contains(path, "\"") || Strs::Contains(path, "\\")) {
                 return ("", Errs::Unimportable(path));
@@ -78,11 +78,11 @@ public namespace Runner {
         lines.AddLast("        for (var uint i = 0U; i < n; i = i + 1U) {");
         lines.AddLast("            args[i] = argV[i + 1U];");
         lines.AddLast("        }");
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             var TestFiles.File* file = files.Get(i);
             var str keyword = i == 0U ? "if" : "} else if";
             lines.AddLast("        " + keyword + " (argV[0] == \"" + i{str} + "\") {");
-            for(var uint j = 0U; j < file.tests.Len(); j++) {
+            for(var uint j = 0; j < file.tests.Len(); j++) {
                 var str test = file.tests.Get(j);
                 lines.AddLast("            Test::Begin(\"" + file.decl + "." + test + "\");");
                 lines.AddLast("            t" + i{str} + "." + file.decl + "::" + test + "(n, args...);");
@@ -94,7 +94,7 @@ public namespace Runner {
         lines.AddLast("    }");
         lines.AddLast("}");
         var str out = "";
-        for(var uint i = 0U; i < lines.Len(); i++) {
+        for(var uint i = 0; i < lines.Len(); i++) {
             out = out + lines.Get(i) + "\n";
         }
         return (out, null);

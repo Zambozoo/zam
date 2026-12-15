@@ -48,13 +48,13 @@ public class Debug {
         var Debug* d = new(Debug);
         d.p = p;
         d.m = p.module;
-        d.files = HashMap::[str, uint]New(0U);
-        d.types = HashMap::[str, uint]New(0U);
-        d.locations = HashMap::[str, uint]New(0U);
-        d.names = ArrList::[TypeName*]New(0U);
+        d.files = HashMap::[str, uint]New(0);
+        d.types = HashMap::[str, uint]New(0);
+        d.locations = HashMap::[str, uint]New(0);
+        d.names = ArrList::[TypeName*]New(0);
         d.x = Expressions::Kinds(p);
         d.unit = d.m.Node("distinct !DICompileUnit(language: DW_LANG_C99, file: !" + d.File(path){str} + ", producer: \"zam\", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug)");
-        d.m.AddNamed("llvm.dbg.cu", ArrList::[uint]New(1U, d.unit));
+        d.m.AddNamed("llvm.dbg.cu", ArrList::[uint]New(1, d.unit));
         d.word = d.m.Node("!DIBasicType(name: \"word\", size: 64, encoding: DW_ATE_unsigned)");
         d.subroutine = d.m.Node("!DISubroutineType(types: !{})");
         return d;
@@ -113,7 +113,7 @@ public class Debug {
                 named.header = Layout::Header(d);
             }
             var bool seen = false;
-            for(var uint i = 0U; i < this.names.Len() && !seen; i++) {
+            for(var uint i = 0; i < this.names.Len() && !seen; i++) {
                 seen = this.names.Get(i).short == named.short;
             }
             if(!seen) {
@@ -123,24 +123,24 @@ public class Debug {
         var Expressions.Kind k = this.kind(t);
         var TokenKind keyword = Expressions::numberKeyword(t);
         var uint bits = Numbers::Bits(keyword);
-        if(bits == 0U) {
-            bits = 64U;
+        if(bits == 0) {
+            bits = 64;
         }
-        var uint md = 0U;
+        var uint md = 0;
         if(k == Expressions.Kind::Int) {
             md = this.base(key, "DW_ATE_signed", bits);
         } else if(k == Expressions.Kind::Uint) {
             md = this.base(key, "DW_ATE_unsigned", bits);
         } else if(k == Expressions.Kind::Bool) {
-            md = this.base(key, "DW_ATE_boolean", 8U);
+            md = this.base(key, "DW_ATE_boolean", 8);
         } else if(keyword == TokenKind::Float8) {
             md = this.base(key, "DW_ATE_unsigned", bits);
         } else if(k == Expressions.Kind::Float) {
             md = this.base(key, "DW_ATE_float", bits);
         } else if(k == Expressions.Kind::Char) {
-            md = this.base(key, "DW_ATE_UTF", 32U);
+            md = this.base(key, "DW_ATE_UTF", 32);
         } else if(k == Expressions.Kind::Byte) {
-            md = this.base(key, "DW_ATE_unsigned_char", 8U);
+            md = this.base(key, "DW_ATE_unsigned_char", 8);
         } else if(this.laidOut(t)) {
             return this.structOf(t, key);
         } else if(k == Expressions.Kind::Enum) {
@@ -153,8 +153,8 @@ public class Debug {
         } else {
             var uint words = this.words(t);
             var uint inner = this.word;
-            if(words > 1U) {
-                inner = this.m.Node("!DICompositeType(tag: DW_TAG_array_type, baseType: !" + this.word{str} + ", size: " + (64U * words){str} + ", align: 64, elements: !{!DISubrange(count: " + words{str} + ")})");
+            if(words > 1) {
+                inner = this.m.Node("!DICompositeType(tag: DW_TAG_array_type, baseType: !" + this.word{str} + ", size: " + (64 * words){str} + ", align: 64, elements: !{!DISubrange(count: " + words{str} + ")})");
             }
             md = this.m.Node("!DIDerivedType(tag: DW_TAG_typedef, name: " + Quote::Text(key) + ", baseType: !" + inner{str} + ")");
         }
@@ -164,23 +164,23 @@ public class Debug {
 
     // Finish lays out the table of type names and marks the module as carrying DWARF
     public fun void() Finish = () {
-        var IrType* i64 = IrType::Int(64U);
-        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(3U, i64, IrType::Ptr(), i64));
-        var ArrList[TypeName*]* sorted = ArrList::[TypeName*]New(0U);
-        for(var uint i = 0U; i < this.names.Len(); i++) {
+        var IrType* i64 = IrType::Int(64);
+        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(3, i64, IrType::Ptr(), i64));
+        var ArrList[TypeName*]* sorted = ArrList::[TypeName*]New(0);
+        for(var uint i = 0; i < this.names.Len(); i++) {
             var TypeName* n = this.names.Get(i);
             var uint at = sorted.Len();
-            for(; at > 0U && sorted.Get(at - 1U).short > n.short; at--) {}
+            for(; at > 0 && sorted.Get(at - 1).short > n.short; at--) {}
             sorted.Add(at, n);
         }
-        var ArrList[Value*]* entries = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < sorted.Len(); i++) {
+        var ArrList[Value*]* entries = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < sorted.Len(); i++) {
             var TypeName* n = sorted.Get(i);
-            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(3U, Program::Word(n.short), this.p.Text(n.name).Ref(), Program::Word(n.header))));
+            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(3, Program::Word(n.short), this.p.Text(n.name).Ref(), Program::Word(n.header))));
         }
         var IrType* tableType = IrType::Array(entries.Len(), entryType);
         var Value* init = Value::Zero(tableType);
-        if(entries.Len() > 0U) {
+        if(entries.Len() > 0) {
             init = Value::Array(entryType, entries);
         }
         var Module.Global* table = this.m.AddGlobal(Debug::typeNamesSymbol, tableType, init);
@@ -189,8 +189,8 @@ public class Debug {
         var Module.Global* count = this.m.AddGlobal(Debug::typeNamesSymbol + "_count", i64, Program::Word(entries.Len()));
         count.constant = true;
         count.linkage = "internal";
-        this.m.AddFlag(2U, "Debug Info Version", 3U);
-        this.m.AddFlag(2U, "Dwarf Version", 4U);
+        this.m.AddFlag(2, "Debug Info Version", 3);
+        this.m.AddFlag(2, "Dwarf Version", 4);
     }
 
     fun uint(str, str, uint) base = (name, encoding, bits) {
@@ -238,18 +238,18 @@ public class Debug {
     fun uint(Type*, str) structOf = (t, key) {
         var uint size = this.p.layout.FieldInfo(t).0;
         var ast.Decl* d = this.layoutDecl(t);
-        var uint header = 0U;
+        var uint header = 0;
         if(d != null) {
             header = Layout::Header(d);
             size = this.p.layout.Of(Program::stripConst(t)).size;
         }
         var uint s = this.m.Reserve();
         this.types.Put(key, s);
-        var ArrList[uint]* members = ArrList::[uint]New(0U);
+        var ArrList[uint]* members = ArrList::[uint]New(0);
         var Type* bare = Program::stripConst(t);
         if(bare.kind == Type.Kind::Tuple) {
             var ArrList[uint]* offsets = this.p.layout.Tuple(bare{Type.Tuple*}).2;
-            for(var uint i = 0U; i < bare{Type.Tuple*}.types.Len(); i++) {
+            for(var uint i = 0; i < bare{Type.Tuple*}.types.Len(); i++) {
                 members.AddLast(this.member(s, i{str}, offsets.Get(i), bare{Type.Tuple*}.types.Get(i)));
             }
         } else {
@@ -257,41 +257,57 @@ public class Debug {
                 members.AddLast(this.m.Node("!DIDerivedType(tag: DW_TAG_member, name: \"value\", scope: !" + s{str} + ", baseType: !" + this.enumeration(d, key + ".value"){str} + ", size: 64)"));
             }
             var Layout.Shape* shape = this.p.layout.Of(bare);
-            for(var uint i = 0U; i < shape.fields.Len(); i++) {
+            for(var uint i = 0; i < shape.fields.Len(); i++) {
                 var Members.Field* f = shape.fields.Get(i);
                 if(f.IsMethod() || (Program::stripConst(f.signature).kind == Type.Kind::Array && !Program::stripConst(f.signature){Type.Array*}.sized)) {
                     continue;
                 }
-                members.AddLast(this.member(s, f.name, header + shape.offsets.Get(f.name).0, f.signature));
+                var uint offset = header + shape.offsets.Get(f.name).0;
+                var Layout.Bits* bits, bool packed = shape.bits.Get(f.name);
+                if(packed) {
+                    members.AddLast(this.bitMember(s, f.name, offset, bits, f.signature));
+                } else {
+                    members.AddLast(this.member(s, f.name, offset, f.signature));
+                }
             }
         }
         var str elements = "";
-        for(var uint i = 0U; i < members.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < members.Len(); i++) {
+            if(i > 0) {
                 elements = elements + ", ";
             }
             elements = elements + "!" + members.Get(i){str};
         }
-        this.m.Fill(s, "!DICompositeType(tag: DW_TAG_structure_type, name: " + Quote::Text(key) + ", scope: !" + this.unit{str} + ", size: " + (size * 8U){str} + ", align: 64, elements: !{" + elements + "})");
+        var str tag = "DW_TAG_structure_type";
+        if(Members::IsUnion(d)) {
+            tag = "DW_TAG_union_type";
+        }
+        this.m.Fill(s, "!DICompositeType(tag: " + tag + ", name: " + Quote::Text(key) + ", scope: !" + this.unit{str} + ", size: " + (size * 8){str} + ", align: 64, elements: !{" + elements + "})");
         return s;
     }
 
     fun uint(uint, str, uint, Type*) member = (scope, name, offset, t) {
         var uint width = this.p.layout.FieldInfo(t).0;
         return this.m.Node("!DIDerivedType(tag: DW_TAG_member, name: " + Quote::Text(name) + ", scope: !" + scope{str} + ", baseType: !" + this.TypeOf(t){str}
-            + ", size: " + (width * 8U){str} + ", offset: " + (offset * 8U){str} + ")");
+            + ", size: " + (width * 8){str} + ", offset: " + (offset * 8){str} + ")");
+    }
+
+    // bitMember answers the DWARF member of a bit field, which lies in the unit of bytes at offset
+    fun uint(uint, str, uint, Layout.Bits*, Type*) bitMember = (scope, name, offset, bits, t) {
+        return this.m.Node("!DIDerivedType(tag: DW_TAG_member, name: " + Quote::Text(name) + ", scope: !" + scope{str} + ", baseType: !" + this.TypeOf(t){str}
+            + ", size: " + bits.width{str} + ", offset: " + (offset * 8 + bits.offset){str} + ", flags: DIFlagBitField, extraData: i64 " + (offset * 8){str} + ")");
     }
 
     // enumeration answers the DWARF enumeration named key of d's values by their discriminants
     fun uint(ast.Decl*, str) enumeration = (d, key) {
         var ArrList[ast.Field.Value*]* values = Function::EnumValues(d);
-        var uint stride = 1U;
+        var uint stride = 1;
         if(d{ast.Decl.Enum*}.primitive != null) {
             stride = this.p.layout.FieldInfo(this.p.model.TypeOf(d{ast.Decl.Enum*}.primitive)).0;
         }
         var str elements = "";
-        for(var uint i = 0U; i < values.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < values.Len(); i++) {
+            if(i > 0) {
                 elements = elements + ", ";
             }
             elements = elements + "!DIEnumerator(name: " + Quote::Text(values.Get(i).name.value{str}) + ", value: " + (i * stride){str} + ")";

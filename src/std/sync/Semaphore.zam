@@ -25,7 +25,7 @@ public class Semaphore {
     public fun void() Wait = () {
         this.m.Lock();
         defer this.m.Unlock();
-        for(; this.count == 0U;) {
+        for(; this.count == 0;) {
             this.c.Wait();
         }
         this.count--;
@@ -36,7 +36,7 @@ public class Semaphore {
     public fun bool() TryWait = () {
         this.m.Lock();
         defer this.m.Unlock();
-        if(this.count == 0U) {
+        if(this.count == 0) {
             return false;
         }
         this.count--;

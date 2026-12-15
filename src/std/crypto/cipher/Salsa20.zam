@@ -7,7 +7,7 @@ import {
 
 // Salsa20 and XSalsa20 stream ciphers, with 32-byte keys
 public namespace Salsa20 {
-    public var uint$ KeySize = 32U;
+    public var uint$ KeySize = 32;
 
     // XOR encrypts or decrypts n bytes at b from block counter of the
     // keystream, with an 8-byte nonce for Salsa20 or a 24-byte one for
@@ -20,11 +20,11 @@ public namespace Salsa20 {
             r.1 = StrErr::New("Salsa20 needs a 32-byte key, not " + keyLen{str});
             return r;
         }
-        if(nonceLen != 8U && nonceLen != 24U) {
+        if(nonceLen != 8 && nonceLen != 24) {
             r.1 = StrErr::New("Salsa20 needs an 8 or 24-byte nonce, not " + nonceLen{str});
             return r;
         }
-        var byte* out = new(byte, n + 1U);
+        var byte* out = new(byte, n + 1);
         native(STD_SALSA20){void(byte*, byte*, uint, uint, byte*, uint, byte*)}(key, nonce, nonceLen, counter, b, n, out);
         r.0 = Arr::[byte]New(n, out...);
         return r;
@@ -33,6 +33,6 @@ public namespace Salsa20 {
     // SecretBox returns an XSalsa20-Poly1305 key, as NaCl's secretbox, with
     // 24-byte nonces safe to draw at random. It takes no associated data.
     public static fun (AEAD*, Err*)(byte*, uint) SecretBox = (key, keyLen) {
-        return AEAD::New(AEAD.Kind::XSALSA20_POLY1305, key, keyLen, Salsa20::KeySize, 24U, 16U);
+        return AEAD::New(AEAD.Kind::XSALSA20_POLY1305, key, keyLen, Salsa20::KeySize, 24, 16);
     }
 }

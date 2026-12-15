@@ -6,16 +6,16 @@ import {
 // Strings writes strings as the image lays them out
 public namespace Strings {
     // Mark is the mark word every interned literal carries
-    public var uint$ Mark = 32U;
+    public var uint$ Mark = 32;
 
     // Literal appends s as a length-prefixed, NUL-terminated, word-padded run
     public fun void(ArrList[byte]*, str) Literal = (out, s) {
         var (byte*, uint) bytes = Strs::ToBytes(s);
         Strings::word(out, bytes.1);
-        for(var uint i = 0U; i < bytes.1; i++) {
+        for(var uint i = 0; i < bytes.1; i++) {
             out.AddLast(bytes.0[i]);
         }
-        for(var uint i = 8U + bytes.1; i < Strings::ByteCount(s); i++) {
+        for(var uint i = 8 + bytes.1; i < Strings::ByteCount(s); i++) {
             out.AddLast(0{byte});
         }
     }
@@ -28,12 +28,12 @@ public namespace Strings {
 
     // ByteCount answers how wide the literal of s is
     public fun uint(str) ByteCount = (s) {
-        return (8U + Strs::ByteLen(s) + 1U + 7U) / 8U * 8U;
+        return (8 + Strs::ByteLen(s) + 1 + 7) / 8 * 8;
     }
 
     fun void(ArrList[byte]*, uint) word = (out, w) {
-        for(var uint i = 0U; i < 8U; i++) {
-            out.AddLast((w >> (8U * i) & 255U){byte});
+        for(var uint i = 0; i < 8; i++) {
+            out.AddLast((w >> (8 * i)){byte});
         }
     }
 }

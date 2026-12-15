@@ -120,7 +120,7 @@ public namespace TypeParser {
             return (Type.Primitive::New(start), null);
         }
 
-        var ArrList[Token*]* ids = ArrList::[Token*]New(0U);
+        var ArrList[Token*]* ids = ArrList::[Token*]New(0);
         ids.AddLast(start);
         for {
             var Token* period;
@@ -151,7 +151,7 @@ public namespace TypeParser {
             } else if(size != null) {
                 t = Type.Tailed::New(t, true, size.value{uint});
             } else {
-                t = Type.Tailed::New(t, false, 0U);
+                t = Type.Tailed::New(t, false, 0);
             }
         }
 
@@ -182,10 +182,10 @@ public namespace TypeParser {
             if(size.kind == TokenKind::IntLiteral) {
                 return (Type.Array::New(t, true, size.value{uint}), null);
             }
-            return (Type.Array::New(t, false, 0U), null);
+            return (Type.Array::New(t, false, 0), null);
         }
 
-        var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
         for {
             var (Type*, Err*) argument = TypeParser::parse(p, false);
             if(argument.1 != null) {
@@ -229,12 +229,12 @@ public namespace TypeParser {
         if(size.kind == TokenKind::IntLiteral) {
             return (Type.Array::New(t, true, size.value{uint}), null);
         }
-        return (Type.Array::New(t, false, 0U), null);
+        return (Type.Array::New(t, false, 0), null);
     }
 
     // function reads the parameter types of a function
     fun (Type*, Err*)(Parser*, Type*) function = (p, returns) {
-        var ArrList[Type*]* parameters = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* parameters = ArrList::[Type*]New(0);
         var Token* empty, Err* err = p.Match(TokenKind::RightParen);
         if(err != null) {
             return (null, err);
@@ -274,7 +274,7 @@ public namespace TypeParser {
 
     // tuple reads the types of a tuple, two or more, and ')'
     fun (Type*, Err*)(Parser*, Token*) tuple = (p, start) {
-        var ArrList[Type*]* types = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* types = ArrList::[Type*]New(0);
         for {
             var (Type*, Err*) t = TypeParser::parse(p, false);
             if(t.1 != null) {
@@ -288,7 +288,7 @@ public namespace TypeParser {
                 break;
             }
         }
-        if(types.Len() < 2U) {
+        if(types.Len() < 2) {
             return (null, Errs::TupleTooShort(types.Len()));
         }
         return (Type.Tuple::New(start, types), null);
@@ -326,7 +326,7 @@ public namespace TypeParser {
     // baseKinds answers the tokens a type can begin with
     fun TreeSet[TokenKind]*() baseKinds = () {
         if(TypeParser::baseKindsSet == null) {
-            TypeParser::baseKindsSet = TreeSet::[TokenKind]New(25U, TokenKind::Void, TokenKind::Any, TokenKind::Bool, TokenKind::Char,
+            TypeParser::baseKindsSet = TreeSet::[TokenKind]New(25, TokenKind::Void, TokenKind::Any, TokenKind::Bool, TokenKind::Char,
                 TokenKind::Byte, TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::String,
                 TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32,
                 TokenKind::Type, TokenKind::Thread, TokenKind::Identifier, TokenKind::LeftParen);
@@ -337,7 +337,7 @@ public namespace TypeParser {
     // postfixKinds answers the tokens a type can be followed by to make another
     fun TreeSet[TokenKind]*() postfixKinds = () {
         if(TypeParser::postfixKindsSet == null) {
-            TypeParser::postfixKindsSet = TreeSet::[TokenKind]New(4U, TokenKind::Star, TokenKind::LeftBracket, TokenKind::LeftParen, TokenKind::Dollar);
+            TypeParser::postfixKindsSet = TreeSet::[TokenKind]New(4, TokenKind::Star, TokenKind::LeftBracket, TokenKind::LeftParen, TokenKind::Dollar);
         }
         return TypeParser::postfixKindsSet;
     }
@@ -345,7 +345,7 @@ public namespace TypeParser {
     // arraySizes answers the tokens an array's size can be
     fun TreeSet[TokenKind]*() arraySizes = () {
         if(TypeParser::arraySizesSet == null) {
-            TypeParser::arraySizesSet = TreeSet::[TokenKind]New(1U, TokenKind::IntLiteral);
+            TypeParser::arraySizesSet = TreeSet::[TokenKind]New(1, TokenKind::IntLiteral);
         }
         return TypeParser::arraySizesSet;
     }
@@ -353,7 +353,7 @@ public namespace TypeParser {
     // tailSizes answers the tokens an array's size can be where it may be a tail
     fun TreeSet[TokenKind]*() tailSizes = () {
         if(TypeParser::tailSizesSet == null) {
-            TypeParser::tailSizesSet = TreeSet::[TokenKind]New(2U, TokenKind::IntLiteral, TokenKind::Tilde);
+            TypeParser::tailSizesSet = TreeSet::[TokenKind]New(2, TokenKind::IntLiteral, TokenKind::Tilde);
         }
         return TypeParser::tailSizesSet;
     }
@@ -361,7 +361,7 @@ public namespace TypeParser {
     // listEnds answers the tokens that follow a type in a list of them in parentheses
     fun TreeSet[TokenKind]*() listEnds = () {
         if(TypeParser::listEndsSet == null) {
-            TypeParser::listEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::RightParen);
+            TypeParser::listEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::RightParen);
         }
         return TypeParser::listEndsSet;
     }
@@ -369,7 +369,7 @@ public namespace TypeParser {
     // argumentEnds answers the tokens that follow a type argument
     fun TreeSet[TokenKind]*() argumentEnds = () {
         if(TypeParser::argumentEndsSet == null) {
-            TypeParser::argumentEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::RightBracket);
+            TypeParser::argumentEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::RightBracket);
         }
         return TypeParser::argumentEndsSet;
     }
@@ -377,7 +377,7 @@ public namespace TypeParser {
     // bounds answers the tokens that write a generic bound
     fun TreeSet[TokenKind]*() bounds = () {
         if(TypeParser::boundsSet == null) {
-            TypeParser::boundsSet = TreeSet::[TokenKind]New(2U, TokenKind::Subtype, TokenKind::Supertype);
+            TypeParser::boundsSet = TreeSet::[TokenKind]New(2, TokenKind::Subtype, TokenKind::Supertype);
         }
         return TypeParser::boundsSet;
     }

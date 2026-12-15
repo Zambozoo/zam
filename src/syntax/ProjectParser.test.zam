@@ -29,7 +29,7 @@ public namespace ProjectParserTest {
     // parse parses the program entered at /p/Main.zam on threads threads,
     // without project files
     private fun (ProjectParser.Program*, ArrList[Err*]*)(TreeMap[str, str]*, uint) parse = (files, threads) {
-        return ProjectParserTest::parseIn(files, TreeMap::[str, str]New(0U), threads, true);
+        return ProjectParserTest::parseIn(files, TreeMap::[str, str]New(0), threads, true);
     }
 
     // parseIn parses the program entered at /p/Main.zam on threads threads,
@@ -37,17 +37,17 @@ public namespace ProjectParserTest {
     private fun (ProjectParser.Program*, ArrList[Err*]*)(TreeMap[str, str]*, TreeMap[str, str]*, uint, bool) parseIn = (files, packages, threads, noProject) {
         var MapSourcesTest.Sources* sources = MapSourcesTest.Sources::New(files);
         var MapSourcesTest.Packages* fetcher = MapSourcesTest.Packages::New(packages);
-        return ProjectParser::New(sources, fetcher, threads, noProject, false).Parse("/p/Main.zam", Arr::[str]New(0U));
+        return ProjectParser::New(sources, fetcher, threads, noProject, false).Parse("/p/Main.zam", Arr::[str]New(0));
     }
 
     // fails checks that files, with the dependencies in packages, leave no
     // program on 1 and 4 threads, with the one error want
     private fun void(TreeMap[str, str]*, TreeMap[str, str]*, str) fails = (files, packages, want) {
-        for(var uint threads = 1U; threads <= 4U; threads = threads + 3U) {
+        for(var uint threads = 1; threads <= 4; threads = threads + 3) {
             var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(files, packages, threads, false);
             Assert::True(out.0 == null, "a program of a project not read");
-            if(Assert::[uint]Equal(1U, out.1.Len())) {
-                Assert::[str]Equal(want, out.1.Get(0U).Err());
+            if(Assert::[uint]Equal(1, out.1.Len())) {
+                Assert::[str]Equal(want, out.1.Get(0).Err());
             }
         }
     }
@@ -55,9 +55,9 @@ public namespace ProjectParserTest {
     // parses checks that files parse on 1 and 4 threads into sources at the
     // paths want, joined by spaces, with no error
     private fun void(TreeMap[str, str]*, str) parses = (files, want) {
-        for(var uint threads = 1U; threads <= 4U; threads = threads + 3U) {
+        for(var uint threads = 1; threads <= 4; threads = threads + 3) {
             var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parse(files, threads);
-            for(var uint i = 0U; i < out.1.Len(); i++) {
+            for(var uint i = 0; i < out.1.Len(); i++) {
                 Assert::True(false, out.1.Get(i).Err());
             }
             if(!Assert::True(out.0 != null, "no program")) {
@@ -78,18 +78,18 @@ public namespace ProjectParserTest {
     // reports checks that files parse on 1 and 4 threads with the one error
     // containing want, and a program only if whole
     private fun void(TreeMap[str, str]*, bool, str) reports = (files, whole, want) {
-        for(var uint threads = 1U; threads <= 4U; threads = threads + 3U) {
+        for(var uint threads = 1; threads <= 4; threads = threads + 3) {
             var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parse(files, threads);
             Assert::True((out.0 != null) == whole, "the program is not as whole as wanted");
-            if(Assert::[uint]Equal(1U, out.1.Len())) {
-                var str got = out.1.Get(0U).Err();
+            if(Assert::[uint]Equal(1, out.1.Len())) {
+                var str got = out.1.Get(0).Err();
                 Assert::True(Strs::Contains(got, want), got + " does not contain " + want);
             }
         }
     }
 
     public fun void(uint, str...) Imports = (argC, argV) {
-        ProjectParserTest::parses(MapSourcesTest::Files(8U,
+        ProjectParserTest::parses(MapSourcesTest::Files(8,
             "/p/Main.zam", "import \"A.zam\";\nimport \"B.zam\";\npublic namespace Main {}",
             "/p/A.zam", "import \"lib/C.zam\";\nclass A {}",
             "/p/B.zam", "import \"lib/C.zam\";\nclass B {}",
@@ -98,22 +98,22 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) Obj = (argC, argV) {
-        ProjectParserTest::parses(MapSourcesTest::Files(2U,
+        ProjectParserTest::parses(MapSourcesTest::Files(2,
             "/p/Main.zam", "public namespace Main {}"),
             "/p/Main.zam");
-        ProjectParserTest::parses(MapSourcesTest::Files(2U,
+        ProjectParserTest::parses(MapSourcesTest::Files(2,
             "/p/Main.zam", "public namespace Main {\n    interface I {}\n}"),
             "/p/Main.zam std://lang/Obj.zam");
-        ProjectParserTest::parses(MapSourcesTest::Files(2U,
+        ProjectParserTest::parses(MapSourcesTest::Files(2,
             "/p/Main.zam", "public abstract Main {}"),
             "/p/Main.zam std://lang/Obj.zam");
-        ProjectParserTest::parses(MapSourcesTest::Files(2U,
+        ProjectParserTest::parses(MapSourcesTest::Files(2,
             "/p/Main.zam", "public class Main <: Base* {}"),
             "/p/Main.zam");
     }
 
     public fun void(uint, str...) Std = (argC, argV) {
-        ProjectParserTest::parses(MapSourcesTest::Files(8U,
+        ProjectParserTest::parses(MapSourcesTest::Files(8,
             "/p/Main.zam", "import std(\"lang/X.zam\");\npublic namespace Main {}",
             "std://zam.yml", "name: std",
             "std://lang/X.zam", "import \"Y.zam\";\nclass X {}",
@@ -122,23 +122,23 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) Globs = (argC, argV) {
-        ProjectParserTest::parses(MapSourcesTest::Files(8U,
+        ProjectParserTest::parses(MapSourcesTest::Files(8,
             "/p/Main.zam", "import lib = \"lib/*\";\npublic namespace Main {}",
             "/p/lib/A.zam", "class A {}",
             "/p/lib/B.zam", "class B {}",
             "/p/lib/T.test.zam", "class T {}"),
             "/p/Main.zam /p/lib/A.zam /p/lib/B.zam std://lang/Obj.zam");
-        ProjectParserTest::reports(MapSourcesTest::Files(2U,
+        ProjectParserTest::reports(MapSourcesTest::Files(2,
             "/p/Main.zam", "import \"empty/*\";\npublic namespace Main {}"),
             true, "import \"empty/*\" matched no .zam files" + ProjectParserTest::at("/p/Main.zam", "[1:1]"));
     }
 
     public fun void(uint, str...) Blocks = (argC, argV) {
-        ProjectParserTest::parses(MapSourcesTest::Files(4U,
+        ProjectParserTest::parses(MapSourcesTest::Files(4,
             "/p/Main.zam", "public namespace Main {\n    fun void() f = () {\n        import \"Inner.zam\";\n    }\n}",
             "/p/Inner.zam", "class Inner {}"),
             "/p/Inner.zam /p/Main.zam std://lang/Obj.zam");
-        ProjectParserTest::reports(MapSourcesTest::Files(6U,
+        ProjectParserTest::reports(MapSourcesTest::Files(6,
             "/p/Main.zam", "public namespace Main {\n    fun void() f = () {\n        import \"a/Twin.zam\";\n        import \"b/Twin.zam\";\n    }\n}",
             "/p/a/Twin.zam", "class Twin {}",
             "/p/b/Twin.zam", "class Twin {}"),
@@ -146,58 +146,58 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) Errors = (argC, argV) {
-        ProjectParserTest::reports(MapSourcesTest::Files(4U,
+        ProjectParserTest::reports(MapSourcesTest::Files(4,
             "/p/Main.zam", "import \"A.zam\";\nimport \"A.zam\";\npublic namespace Main {}",
             "/p/A.zam", "class A {}"),
             true, "duplicate import \"A\" of " + ProjectParserTest::quoted("/p/A.zam") + ProjectParserTest::at("/p/Main.zam", "[2:1]"));
-        ProjectParserTest::reports(MapSourcesTest::Files(2U,
+        ProjectParserTest::reports(MapSourcesTest::Files(2,
             "/p/Main.zam", "import pkg(\"x.zam\");\npublic namespace Main {}"),
             true, "no dependency \"pkg\" declared by project \"Main\"" + ProjectParserTest::at("/p/Main.zam", "[1:1]"));
-        ProjectParserTest::reports(MapSourcesTest::Files(4U,
+        ProjectParserTest::reports(MapSourcesTest::Files(4,
             "/p/Main.zam", "import \"T.test.zam\";\npublic namespace Main {}",
             "/p/T.test.zam", "class T {}"),
             true, "test file " + Path::Display("/p/T.test.zam") + " can only be imported by a test file" + ProjectParserTest::at("/p/Main.zam", "[1:1]"));
-        ProjectParserTest::reports(MapSourcesTest::Files(2U,
+        ProjectParserTest::reports(MapSourcesTest::Files(2,
             "/p/Main.zam", "public namespace Main { var int x = ; }"),
             true, ProjectParserTest::at("/p/Main.zam", "[1:37]"));
     }
 
     public fun void(uint, str...) Incomplete = (argC, argV) {
-        ProjectParserTest::reports(MapSourcesTest::Files(2U,
+        ProjectParserTest::reports(MapSourcesTest::Files(2,
             "/p/Main.zam", "import \"Missing.zam\";\npublic namespace Main {}"),
             false, "no file /p/Missing.zam" + ProjectParserTest::at("/p/Missing.zam", ""));
-        ProjectParserTest::reports(MapSourcesTest::Files(4U,
+        ProjectParserTest::reports(MapSourcesTest::Files(4,
             "/p/Main.zam", "import \"B.zam\";\npublic namespace Main {}",
             "/p/B.zam", "class {}"),
             false, "unexpected token: \"{\", expected \"IDENTIFIER\"" + ProjectParserTest::at("/p/B.zam", "[1:7]"));
 
-        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parse(MapSourcesTest::Files(2U,
-            "/p/Main.zam", "import pkg(\"x.zam\");\nclass {}"), 1U);
+        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parse(MapSourcesTest::Files(2,
+            "/p/Main.zam", "import pkg(\"x.zam\");\nclass {}"), 1);
         Assert::True(out.0 == null, "a program of a file not read whole");
-        if(Assert::[uint]Equal(2U, out.1.Len())) {
-            Assert::[str]Equal("unexpected token: \"{\", expected \"IDENTIFIER\"" + ProjectParserTest::at("/p/Main.zam", "[2:7]"), out.1.Get(0U).Err());
-            Assert::[str]Equal("no dependency \"pkg\" declared by project \"Main\"" + ProjectParserTest::at("/p/Main.zam", "[1:1]"), out.1.Get(1U).Err());
+        if(Assert::[uint]Equal(2, out.1.Len())) {
+            Assert::[str]Equal("unexpected token: \"{\", expected \"IDENTIFIER\"" + ProjectParserTest::at("/p/Main.zam", "[2:7]"), out.1.Get(0).Err());
+            Assert::[str]Equal("no dependency \"pkg\" declared by project \"Main\"" + ProjectParserTest::at("/p/Main.zam", "[1:1]"), out.1.Get(1).Err());
         }
     }
 
     public fun void(uint, str...) Projects = (argC, argV) {
-        var TreeMap[str, str]* files = MapSourcesTest::Files(10U,
+        var TreeMap[str, str]* files = MapSourcesTest::Files(10,
             "/p/zam.yml", "name: demo\ndependencies:\n  dep:\n    repo: example.com/dep@v1\n    hash: h1\n",
             "/p/Main.zam", "import dep(\"Dep.zam\");\nimport std(\"lang/X.zam\");\npublic namespace Main {}",
             "/deps/dep/zam.yml", "name: dep",
             "/deps/dep/Dep.zam", "class Dep {}",
             "std://zam.yml", "name: std");
         files.Put("std://lang/X.zam", "class X {}");
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1U, ("example.com/dep@v1", "/deps/dep"));
-        for(var uint threads = 1U; threads <= 4U; threads = threads + 3U) {
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1, ("example.com/dep@v1", "/deps/dep"));
+        for(var uint threads = 1; threads <= 4; threads = threads + 3) {
             var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(files, packages, threads, false);
-            for(var uint i = 0U; i < out.1.Len(); i++) {
+            for(var uint i = 0; i < out.1.Len(); i++) {
                 Assert::True(false, out.1.Get(i).Err());
             }
             if(!Assert::True(out.0 != null, "no program")) {
                 return;
             }
-            Assert::[uint]Equal(3U, out.0.projects.Len());
+            Assert::[uint]Equal(3, out.0.projects.Len());
             var Project* demo = out.0.sources.Get("/p/Main.zam").0.project;
             Assert::[str]Equal("demo", demo.name);
             Assert::[str]Equal("/deps/dep", demo.dependencies.Get("dep").0);
@@ -212,31 +212,31 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) NoProject = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(MapSourcesTest::Files(4U,
+        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(MapSourcesTest::Files(4,
             "/p/zam.yml", "name: [",
-            "/p/Main.zam", "public namespace Main {}"), TreeMap::[str, str]New(0U), 1U, true);
-        Assert::[uint]Equal(0U, out.1.Len());
+            "/p/Main.zam", "public namespace Main {}"), TreeMap::[str, str]New(0), 1, true);
+        Assert::[uint]Equal(0, out.1.Len());
         Assert::[str]Equal("Main", out.0.sources.Get("/p/Main.zam").0.project.name);
         Assert::[str]Equal("/p/zam.yml", out.0.sources.Get("/p/Main.zam").0.project.path);
     }
 
     public fun void(uint, str...) ProjectErrors = (argC, argV) {
         var str main = "public namespace Main {}";
-        var TreeMap[str, str]* none = TreeMap::[str, str]New(0U);
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2U, ("example.com/dep@v1", "/deps/dep"), ("example.com/rootless@v1", "/deps/rootless"));
-        ProjectParserTest::fails(MapSourcesTest::Files(2U, "/p/Main.zam", main), none,
+        var TreeMap[str, str]* none = TreeMap::[str, str]New(0);
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2, ("example.com/dep@v1", "/deps/dep"), ("example.com/rootless@v1", "/deps/rootless"));
+        ProjectParserTest::fails(MapSourcesTest::Files(2, "/p/Main.zam", main), none,
             "project file missing for /p/Main.zam" + ProjectParserTest::at("/p/Main.zam", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(4U, "/p/zam.yml", "name: [1, 2]", "/p/Main.zam", main), none,
+        ProjectParserTest::fails(MapSourcesTest::Files(4, "/p/zam.yml", "name: [1, 2]", "/p/Main.zam", main), none,
             "project file field \"name\" is not a string" + ProjectParserTest::at("/p/zam.yml", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(4U, "/p/zam.yml", "dependencies:\n  std:\n    repo: example.com/dep@v1", "/p/Main.zam", main), packages,
+        ProjectParserTest::fails(MapSourcesTest::Files(4, "/p/zam.yml", "dependencies:\n  std:\n    repo: example.com/dep@v1", "/p/Main.zam", main), packages,
             "\"std\" is a reserved package name" + ProjectParserTest::at("/p/zam.yml", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(4U, "/p/zam.yml", "dependencies:\n  dep:\n    hash: h1", "/p/Main.zam", main), packages,
+        ProjectParserTest::fails(MapSourcesTest::Files(4, "/p/zam.yml", "dependencies:\n  dep:\n    hash: h1", "/p/Main.zam", main), packages,
             "dependency \"dep\" has no repo" + ProjectParserTest::at("/p/zam.yml", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(4U, "/p/zam.yml", "dependencies:\n  gone:\n    repo: example.com/gone@v1", "/p/Main.zam", main), packages,
+        ProjectParserTest::fails(MapSourcesTest::Files(4, "/p/zam.yml", "dependencies:\n  gone:\n    repo: example.com/gone@v1", "/p/Main.zam", main), packages,
             "failed to fetch dependency \"gone\": no repo example.com/gone@v1" + ProjectParserTest::at("/p/zam.yml", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(4U, "/p/zam.yml", "dependencies:\n  dep:\n    repo: example.com/dep@v1\n    hash: wrong", "/p/Main.zam", main), packages,
+        ProjectParserTest::fails(MapSourcesTest::Files(4, "/p/zam.yml", "dependencies:\n  dep:\n    repo: example.com/dep@v1\n    hash: wrong", "/p/Main.zam", main), packages,
             "dependency \"dep\" does not match its hash: the project file has wrong, example.com/dep@v1 has h1" + ProjectParserTest::at("/p/zam.yml", ""));
-        ProjectParserTest::fails(MapSourcesTest::Files(8U,
+        ProjectParserTest::fails(MapSourcesTest::Files(8,
             "/zam.yml", "name: above",
             "/p/zam.yml", "dependencies:\n  rootless:\n    repo: example.com/rootless@v1",
             "/p/Main.zam", "import rootless(\"R.zam\");\n" + main,
@@ -245,15 +245,15 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) Leaves = (argC, argV) {
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1U, ("example.com/dep@v1", "/deps/dep"));
-        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(MapSourcesTest::Files(10U,
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1, ("example.com/dep@v1", "/deps/dep"));
+        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parseIn(MapSourcesTest::Files(10,
             "/p/zam.yml", "dependencies:\n  dep:\n    repo: example.com/dep@v1",
             "/p/Main.zam", "import dep(\"Dep.zam\");\npublic namespace Main {}",
             "/deps/dep/zam.yml", "name: dep",
             "/deps/dep/Dep.zam", "import \"../Outside.zam\";\nclass Dep {}",
-            "/deps/Outside.zam", "class Outside {}"), packages, 1U, false);
-        if(Assert::[uint]Equal(1U, out.1.Len())) {
-            Assert::[str]Equal("import \"../Outside.zam\" leaves example.com/dep@v1" + ProjectParserTest::at("/deps/dep/Dep.zam", "[1:1]"), out.1.Get(0U).Err());
+            "/deps/Outside.zam", "class Outside {}"), packages, 1, false);
+        if(Assert::[uint]Equal(1, out.1.Len())) {
+            Assert::[str]Equal("import \"../Outside.zam\" leaves example.com/dep@v1" + ProjectParserTest::at("/deps/dep/Dep.zam", "[1:1]"), out.1.Get(0).Err());
         }
     }
 
@@ -262,19 +262,19 @@ public namespace ProjectParserTest {
     private fun ProjectParser*(TreeMap[str, str]*, TreeMap[str, str]*) parser = (files, packages) {
         var MapSourcesTest.Sources* sources = MapSourcesTest.Sources::New(files);
         var MapSourcesTest.Packages* fetcher = MapSourcesTest.Packages::New(packages);
-        return ProjectParser::New(sources, fetcher, 1U, false, true);
+        return ProjectParser::New(sources, fetcher, 1, false, true);
     }
 
     public fun void(uint, str...) RecordsHashes = (argC, argV) {
-        var TreeMap[str, str]* files = MapSourcesTest::Files(8U,
+        var TreeMap[str, str]* files = MapSourcesTest::Files(8,
             "/p/zam.yml", "name: demo\ndependencies:\n  dep:\n    repo: example.com/dep@v1\n",
             "/p/Main.zam", "import dep(\"Dep.zam\");\npublic namespace Main {}",
             "/deps/dep/zam.yml", "dependencies:\n  inner:\n    repo: example.com/inner@v1\n",
             "/deps/dep/Dep.zam", "class Dep {}");
         files.Put("/deps/inner/zam.yml", "name: inner");
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2U, ("example.com/dep@v1", "/deps/dep"), ("example.com/inner@v1", "/deps/inner"));
-        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parser(files, packages).Parse("/p/Main.zam", Arr::[str]New(0U));
-        for(var uint i = 0U; i < out.1.Len(); i++) {
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2, ("example.com/dep@v1", "/deps/dep"), ("example.com/inner@v1", "/deps/inner"));
+        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parser(files, packages).Parse("/p/Main.zam", Arr::[str]New(0));
+        for(var uint i = 0; i < out.1.Len(); i++) {
             Assert::True(false, out.1.Get(i).Err());
         }
         Assert::[str]Equal("name: demo\ndependencies:\n  dep:\n    repo: example.com/dep@v1\n    hash: h1\n", files.Get("/p/zam.yml").0);
@@ -282,31 +282,31 @@ public namespace ProjectParserTest {
     }
 
     public fun void(uint, str...) Get = (argC, argV) {
-        var TreeMap[str, str]* files = MapSourcesTest::Files(6U,
+        var TreeMap[str, str]* files = MapSourcesTest::Files(6,
             "/p/zam.yml", "name: demo # the demo\n",
             "/deps/dep/zam.yml", "dependencies:\n  inner:\n    repo: example.com/inner@v1\n",
             "/deps/inner/zam.yml", "name: inner");
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2U, ("example.com/dep@v1", "/deps/dep"), ("example.com/inner@v1", "/deps/inner"));
-        var Err* err = ProjectParserTest::parser(files, packages).Get("/p/zam.yml", Arr::[str]New(1U, "example.com/dep@v1"), "");
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(2, ("example.com/dep@v1", "/deps/dep"), ("example.com/inner@v1", "/deps/inner"));
+        var Err* err = ProjectParserTest::parser(files, packages).Get("/p/zam.yml", Arr::[str]New(1, "example.com/dep@v1"), "");
         if(!Assert::True(err == null, "the dependency is not added")) {
             Assert::Fatal(err.Err());
         }
         Assert::[str]Equal("name: demo # the demo\ndependencies:\n  dep:\n    repo: example.com/dep@v1\n    hash: h1\n", files.Get("/p/zam.yml").0);
 
-        var Err* named = ProjectParserTest::parser(files, packages).Get("/p/zam.yml", Arr::[str]New(1U, "example.com/dep@v1"), "lib");
+        var Err* named = ProjectParserTest::parser(files, packages).Get("/p/zam.yml", Arr::[str]New(1, "example.com/dep@v1"), "lib");
         Assert::True(named == null, "the dependency is not added under a name");
         Assert::True(Strs::Contains(files.Get("/p/zam.yml").0, "  lib:\n    repo: example.com/dep@v1\n    hash: h1\n"), files.Get("/p/zam.yml").0);
     }
 
     public fun void(uint, str...) GetErrors = (argC, argV) {
-        var TreeMap[str, str]* files = MapSourcesTest::Files(2U, "/p/zam.yml", "name: demo\n");
-        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1U, ("example.com/dep@v1", "/deps/dep"));
+        var TreeMap[str, str]* files = MapSourcesTest::Files(2, "/p/zam.yml", "name: demo\n");
+        var TreeMap[str, str]* packages = TreeMap::[str, str]New(1, ("example.com/dep@v1", "/deps/dep"));
         var ProjectParser* p = ProjectParserTest::parser(files, packages);
-        Assert::[str]Equal("\"std\" is a reserved package name", p.Get("/p/zam.yml", Arr::[str]New(1U, "example.com/dep@v1"), "std").Err());
-        Assert::[str]Equal("\"class\" is not a valid package name: name it with --as", p.Get("/p/zam.yml", Arr::[str]New(1U, "example.com/class@v1"), "").Err());
-        Assert::[str]Equal("\"go-x\" is not a valid package name: name it with --as", p.Get("/p/zam.yml", Arr::[str]New(1U, "example.com/go-x@v1"), "").Err());
-        Assert::[str]Equal("package \"dep\" is named by more than one dependency", p.Get("/p/zam.yml", Arr::[str]New(2U, "example.com/dep@v1", "example.com/dep@v1"), "").Err());
-        Assert::[str]Equal("failed to fetch example.com/gone@v1: no repo example.com/gone@v1", p.Get("/p/zam.yml", Arr::[str]New(1U, "example.com/gone@v1"), "").Err());
-        Assert::[str]Equal("dependency \"dep\" has no project file", p.Get("/p/zam.yml", Arr::[str]New(1U, "example.com/dep@v1"), "").Err());
+        Assert::[str]Equal("\"std\" is a reserved package name", p.Get("/p/zam.yml", Arr::[str]New(1, "example.com/dep@v1"), "std").Err());
+        Assert::[str]Equal("\"class\" is not a valid package name: name it with --as", p.Get("/p/zam.yml", Arr::[str]New(1, "example.com/class@v1"), "").Err());
+        Assert::[str]Equal("\"go-x\" is not a valid package name: name it with --as", p.Get("/p/zam.yml", Arr::[str]New(1, "example.com/go-x@v1"), "").Err());
+        Assert::[str]Equal("package \"dep\" is named by more than one dependency", p.Get("/p/zam.yml", Arr::[str]New(2, "example.com/dep@v1", "example.com/dep@v1"), "").Err());
+        Assert::[str]Equal("failed to fetch example.com/gone@v1: no repo example.com/gone@v1", p.Get("/p/zam.yml", Arr::[str]New(1, "example.com/gone@v1"), "").Err());
+        Assert::[str]Equal("dependency \"dep\" has no project file", p.Get("/p/zam.yml", Arr::[str]New(1, "example.com/dep@v1"), "").Err());
     }
 }

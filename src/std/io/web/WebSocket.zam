@@ -30,7 +30,7 @@ public class WebSocket {
     }
 
     // The largest message Receive takes, joined from its fragments
-    public static var uint MaxMessage = 67108864U;
+    public static var uint MaxMessage = 67108864;
 
     var Stream* stream;
     var Socket* sock;
@@ -51,12 +51,12 @@ public class WebSocket {
         ws.sock = sock;
         ws.client = client;
         ws.lock = Mutex::New();
-        ws.bufCap = 16384U;
-        ws.buf = new(byte, 16384U);
-        ws.bufStart = 0U;
-        ws.bufEnd = 0U;
+        ws.bufCap = 16384;
+        ws.buf = new(byte, 16384);
+        ws.bufStart = 0;
+        ws.bufEnd = 0;
         var (byte*, uint) r = Strs::ToBytes(rest);
-        if(r.1 > 0U) {
+        if(r.1 > 0) {
             ws.reserve(r.1);
             Arrs::[byte]Copy(r.1, r.0, ws.buf);
             ws.bufEnd = r.1;
@@ -89,10 +89,10 @@ public class WebSocket {
             return WebSocket::fail(url + ": not a WebSocket URL");
         }
         var uint port = u.port;
-        if(port == 0U) {
-            port = 80U;
+        if(port == 0) {
+            port = 80;
             if(secure) {
-                port = 443U;
+                port = 443;
             }
         }
         var (Socket*, Err*) d = TCP::Dial(u.host, port);
@@ -125,7 +125,7 @@ public class WebSocket {
             target = target + "?" + u.query;
         }
         var str host = u.host;
-        if(u.port != 0U) {
+        if(u.port != 0) {
             host = host + ":" + u.port{str};
         }
         var str key = WebSocket::newKey();
@@ -145,7 +145,7 @@ public class WebSocket {
             problem = next.1.Err();
         } else if(!next.0) {
             problem = "connection closed during the handshake";
-        } else if(c.status != 101U) {
+        } else if(c.status != 101) {
             problem = "handshake answered " + c.status{str} + " " + HTTP::StatusText(c.status);
         } else {
             var str want = WebSocket::accept(key);
@@ -201,7 +201,7 @@ public class WebSocket {
         if(opcode == 8) {
             this.closeSent = true;
         }
-        var byte* frame = new(byte, n + 14U);
+        var byte* frame = new(byte, n + 14);
         defer free(frame);
         var uint len = WebSocket::frame(opcode, this.client, b, n, frame);
         return Streams::WriteAll(this.stream, frame, len);
@@ -212,10 +212,10 @@ public class WebSocket {
 
     // newKey makes a client's Sec-WebSocket-Key: 16 random bytes, in base64.
     private static fun str() newKey = () {
-        var byte* b = new(byte, 16U);
+        var byte* b = new(byte, 16);
         defer free(b);
-        Rand::Read(b, 16U);
-        return Base64::Encode(b, 16U);
+        Rand::Read(b, 16);
+        return Base64::Encode(b, 16);
     }
 
     // accept answers the Sec-WebSocket-Accept for a key: the base64 of the
@@ -232,34 +232,34 @@ public class WebSocket {
     // to, and answers the frame's length.
     private static fun uint(int, bool, byte*, uint, byte*) frame = (opcode, mask, b, n, out) {
         var uint size = n;
-        var uint maskBit = 0U;
+        var uint maskBit = 0;
         if(mask) {
-            maskBit = 128U;
+            maskBit = 128;
         }
-        out[0U] = (128U | (opcode{uint} & 15U)){byte};
-        var uint at = 2U;
-        if(size < 126U) {
-            out[1U] = (maskBit | size){byte};
-        } else if(size < 65536U) {
-            out[1U] = (maskBit | 126U){byte};
-            out[2U] = ((size >> 8U) & 255U){byte};
-            out[3U] = (size & 255U){byte};
-            at = 4U;
+        out[0] = (128 | (opcode{uint} & 15)){byte};
+        var uint at = 2;
+        if(size < 126) {
+            out[1] = (maskBit | size){byte};
+        } else if(size < 65536) {
+            out[1] = (maskBit | 126){byte};
+            out[2] = (size >> 8){byte};
+            out[3] = size{byte};
+            at = 4;
         } else {
-            out[1U] = (maskBit | 127U){byte};
-            for(var uint i = 0U; i < 8U; i++) {
-                out[2U + i] = ((size >> (56U - 8U * i)) & 255U){byte};
+            out[1] = (maskBit | 127){byte};
+            for(var uint i = 0; i < 8; i++) {
+                out[2 + i] = (size >> (56 - 8 * i)){byte};
             }
-            at = 10U;
+            at = 10;
         }
         if(mask) {
             var byte* key = out + at;
-            Rand::Read(key, 4U);
-            at = at + 4U;
-            for(var uint i = 0U; i < size; i++) {
-                out[at + i] = (b[i]{uint} ^ key[i & 3U]{uint}){byte};
+            Rand::Read(key, 4);
+            at = at + 4;
+            for(var uint i = 0; i < size; i++) {
+                out[at + i] = (b[i]{uint} ^ key[i & 3]{uint}){byte};
             }
-        } else if(size > 0U) {
+        } else if(size > 0) {
             Arrs::[byte]Copy(size, b, out + at);
         }
         return at + size;
@@ -272,32 +272,32 @@ public class WebSocket {
         var (bool, int, uint, uint) h;
         h.0 = false;
         h.1 = 0;
-        h.2 = 0U;
-        h.3 = 0U;
-        if(n < 2U) {
+        h.2 = 0;
+        h.3 = 0;
+        if(n < 2) {
             return h;
         }
-        h.0 = (b[0U]{uint} & 128U) != 0U;
-        h.1 = (b[0U]{uint} & 15U){int};
-        var uint len = b[1U]{uint} & 127U;
-        var uint need = 2U;
-        if(len == 126U) {
-            need = 4U;
-        } else if(len == 127U) {
-            need = 10U;
+        h.0 = (b[0]{uint} & 128) != 0;
+        h.1 = (b[0]{uint} & 15){int};
+        var uint len = b[1]{uint} & 127;
+        var uint need = 2;
+        if(len == 126) {
+            need = 4;
+        } else if(len == 127) {
+            need = 10;
         }
-        if((b[1U]{uint} & 128U) != 0U) {
-            need = need + 4U;
+        if((b[1]{uint} & 128) != 0) {
+            need = need + 4;
         }
         if(n < need) {
             return h;
         }
-        if(len == 126U) {
-            len = (b[2U]{uint} << 8U) | b[3U]{uint};
-        } else if(len == 127U) {
-            len = 0U;
-            for(var uint i = 0U; i < 8U; i++) {
-                len = (len << 8U) | b[2U + i]{uint};
+        if(len == 126) {
+            len = (b[2]{uint} << 8) | b[3]{uint};
+        } else if(len == 127) {
+            len = 0;
+            for(var uint i = 0; i < 8; i++) {
+                len = (len << 8) | b[2 + i]{uint};
             }
         }
         h.2 = need;
@@ -308,8 +308,8 @@ public class WebSocket {
     // unmask unmasks the n payload bytes at b in place with the four-byte key
     // at key.
     private static fun void(byte*, uint, byte*) unmask = (b, n, key) {
-        for(var uint i = 0U; i < n; i++) {
-            b[i] = (b[i]{uint} ^ key[i & 3U]{uint}){byte};
+        for(var uint i = 0; i < n; i++) {
+            b[i] = (b[i]{uint} ^ key[i & 3]{uint}){byte};
         }
     }
 
@@ -331,18 +331,18 @@ public class WebSocket {
     // reserve makes room for n unread bytes in buf.
     private fun void(uint) reserve = (n) {
         var uint len = this.bufEnd - this.bufStart;
-        if(this.bufStart > 0U) {
-            if(len > 0U) {
+        if(this.bufStart > 0) {
+            if(len > 0) {
                 Arrs::[byte]Copy(len, this.buf + this.bufStart, this.buf);
             }
-            this.bufStart = 0U;
+            this.bufStart = 0;
             this.bufEnd = len;
         }
         if(n <= this.bufCap) {
             return;
         }
         var byte* grown = new(byte, n);
-        if(len > 0U) {
+        if(len > 0) {
             Arrs::[byte]Copy(len, this.buf, grown);
         }
         free(this.buf);
@@ -361,8 +361,8 @@ public class WebSocket {
         }
         if(this.bufStart + n > this.bufCap) {
             var uint want = n;
-            if(want < 16384U) {
-                want = 16384U;
+            if(want < 16384) {
+                want = 16384;
             }
             this.reserve(want);
         }
@@ -373,7 +373,7 @@ public class WebSocket {
                 out.1 = p.1;
                 return out;
             }
-            if(p.0 == 0U) {
+            if(p.0 == 0) {
                 out.0 = false;
                 return out;
             }
@@ -413,17 +413,17 @@ public class WebSocket {
         for {
             var bool fin;
             var int opcode;
-            var uint head = 0U;
+            var uint head = 0;
             var uint length;
-            var (bool, Err*) got = this.fill(2U);
-            for(; got.0 && head == 0U;) {
+            var (bool, Err*) got = this.fill(2);
+            for(; got.0 && head == 0;) {
                 var (bool, int, uint, uint) h = WebSocket::header(this.buf + this.bufStart, this.bufEnd - this.bufStart);
                 fin = h.0;
                 opcode = h.1;
                 head = h.2;
                 length = h.3;
-                if(head == 0U) {
-                    got = this.fill(this.bufEnd - this.bufStart + 1U);
+                if(head == 0) {
+                    got = this.fill(this.bufEnd - this.bufStart + 1);
                 }
             }
             if(got.0 && (length > WebSocket::MaxMessage || (message != null && message.Len() + length > WebSocket::MaxMessage))) {
@@ -442,14 +442,14 @@ public class WebSocket {
                 break;
             }
             var byte* payload = this.buf + this.bufStart + head;
-            if((this.buf[this.bufStart + 1U]{int} & 128) != 0) {
-                WebSocket::unmask(payload, length, payload - 4U);
+            if((this.buf[this.bufStart + 1]{int} & 128) != 0) {
+                WebSocket::unmask(payload, length, payload - 4);
             }
             this.bufStart = this.bufStart + head + length;
             if(opcode == 8) {
                 var uint echo = length;
-                if(echo > 2U) {
-                    echo = 2U;
+                if(echo > 2) {
+                    echo = 2;
                 }
                 this.lock.Lock();
                 defer this.lock.Unlock();
@@ -508,7 +508,7 @@ public class WebSocket {
         this.lock.Lock();
         defer this.lock.Unlock();
         if(!this.closeSent && !this.released) {
-            this.sendLocked(8, null, 0U);
+            this.sendLocked(8, null, 0);
         }
         this.ended = true;
         if(this.receiving) {

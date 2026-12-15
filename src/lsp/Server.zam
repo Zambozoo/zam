@@ -40,7 +40,7 @@ public class Server {
     public static var str$ TestsMethod = "zam/tests";
 
     // Legend is the kinds of token semantic tokens are colored as, by their index
-    public static var Arr[str]*$ Legend = Arr::[str]New(13U, "keyword", "type", "variable", "string", "number", "operator", "comment", "namespace", "class", "struct", "enum", "interface", "typeParameter");
+    public static var Arr[str]*$ Legend = Arr::[str]New(13, "keyword", "type", "variable", "string", "number", "operator", "comment", "namespace", "class", "struct", "enum", "interface", "typeParameter");
 
     // Failure is why a request failed, as a JSON-RPC error says
     public class Failure {
@@ -98,8 +98,8 @@ public class Server {
         s.threads = System::ProcessorCount();
         s.delay = delay;
         s.lock = Mutex::New();
-        s.documents = HashMap::[str, Server.Document*]New(0U);
-        s.analyses = HashMap::[str, Analysis*]New(0U);
+        s.documents = HashMap::[str, Server.Document*]New(0);
+        s.analyses = HashMap::[str, Analysis*]New(0);
         s.analyzing = Mutex::New();
         s.pending = WaitGroup::New();
         return s;
@@ -247,7 +247,7 @@ public class Server {
         }
         var JSON* changes = Server::member(params, "contentChanges");
         if(changes != null && changes.Kind() == JSON.Kind::Array) {
-            for(var uint i = 0U; i < changes.Len(); i++) {
+            for(var uint i = 0; i < changes.Len(); i++) {
                 var JSON* change = changes.At(i);
                 if(Server::member(change, "range") == null && Server::member(change, "text") != null) {
                     this.files.Set(d.path, Server::text(change, "text"));
@@ -307,9 +307,9 @@ public class Server {
         defer this.analyzing.Unlock();
         this.lock.Lock();
         var Arr[(str, Server.Document*)]* pairs = this.documents.Arr();
-        var ArrList[str]* uris = ArrList::[str]New(0U);
-        var ArrList[Server.Document*]* open = ArrList::[Server.Document*]New(0U);
-        for(var uint i = 0U; i < pairs.Len(); i++) {
+        var ArrList[str]* uris = ArrList::[str]New(0);
+        var ArrList[Server.Document*]* open = ArrList::[Server.Document*]New(0);
+        for(var uint i = 0; i < pairs.Len(); i++) {
             var Server.Document* d = pairs.Get(i).1;
             uris.AddLast(pairs.Get(i).0);
             var Server.Document* copy = new(Server.Document);
@@ -319,7 +319,7 @@ public class Server {
         }
         this.lock.Unlock();
 
-        for(var uint i = 0U; i < uris.Len(); i++) {
+        for(var uint i = 0; i < uris.Len(); i++) {
             var Analysis* a = Analysis::Run(this.files, this.packages, open.Get(i).path, this.threads);
             this.lock.Lock();
             if(this.documents.Contains(uris.Get(i))) {
@@ -332,7 +332,7 @@ public class Server {
             params.Set("diagnostics", a.Diagnostics);
             this.Notify("textDocument/publishDiagnostics", params);
         }
-        if(this.refreshable && uris.Len() > 0U) {
+        if(this.refreshable && uris.Len() > 0) {
             this.refreshes++;
             var JSON* r = JSON::NewObject();
             r.Set("jsonrpc", JSON::NewStr("2.0"));
@@ -388,23 +388,23 @@ public class Server {
         if(r == null) {
             return JSON::Null();
         }
-        var ArrList[str]* sections = ArrList::[str]New(0U);
+        var ArrList[str]* sections = ArrList::[str]New(0);
         var (str, ArrList[str]*, bool) declared = Navigation::Declaration(this.files, this.analysisOf(params).Model, r.target);
         if(declared.2) {
             sections.AddLast("```zam\n" + declared.0 + "\n```");
-            if(declared.1.Len() > 0U) {
+            if(declared.1.Len() > 0) {
                 sections.AddLast(Doc::Markdown(declared.1));
             }
         }
         if(r.signature != null) {
             sections.AddLast("Type: `" + r.signature.Text() + "`");
         }
-        if(sections.Len() == 0U) {
+        if(sections.Len() == 0) {
             return JSON::Null();
         }
         var str value = "";
-        for(var uint i = 0U; i < sections.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < sections.Len(); i++) {
+            if(i > 0) {
                 value = value + "\n\n";
             }
             value = value + sections.Get(i);
@@ -433,9 +433,9 @@ public class Server {
             return (items, null);
         }
         var ArrList[TestFiles.File*]* found;
-        found, err = TestFiles::Discover(a.Program, ArrList::[str]New(1U, path), Regex::Compile("").0);
+        found, err = TestFiles::Discover(a.Program, ArrList::[str]New(1, path), Regex::Compile("").0);
         var Source* source, bool ok = a.Program.sources.Get(path);
-        if(err != null || found.Len() == 0U || !ok) {
+        if(err != null || found.Len() == 0 || !ok) {
             return (items, null);
         }
         var ast.Decl* d = source.file.decl;
@@ -444,9 +444,9 @@ public class Server {
         if(ok) {
             items.Append(Server::testItem("", all));
         }
-        var TestFiles.File* file = found.Get(0U);
-        for(var uint i = 0U; i < file.tests.Len(); i++) {
-            for(var uint j = 0U; j < d.fields.Len(); j++) {
+        var TestFiles.File* file = found.Get(0);
+        for(var uint i = 0; i < file.tests.Len(); i++) {
+            for(var uint j = 0; j < d.fields.Len(); j++) {
                 var ast.Field* f = d.fields.Get(j);
                 if(f.name != null && f.name.value{str} == file.tests.Get(i)) {
                     var JSON* range;
@@ -495,8 +495,8 @@ public class Server {
             declaration = include.AsBool();
         }
         var ArrList[References.Reference*]* uses = this.analysisOf(params).References().To(r.target);
-        var ArrList[JSON*]* locations = ArrList::[JSON*]New(0U);
-        for(var uint i = 0U; i < uses.Len(); i++) {
+        var ArrList[JSON*]* locations = ArrList::[JSON*]New(0);
+        for(var uint i = 0; i < uses.Len(); i++) {
             var References.Reference* use = uses.Get(i);
             if(!declaration && use.source == r.target.source && use.name == r.target.name) {
                 continue;
@@ -506,11 +506,11 @@ public class Server {
                 continue;
             }
             var uint at = locations.Len();
-            for(; at > 0U && Server::after(locations.Get(at - 1U), location); at--) {}
+            for(; at > 0 && Server::after(locations.Get(at - 1), location); at--) {}
             locations.Add(at, location);
         }
         var JSON* result = JSON::NewArray();
-        for(var uint i = 0U; i < locations.Len(); i++) {
+        for(var uint i = 0; i < locations.Len(); i++) {
             result.Append(locations.Get(i));
         }
         return result;
@@ -580,7 +580,7 @@ public class Server {
         sync.Set("change", JSON::NewInt(1));
         sync.Set("save", JSON::NewBool(true));
         var JSON* types = JSON::NewArray();
-        for(var uint i = 0U; i < Server::Legend.Len(); i++) {
+        for(var uint i = 0; i < Server::Legend.Len(); i++) {
             types.Append(JSON::NewStr(Server::Legend.Get(i)));
         }
         var JSON* legend = JSON::NewObject();

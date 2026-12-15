@@ -39,15 +39,15 @@ public namespace Numbers {
     public fun uint(TokenKind) Bits = (k) {
         switch(k) {
             case (TokenKind::Int8, TokenKind::Byte, TokenKind::Float8, TokenKind::Posit8)
-                return 8U;
+                return 8;
             case (TokenKind::Int16, TokenKind::Uint16, TokenKind::Float16, TokenKind::Posit16)
-                return 16U;
+                return 16;
             case (TokenKind::Int32, TokenKind::Uint32, TokenKind::Float32, TokenKind::Posit32)
-                return 32U;
+                return 32;
             case (TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit)
-                return 64U;
+                return 64;
         }
-        return 0U;
+        return 0;
     }
 
     // Integral reports whether k is a signed or unsigned integer
@@ -74,11 +74,11 @@ public namespace Numbers {
     public fun bool(TokenKind, uint, bool) HoldsInteger = (k, magnitude, negative) {
         var uint bits = Numbers::Bits(k);
         if(Numbers::FamilyOf(k) == Numbers.Family::Unsigned) {
-            return !negative && (bits == 64U || magnitude >> bits == 0U);
+            return !negative && (bits == 64 || magnitude >> bits == 0);
         } else if(Numbers::FamilyOf(k) != Numbers.Family::Signed) {
             return false;
         }
-        var uint limit = 1U << (bits - 1U);
+        var uint limit = 1U << (bits - 1);
         if(negative) {
             return magnitude <= limit;
         }

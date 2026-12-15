@@ -14,7 +14,7 @@ public namespace TerminationTest {
         if(!Assert::True(f.0 != null && f.0.decl != null, body + " does not parse")) {
             return;
         }
-        var ast.Field.Method* m = f.0.decl.fields.Get(0U){ast.Field.Method*};
+        var ast.Field.Method* m = f.0.decl.fields.Get(0){ast.Field.Method*};
         Assert::True(Termination::Terminates(m.body) == want, body + " terminating is not " + want{str});
     }
 

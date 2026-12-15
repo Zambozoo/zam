@@ -7,11 +7,11 @@ import {
 public namespace SHA1 {
     // New starts a SHA-1 digest.
     public static fun Digest*() New = () {
-        return Digest::Must(Digest.Kind::SHA1, 0U);
+        return Digest::Must(Digest.Kind::SHA1, 0);
     }
 
     // Sum returns the SHA-1 digest of n bytes at b.
     public static fun Arr[byte]*(byte*, uint) Sum = (b, n) {
-        return Digest::Of(Digest.Kind::SHA1, 0U, b, n);
+        return Digest::Of(Digest.Kind::SHA1, 0, b, n);
     }
 }

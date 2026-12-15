@@ -11,47 +11,47 @@ public namespace UTF8 {
     }
 
     // MaxBytes is the most bytes a char is encoded in.
-    public var uint$ MaxBytes = 4U;
+    public var uint$ MaxBytes = 4;
     // Replacement is the char that stands in for bytes that encode none.
     public var char$ Replacement = '\uFFFD';
 
     // asciiMax is the highest byte that is a char of its own
-    var uint$ asciiMax = 127U;
+    var uint$ asciiMax = 127;
     // lead2Min, lead3Min and lead4Min are the lowest bytes that lead a char of
     // N bytes
-    var uint$ lead2Min = 194U;
-    var uint$ lead3Min = 224U;
-    var uint$ lead4Min = 240U;
+    var uint$ lead2Min = 194;
+    var uint$ lead3Min = 224;
+    var uint$ lead4Min = 240;
     // lead4Max is the highest byte that leads a char of four bytes
-    var uint$ lead4Max = 244U;
+    var uint$ lead4Max = 244;
     // lead2Tag, lead3Tag and lead4Tag mark a byte leading a char of N bytes
-    var uint$ lead2Tag = 192U;
-    var uint$ lead3Tag = 224U;
-    var uint$ lead4Tag = 240U;
+    var uint$ lead2Tag = 192;
+    var uint$ lead3Tag = 224;
+    var uint$ lead4Tag = 240;
     // lead2Bits, lead3Bits and lead4Bits are the bits of the char in a byte
     // leading N bytes
-    var uint$ lead2Bits = 31U;
-    var uint$ lead3Bits = 15U;
-    var uint$ lead4Bits = 7U;
+    var uint$ lead2Bits = 31;
+    var uint$ lead3Bits = 15;
+    var uint$ lead4Bits = 7;
     // continuationMask picks the bits marking a continuation byte
-    var uint$ continuationMask = 192U;
+    var uint$ continuationMask = 192;
     // continuationTag marks a continuation byte
-    var uint$ continuationTag = 128U;
+    var uint$ continuationTag = 128;
     // continuationBits is the bits of the char a continuation byte carries
-    var uint$ continuationBits = 63U;
+    var uint$ continuationBits = 63;
     // continuationShift is how many bits of the char a continuation byte
     // carries
-    var uint$ continuationShift = 6U;
+    var uint$ continuationShift = 6;
     // min2, min3 and min4 are the lowest chars encoded in N bytes
-    var uint$ min2 = 128U;
-    var uint$ min3 = 2048U;
-    var uint$ min4 = 65536U;
+    var uint$ min2 = 128;
+    var uint$ min3 = 2048;
+    var uint$ min4 = 65536;
     // max is the highest char
-    var uint$ max = 1114111U;
+    var uint$ max = 1114111;
     // surrogateMin and surrogateMax bound the chars UTF-16 reserves, which
     // UTF-8 does not encode
-    var uint$ surrogateMin = 55296U;
-    var uint$ surrogateMax = 57343U;
+    var uint$ surrogateMin = 55296;
+    var uint$ surrogateMax = 57343;
 
     // Decode decodes the char at i of the n bytes at b, answering it and how
     // many bytes it spans, or how it failed.
@@ -59,20 +59,20 @@ public namespace UTF8 {
         var (char, uint, Status) out;
         out.2 = Status::Invalid;
         var uint c = b[i]{uint};
-        var uint size = 1U;
-        var uint least = 0U;
+        var uint size = 1;
+        var uint least = 0;
         if((c > UTF8::asciiMax && c < UTF8::lead2Min) || c > UTF8::lead4Max) {
             return out;
         } else if(c >= UTF8::lead4Min) {
-            size = 4U;
+            size = 4;
             c = c & UTF8::lead4Bits;
             least = UTF8::min4;
         } else if(c >= UTF8::lead3Min) {
-            size = 3U;
+            size = 3;
             c = c & UTF8::lead3Bits;
             least = UTF8::min3;
         } else if(c >= UTF8::lead2Min) {
-            size = 2U;
+            size = 2;
             c = c & UTF8::lead2Bits;
             least = UTF8::min2;
         }
@@ -80,7 +80,7 @@ public namespace UTF8 {
             out.2 = Status::Incomplete;
             return out;
         }
-        for(var uint k = 1U; k < size; k++) {
+        for(var uint k = 1; k < size; k++) {
             var uint next = b[i + k]{uint};
             if(!UTF8::IsContinuation(next{byte})) {
                 return out;
@@ -100,27 +100,27 @@ public namespace UTF8 {
     // answers how many it wrote, or 0 for a char UTF-8 does not encode.
     public static fun uint(char, byte*) Encode = (c, out) {
         if(!UTF8::Encodes(c)) {
-            return 0U;
+            return 0;
         }
         var uint x = c{int}{uint};
         if(x < UTF8::min2) {
-            out[0U] = x{byte};
-            return 1U;
+            out[0] = x{byte};
+            return 1;
         }
-        var uint size = 4U;
+        var uint size = 4;
         var uint tag = UTF8::lead4Tag;
         if(x < UTF8::min3) {
-            size = 2U;
+            size = 2;
             tag = UTF8::lead2Tag;
         } else if(x < UTF8::min4) {
-            size = 3U;
+            size = 3;
             tag = UTF8::lead3Tag;
         }
-        for(var uint k = size - 1U; k > 0U; k--) {
+        for(var uint k = size - 1; k > 0; k--) {
             out[k] = (UTF8::continuationTag | (x & UTF8::continuationBits)){byte};
             x = x >> UTF8::continuationShift;
         }
-        out[0U] = (tag | x){byte};
+        out[0] = (tag | x){byte};
         return size;
     }
 

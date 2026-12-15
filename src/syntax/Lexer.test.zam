@@ -70,8 +70,8 @@ public namespace LexerTest {
 
     public fun void(uint, str...) Ends = (argC, argV) {
         var Lexer.Iter* it = Lexer::New("ab <=").Iter();
-        Assert::[uint]Equal(2U, it.Next().end);
-        Assert::[uint]Equal(5U, it.Next().end);
+        Assert::[uint]Equal(2, it.Next().end);
+        Assert::[uint]Equal(5, it.Next().end);
         Assert::True(it.Next() == null, "a token past the end");
         Assert::True(it.Err() == null, "the end of the source is an error");
     }
@@ -105,7 +105,7 @@ public namespace LexerTest {
         LexerTest::lexes("\"hi\" \"\"", "0 STRING_LITERAL \"hi\"|5 STRING_LITERAL \"\"");
         LexerTest::lexes("\"a\\n\\t\\r\\\\\\\"\"", "0 STRING_LITERAL \"a\\n\\t\\r\\\\\\\"\"");
         var Lexer* l = Lexer::New("\"\\u00e9\\U0001F600\\0\" x");
-        Assert::[str]Equal("é😀" + Strs::ToChars(&LexerTest::nul, 1U), l.Next().0.value{str});
+        Assert::[str]Equal("é😀" + Strs::ToChars(&LexerTest::nul, 1), l.Next().0.value{str});
         Assert::[str]Equal("21 IDENTIFIER \"x\"", l.Next().0.Str());
     }
 

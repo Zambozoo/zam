@@ -26,7 +26,7 @@ public namespace TCP {
     // every local address, and port 0 lets the system choose one.
     public static fun (Socket.Listener*, Err*)(str, uint) Listen = (host, port) {
         var (Socket.Listener*, Err*) out;
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_NET_LISTEN){void(bool, str, int, uint*, str*)}(false, host, port{int}, &h, &errStr);
         out.0 = null;

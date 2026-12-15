@@ -15,11 +15,11 @@ import {
 
 public namespace ModelTest {
     public fun void(uint, str...) Declarations = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(4U,
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(4,
             "/p/Main.zam", "import \"A.zam\";\npublic namespace Main {\n    class Inner {\n        var int x;\n    }\n}",
             "/p/A.zam", "class A {}"));
-        if(!Assert::[uint]Equal(0U, parsed.1.Len())) {
-            Assert::Fatal(parsed.1.Get(0U).Err());
+        if(!Assert::[uint]Equal(0, parsed.1.Len())) {
+            Assert::Fatal(parsed.1.Get(0).Err());
         }
         var Model* m = Model::New(parsed.0);
         var ast.Decl* main = parsed.0.main;
@@ -27,7 +27,7 @@ public namespace ModelTest {
         if(!Assert::True(inner != null, "Inner is not nested in Main")) {
             return;
         }
-        var ast.Field* x = inner.fields.Get(0U);
+        var ast.Field* x = inner.fields.Get(0);
         var ast.Decl* a = parsed.0.sources.Get("/p/A.zam").0.file.decl;
 
         Assert::True(m.Nested(main, "Missing") == null, "a missing declaration is nested");
@@ -38,20 +38,20 @@ public namespace ModelTest {
         Assert::True(m.Outer(a) == null, "A is written in another declaration");
         Assert::[str]Equal("/p/Main.zam", m.Source(inner).path);
         Assert::[str]Equal("/p/A.zam", m.Source(a).path);
-        var ast.Import* imported = parsed.0.sources.Get("/p/Main.zam").0.file.imports.Get(0U);
-        if(Assert::[uint]Equal(1U, m.Imported(imported).Len())) {
-            Assert::[str]Equal("/p/A.zam", m.Imported(imported).Get(0U).path);
+        var ast.Import* imported = parsed.0.sources.Get("/p/Main.zam").0.file.imports.Get(0);
+        if(Assert::[uint]Equal(1, m.Imported(imported).Len())) {
+            Assert::[str]Equal("/p/A.zam", m.Imported(imported).Get(0).path);
         }
-        Assert::True(m.TypeOf(inner.fields.Get(0U){ast.Field.Member*}.declared) == null, "a type is resolved before resolution");
+        Assert::True(m.TypeOf(inner.fields.Get(0){ast.Field.Member*}.declared) == null, "a type is resolved before resolution");
         Assert::[str]Equal("bad (" + Path::Display("/p/Main.zam") + "[3:11])", m.At(inner, inner.name, StrErr::New("bad")).Err());
     }
 
     public fun void(uint, str...) Expansion = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U,
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2,
             "/p/Main.zam", "public namespace Main {\n    alias Number = int;\n    var Number n;\n}"));
         var Model* m = Model::New(parsed.0);
         var ast.Decl.Alias* number = m.Nested(parsed.0.main, "Number"){ast.Decl.Alias*};
-        var ast.Type* declared = parsed.0.main.fields.Get(1U){ast.Field.Member*}.declared;
+        var ast.Type* declared = parsed.0.main.fields.Get(1){ast.Field.Member*}.declared;
         var Type* asWritten = Type.Named::New(declared.start, number, "Number", "");
         var Type* expanded = Type.Primitive::New(declared.start, TokenKind::Int);
 
@@ -63,10 +63,10 @@ public namespace ModelTest {
         m.rebindType(declared, Type.Primitive::New(declared.start, TokenKind::Int));
         Assert::True(m.Written(declared) == asWritten, "rebinding again loses what was written");
 
-        Assert::[uint]Equal(0U, m.Uses().Len());
-        m.addUse(Model.Use::New(number, ArrList::[Type*]New(0U), declared{ast.Type.Reference*}, parsed.0.main));
-        if(Assert::[uint]Equal(1U, m.Uses().Len())) {
-            Assert::True(m.Uses().Get(0U).named == number, "the use is not of Number");
+        Assert::[uint]Equal(0, m.Uses().Len());
+        m.addUse(Model.Use::New(number, ArrList::[Type*]New(0), declared{ast.Type.Reference*}, parsed.0.main));
+        if(Assert::[uint]Equal(1, m.Uses().Len())) {
+            Assert::True(m.Uses().Get(0).named == number, "the use is not of Number");
         }
     }
 }

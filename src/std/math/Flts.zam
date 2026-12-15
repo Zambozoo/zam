@@ -155,17 +155,17 @@ public namespace Flts {
 
     // SignBit reports whether the sign bit of x is set, as it is for -0.
     public static fun bool(flt) SignBit = (x) {
-        return (bits.Flts::ToBits(x) >> 63U) == 1U;
+        return (bits.Flts::ToBits(x) >> 63) == 1;
     }
 
     // CopySign returns x with the sign of s.
     public static fun flt(flt, flt) CopySign = (x, s) {
-        var uint m = bits.Flts::ToBits(x) & 9223372036854775807U;
+        var uint m = bits.Flts::ToBits(x) & 9223372036854775807;
         return bits.Flts::FromBits(m | (bits.Flts::ToBits(s) & 9223372036854775808U));
     }
 
     public static fun flt(flt) Abs = (x) {
-        return bits.Flts::FromBits(bits.Flts::ToBits(x) & 9223372036854775807U);
+        return bits.Flts::FromBits(bits.Flts::ToBits(x) & 9223372036854775807);
     }
 
     // Sign returns -1, 0 or 1 by the sign of x, and 0 for NaN.
@@ -298,22 +298,22 @@ public namespace Flts {
     // or -Inf for those, and a minus sign for any negative f, zero too.
     public static fun str(flt, uint) Fixed = (f, digits) {
         var uint u = bits.Flts::ToBits(f);
-        var bool negative = (u >> 63U) != 0U;
-        var uint exponent = (u >> 52U) & 2047U;
-        var uint mantissa = u & 4503599627370495U;
-        if(exponent == 2047U) {
-            if(mantissa != 0U) {
+        var bool negative = (u >> 63) != 0;
+        var uint exponent = (u >> 52) & 2047;
+        var uint mantissa = u & 4503599627370495;
+        if(exponent == 2047) {
+            if(mantissa != 0) {
                 return "NaN";
             }
             return negative ? "-Inf" : "+Inf";
         }
         var int shift = -1074;
-        if(exponent != 0U) {
-            mantissa = mantissa | 4503599627370496U;
+        if(exponent != 0) {
+            mantissa = mantissa | 4503599627370496;
             shift = exponent{int} - 1075;
         }
-        var BigInt* scaled = BigInt::FromUint(mantissa).Mul(BigInt::FromUint(10U).Pow(digits));
-        var BigInt* unit = BigInt::FromUint(1U);
+        var BigInt* scaled = BigInt::FromUint(mantissa).Mul(BigInt::FromUint(10).Pow(digits));
+        var BigInt* unit = BigInt::FromUint(1);
         if(shift >= 0) {
             scaled = scaled.Shl(shift{uint});
         } else {
@@ -321,17 +321,17 @@ public namespace Flts {
         }
         var (BigInt*, BigInt*) divided = scaled.DivMod(unit);
         var BigInt* rounded = divided.0;
-        var int half = divided.1.Shl(1U).Cmp(unit);
-        if(half > 0 || (half == 0 && rounded.Bit(0U))) {
-            rounded = rounded.Add(BigInt::FromUint(1U));
+        var int half = divided.1.Shl(1).Cmp(unit);
+        if(half > 0 || (half == 0 && rounded.Bit(0))) {
+            rounded = rounded.Add(BigInt::FromUint(1));
         }
         var str s = rounded.Str();
-        if(digits > 0U) {
+        if(digits > 0) {
             for(; Strs::ByteLen(s) <= digits;) {
                 s = "0" + s;
             }
             var uint point = Strs::ByteLen(s) - digits;
-            s = Strs::Slice(s, 0U, point) + "." + Strs::Slice(s, point, Strs::ByteLen(s));
+            s = Strs::Slice(s, 0, point) + "." + Strs::Slice(s, point, Strs::ByteLen(s));
         }
         if(negative) {
             return "-" + s;

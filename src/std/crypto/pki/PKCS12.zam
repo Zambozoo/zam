@@ -22,11 +22,11 @@ public namespace PKCS12 {
         var (PKCS12.Bundle*, Err*) out;
         out.0 = null;
         out.1 = null;
-        var uint keyH = 0U;
-        var uint keyN = 0U;
-        var uint cert = 0U;
-        var uint list = 0U;
-        var uint count = 0U;
+        var uint keyH = 0;
+        var uint keyN = 0;
+        var uint cert = 0;
+        var uint list = 0;
+        var uint count = 0;
         var str errStr;
         native(STD_PKCS12_PARSE){void(byte*, uint, str, uint*, uint*, uint*, uint*, uint*, str*)}(b, n, password, &keyH, &keyN, &cert, &list, &count, &errStr);
         if(errStr != null) {
@@ -37,11 +37,11 @@ public namespace PKCS12 {
         bundle.chain = X509::list(list, count);
         bundle.key = null;
         bundle.cert = null;
-        if(cert != 0U) {
+        if(cert != 0) {
             bundle.cert = X509::of(cert);
         }
         var Arr[byte]* der = X509::take(keyH, keyN, null).0;
-        if(der.Len() > 0U) {
+        if(der.Len() > 0) {
             var (Key*, Err*) key = Key::ParseDER(der.Arr(), der.Len());
             if(key.1 != null) {
                 out.1 = key.1;
@@ -67,8 +67,8 @@ public namespace PKCS12 {
         }
         var uint* handles = X509::handles(chain);
         defer free(handles);
-        var uint h = 0U;
-        var uint n = 0U;
+        var uint h = 0;
+        var uint n = 0;
         var str errStr;
         native(STD_PKCS12_CREATE){void(byte*, uint, uint, uint*, uint, str, str, uint*, uint*, str*)}(der.0.Arr(), der.0.Len(), cert.handle, handles, X509::count(chain), password, name, &h, &n, &errStr);
         return X509::take(h, n, errStr);

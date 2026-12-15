@@ -65,8 +65,8 @@ public class Parser {
     public static fun Parser*(str) New = (source) {
         var Parser* p = new(Parser);
         p.lexer = Lexer::New(source);
-        p.diagnostics = ArrList::[Diagnostic*]New(0U);
-        p.importBlocks = ArrList::[Stmt.Block*]New(0U);
+        p.diagnostics = ArrList::[Diagnostic*]New(0);
+        p.importBlocks = ArrList::[Stmt.Block*]New(0);
         return p;
     }
 
@@ -110,7 +110,7 @@ public class Parser {
     public fun (Token*, Err*)(TokenKind) Consume = (kind) {
         var (Token*, Err*) tok = this.Match(kind);
         if(tok.1 == null && tok.0 == null) {
-            return (null, this.Unexpected(TreeSet::[TokenKind]New(1U, kind)));
+            return (null, this.Unexpected(TreeSet::[TokenKind]New(1, kind)));
         }
         return tok;
     }
@@ -128,14 +128,14 @@ public class Parser {
     public fun Err*(TreeSet[TokenKind]*) Unexpected = (kinds) {
         var Iter[TokenKind]* wanted = kinds.Iter();
         var str expected = "";
-        if(kinds.Len() > 1U) {
+        if(kinds.Len() > 1) {
             expected = "one of ";
         }
-        var uint i = 0U;
+        var uint i = 0;
         for(var (TokenKind, bool) next = wanted.Next(); next.1; next = wanted.Next()) {
-            if(i > 0U && i == kinds.Len() - 1U) {
+            if(i > 0 && i == kinds.Len() - 1) {
                 expected = expected + ", or ";
-            } else if(i > 0U) {
+            } else if(i > 0) {
                 expected = expected + ", ";
             }
             expected = expected + Strs::Quote(next.0.text);

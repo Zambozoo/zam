@@ -19,9 +19,9 @@ public class HMAC {
         var (HMAC*, Err*) out;
         out.0 = null;
         out.1 = null;
-        var uint h = 0U;
-        var uint n = 0U;
-        var uint block = 0U;
+        var uint h = 0;
+        var uint n = 0;
+        var uint block = 0;
         var str errStr;
         native(STD_HMAC_NEW){void(byte, byte*, uint, uint*, uint*, uint*, str*)}(kind{byte}, key, keyLen, &h, &n, &block, &errStr);
         if(errStr != null) {
@@ -88,6 +88,6 @@ public class HMAC {
 
     public fun void() Delete = () {
         native(STD_MAC_FREE){void(uint)}(this.handle);
-        this.handle = 0U;
+        this.handle = 0;
     }
 }

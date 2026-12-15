@@ -122,6 +122,24 @@ static inline ZamTypeID zam_member_type(const ZamMemberDefinition *member) {
     return zam_type_id_read(&member->typeWord);
 }
 
+// A bit field's place rides in the low half of its member's type word, which a
+// type id never reads: its bit offset, its width and the bytes of the unit it
+// shares with others, a byte each. A width of zero is a whole member.
+static inline uint64_t zam_member_bit_width(const ZamMemberDefinition *member) {
+    return (member->typeWord >> 8) & 0xff;
+}
+
+// zam_member_bits reads the bit field member out of the unit at unit, its bits
+// zero-extended to a word.
+static inline uint64_t zam_member_bits(const ZamMemberDefinition *member,
+                                       const uint8_t *unit) {
+    uint64_t word = 0;
+    memcpy(&word, unit, (member->typeWord >> 16) & 0xff);
+    uint64_t width = zam_member_bit_width(member);
+    uint64_t high = word << (64 - (member->typeWord & 0xff) - width);
+    return high >> (64 - width);
+}
+
 //ZamTypeList is a counted run of type ids, which is how a signature and a set
 // of generic arguments are both written.
 typedef struct ZamTypeList {

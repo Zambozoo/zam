@@ -21,7 +21,7 @@ public class XML {
     // Parse reads a document and returns its root element.
     public static fun (XML*, Err*)(str) Parse = (s) {
         var (XML*, Err*) out;
-        var uint n = 0U;
+        var uint n = 0;
         var str errStr;
         native(STD_XML_PARSE){void(str, uint*, str*)}(s, &n, &errStr);
         out.0 = null;
@@ -78,8 +78,8 @@ public class XML {
     public fun Arr[str]*() Attrs = () {
         var str joined;
         native(STD_XML_ATTRS){void(uint, str*)}(this.node, &joined);
-        if(Strs::ByteLen(joined) == 0U) {
-            return Arr::[str]New(0U, new(str, 0U)...);
+        if(Strs::ByteLen(joined) == 0) {
+            return Arr::[str]New(0, new(str, 0)...);
         }
         return Strs::Split(joined, 0{byte});
     }
@@ -137,6 +137,6 @@ public class XML {
 
     public fun void() Delete = () {
         native(STD_XML_RELEASE){void(uint)}(this.node);
-        this.node = 0U;
+        this.node = 0;
     }
 }

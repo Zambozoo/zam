@@ -8,23 +8,23 @@ import {
 
 public namespace SourceErrTest {
     public fun void(uint, str...) Position = (argC, argV) {
-        var ArrList[uint]* starts = ArrList::[uint]New(3U, 0U, 5U, 9U);
-        var (uint, uint) first = SourceErr::Position(starts, 0U);
-        Assert::[uint]Equal(1U, first.0);
-        Assert::[uint]Equal(1U, first.1);
-        var (uint, uint) second = SourceErr::Position(starts, 7U);
-        Assert::[uint]Equal(2U, second.0);
-        Assert::[uint]Equal(3U, second.1);
-        var (uint, uint) last = SourceErr::Position(starts, 12U);
-        Assert::[uint]Equal(3U, last.0);
-        Assert::[uint]Equal(4U, last.1);
+        var ArrList[uint]* starts = ArrList::[uint]New(3, 0, 5, 9);
+        var (uint, uint) first = SourceErr::Position(starts, 0);
+        Assert::[uint]Equal(1, first.0);
+        Assert::[uint]Equal(1, first.1);
+        var (uint, uint) second = SourceErr::Position(starts, 7);
+        Assert::[uint]Equal(2, second.0);
+        Assert::[uint]Equal(3, second.1);
+        var (uint, uint) last = SourceErr::Position(starts, 12);
+        Assert::[uint]Equal(3, last.0);
+        Assert::[uint]Equal(4, last.1);
     }
 
     public fun void(uint, str...) Err = (argC, argV) {
         Assert::[str]Equal("bad (" + Path::Display("/p/A.zam") + ")", SourceErr::In(StrErr::New("bad"), "/p/A.zam").Err());
         var SourceErr* e = SourceErr::In(StrErr::New("bad"), "/p/A.zam");
-        e.line = 2U;
-        e.column = 7U;
+        e.line = 2;
+        e.column = 7;
         Assert::[str]Equal("bad (" + Path::Display("/p/A.zam") + "[2:7])", e.Err());
     }
 }

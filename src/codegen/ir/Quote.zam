@@ -8,8 +8,8 @@ public namespace Quote {
     // Name answers name as an identifier, quoted when it holds anything an identifier cannot
     public fun str(str) Name = (name) {
         var (byte*, uint) bytes = Strs::ToBytes(name);
-        var bool plain = bytes.1 > 0U && !(bytes.0[0U] >= '0'{byte} && bytes.0[0U] <= '9'{byte});
-        for(var uint i = 0U; i < bytes.1 && plain; i++) {
+        var bool plain = bytes.1 > 0 && !(bytes.0[0] >= '0'{byte} && bytes.0[0] <= '9'{byte});
+        for(var uint i = 0; i < bytes.1 && plain; i++) {
             var byte c = bytes.0[i];
             plain = (c >= 'a'{byte} && c <= 'z'{byte}) || (c >= 'A'{byte} && c <= 'Z'{byte}) || (c >= '0'{byte} && c <= '9'{byte}) || c == '_'{byte} || c == '.'{byte} || c == '$'{byte} || c == '-'{byte};
         }
@@ -32,19 +32,19 @@ public namespace Quote {
 
     // escaped answers n bytes at b with a quote, a backslash and every byte that is not printable written as \XX
     fun str(byte*, uint) escaped = (b, n) {
-        if(n == 0U) {
+        if(n == 0) {
             return "";
         }
         var (byte*, uint) alphabet = Strs::ToBytes("0123456789ABCDEF");
-        var byte* out = new(byte, n * 3U);
-        var uint at = 0U;
-        for(var uint i = 0U; i < n; i++) {
+        var byte* out = new(byte, n * 3);
+        var uint at = 0;
+        for(var uint i = 0; i < n; i++) {
             var byte c = b[i];
             if(c < ' '{byte} || c > '~'{byte} || c == '"'{byte} || c == '\\'{byte}) {
                 out[at] = '\\'{byte};
-                out[at + 1U] = alphabet.0[(c >> 4{byte}){uint}];
-                out[at + 2U] = alphabet.0[(c & 15{byte}){uint}];
-                at = at + 3U;
+                out[at + 1] = alphabet.0[(c >> 4{byte}){uint}];
+                out[at + 2] = alphabet.0[(c & 15{byte}){uint}];
+                at = at + 3;
             } else {
                 out[at] = c;
                 at++;
@@ -57,18 +57,18 @@ public namespace Quote {
 
     // Join answers parts written one after another
     public fun str(ArrList[str]*) Join = (parts) {
-        var uint total = 0U;
-        for(var uint i = 0U; i < parts.Len(); i++) {
+        var uint total = 0;
+        for(var uint i = 0; i < parts.Len(); i++) {
             total = total + Strs::ToBytes(parts.Get(i)).1;
         }
-        if(total == 0U) {
+        if(total == 0) {
             return "";
         }
         var byte* out = new(byte, total);
-        var uint at = 0U;
-        for(var uint i = 0U; i < parts.Len(); i++) {
+        var uint at = 0;
+        for(var uint i = 0; i < parts.Len(); i++) {
             var (byte*, uint) part = Strs::ToBytes(parts.Get(i));
-            for(var uint j = 0U; j < part.1; j++) {
+            for(var uint j = 0; j < part.1; j++) {
                 out[at] = part.0[j];
                 at++;
             }
@@ -82,9 +82,9 @@ public namespace Quote {
     public fun str(uint, uint) Hex = (v, digits) {
         var (byte*, uint) alphabet = Strs::ToBytes("0123456789ABCDEF");
         var str out = "";
-        for(var uint i = 0U; i < digits || v != 0U; i++) {
-            out = Strs::FromBytes(&(alphabet.0[v & 15U]), 1U) + out;
-            v = v >> 4U;
+        for(var uint i = 0; i < digits || v != 0; i++) {
+            out = Strs::FromBytes(&(alphabet.0[v & 15]), 1) + out;
+            v = v >> 4;
         }
         return out;
     }

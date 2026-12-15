@@ -27,9 +27,9 @@ public namespace StrsTest {
     }
 
     public fun void(uint, str...) Slice = (argC, argV) {
-        Assert::[str]Equal("ell", Strs::Slice("hello", 1U, 4U));
-        Assert::[str]Equal("", Strs::Slice("hello", 5U, 5U));
-        Assert::[str]Equal("hello", Strs::Slice("hello", 0U, 5U));
+        Assert::[str]Equal("ell", Strs::Slice("hello", 1, 4));
+        Assert::[str]Equal("", Strs::Slice("hello", 5, 5));
+        Assert::[str]Equal("hello", Strs::Slice("hello", 0, 5));
     }
 
     public fun void(uint, str...) Prefixes = (argC, argV) {
@@ -44,9 +44,9 @@ public namespace StrsTest {
     public fun void(uint, str...) Index = (argC, argV) {
         var uint at, bool ok = Strs::Index("hello", "ll");
         Assert::True(ok, "ll is in hello");
-        Assert::[uint]Equal(2U, at);
+        Assert::[uint]Equal(2, at);
         Assert::False(Strs::Index("hello", "lo!").1, "lo! is not in hello");
-        Assert::[uint]Equal(0U, Strs::Index("hello", "").0);
+        Assert::[uint]Equal(0, Strs::Index("hello", "").0);
         Assert::True(Strs::Contains("hello", "o"), "o is in hello");
         Assert::False(Strs::Contains("hello", "x"), "x is not in hello");
     }
@@ -63,8 +63,8 @@ public namespace StrsTest {
     }
 
     public fun void(uint, str...) RepeatAndQuote = (argC, argV) {
-        Assert::[str]Equal("ababab", Strs::Repeat("ab", 3U));
-        Assert::[str]Equal("", Strs::Repeat("ab", 0U));
+        Assert::[str]Equal("ababab", Strs::Repeat("ab", 3));
+        Assert::[str]Equal("", Strs::Repeat("ab", 0));
         Assert::[str]Equal("\"a\\\"b\\\\c\\n\"", Strs::Quote("a\"b\\c\n"));
     }
 

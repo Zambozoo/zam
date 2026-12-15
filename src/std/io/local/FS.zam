@@ -41,8 +41,8 @@ public namespace FS {
     // characters, and returns its path.
     public static fun (str, Err*)(str, str) MakeTempDir = (dir, prefix) {
         var Err* last = null;
-        for(var uint attempt = 0U; attempt < 100U; attempt++) {
-            var Arr[byte]* random = Rand::Bytes(8U);
+        for(var uint attempt = 0; attempt < 100; attempt++) {
+            var Arr[byte]* random = Rand::Bytes(8);
             var str path = FS::Join(dir, prefix + Hex::Encode(random.Arr(), random.Len()));
             last = FS::MakeDir(path);
             if(last == null) {
@@ -92,7 +92,7 @@ public namespace FS {
             if(entries.1 != null) {
                 return entries.1;
             }
-            for(var uint i = 0U; i < entries.0.Len(); i++) {
+            for(var uint i = 0; i < entries.0.Len(); i++) {
                 var Err* e = FS::RemoveAll(FS::Join(path, entries.0.Get(i)));
                 if(e != null) {
                     return e;
@@ -121,8 +121,8 @@ public namespace FS {
         var (byte*, uint) p = Strs::ToBytes(path);
         var uint n = p.1;
         var bool windows = FS::Separator == "\\";
-        for(var uint i = 1U; i <= n; i++) {
-            var bool drive = windows && p.0[i - 1U]{int} == ':'{int};
+        for(var uint i = 1; i <= n; i++) {
+            var bool drive = windows && p.0[i - 1]{int} == ':'{int};
             if(!drive && (i == n || FS::isSeparator(p.0[i]))) {
                 var str prefix = Strs::FromBytes(p.0, i);
                 if(!FS::IsDir(prefix)) {
@@ -153,8 +153,8 @@ public namespace FS {
             out.0 = null;
             return out;
         }
-        if(Strs::ByteLen(joined) == 0U) {
-            out.0 = Arr::[str]New(0U, new(str, 0U)...);
+        if(Strs::ByteLen(joined) == 0) {
+            out.0 = Arr::[str]New(0, new(str, 0)...);
         } else {
             out.0 = Strs::Split(joined, 0{byte});
         }
@@ -255,7 +255,7 @@ public namespace FS {
         if(from == to) {
             return s;
         }
-        var Iter[str]* parts = Strs::Splits(s, Strs::ToBytes(from).0[0U]);
+        var Iter[str]* parts = Strs::Splits(s, Strs::ToBytes(from).0[0]);
         var str out = parts.Next().0;
         for(var (str, bool) next = parts.Next(); next.1; next = parts.Next()) {
             out = out + to + next.0;
@@ -267,10 +267,10 @@ public namespace FS {
     // slash already ending a counts as one.
     public static fun str(str, str) Join = (a, b) {
         var (byte*, uint) p = Strs::ToBytes(a);
-        if(p.1 == 0U) {
+        if(p.1 == 0) {
             return b;
         }
-        if(FS::isSeparator(p.0[p.1 - 1U])) {
+        if(FS::isSeparator(p.0[p.1 - 1])) {
             return a + b;
         }
         return a + FS::Separator + b;

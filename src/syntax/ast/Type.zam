@@ -33,7 +33,7 @@ public abstract Type {
     // list writes types after a space each.
     static fun str(ArrList[Type*]*) list = (types) {
         var str out = "";
-        for(var uint i = 0U; i < types.Len(); i++) {
+        for(var uint i = 0; i < types.Len(); i++) {
             out = out + " " + types.Get(i).Str();
         }
         return out;
@@ -45,8 +45,8 @@ public abstract Type {
     // texts writes types as they are written, separated by commas
     static fun str(ArrList[Type*]*) texts = (types) {
         var str out = "";
-        for(var uint i = 0U; i < types.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < types.Len(); i++) {
+            if(i > 0) {
                 out = out + ", ";
             }
             out = out + types.Get(i).Text();
@@ -220,15 +220,15 @@ public abstract Type {
         public static fun Reference*(ArrList[Token*]*) New = (ids) {
             var Reference* t = new(Reference);
             t.kind = Kind::Reference;
-            t.start = ids.Get(0U);
+            t.start = ids.Get(0);
             t.ids = ids;
             return t;
         }
 
         public fun str() Str = () {
             var str out = "";
-            for(var uint i = 0U; i < this.ids.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.ids.Len(); i++) {
+                if(i > 0) {
                     out = out + ".";
                 }
                 out = out + this.ids.Get(i).value{str};
@@ -238,8 +238,8 @@ public abstract Type {
 
         public fun str() Text = () {
             var str out = "";
-            for(var uint i = 0U; i < this.ids.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.ids.Len(); i++) {
+                if(i > 0) {
                     out = out + ".";
                 }
                 out = out + this.ids.Get(i).value{str};

@@ -21,6 +21,7 @@ import {
 public namespace DeclParser {
     namespace Errs {
         public var Err*$ MissingTail = StrErr::New("missing tailed field");
+        public var Err*$ TailedUnion = StrErr::New("a union cannot be tailed");
 
         public fun Err*(str) Virtual = (kinds) {
             return StrErr::New(kinds + " cannot be virtual");
@@ -147,7 +148,7 @@ public namespace DeclParser {
             }
             d.base = base;
         }
-        err = DeclParser::members(p, d, d.tailed, 0U);
+        err = DeclParser::members(p, d, d.tailed, 0);
         if(err != null) {
             return (null, err);
         }
@@ -178,11 +179,14 @@ public namespace DeclParser {
             return (null, tilde.1);
         }
         d.tailed = tilde.0 != null;
+        if(d.tailed && d.IsUnion()) {
+            p.ReportAt(Errs::TailedUnion, d.name);
+        }
         var Err* err = DeclParser::generics(p, d);
         if(err != null) {
             return (null, err);
         }
-        err = DeclParser::members(p, d, d.tailed, 0U);
+        err = DeclParser::members(p, d, d.tailed, 0);
         if(err != null) {
             return (null, err);
         }
@@ -246,7 +250,7 @@ public namespace DeclParser {
             }
             var Parser.Recovery* r = p.Checkpoint();
             var Field* f;
-            f, err = FieldParser::Parse(p, false, 0U);
+            f, err = FieldParser::Parse(p, false, 0);
             if(err != null) {
                 var Err* stop = r.Recover(err);
                 if(stop != null) {
@@ -295,7 +299,7 @@ public namespace DeclParser {
             }
         }
 
-        err = DeclParser::members(p, d, false, 0U);
+        err = DeclParser::members(p, d, false, 0);
         if(err != null) {
             return (null, err);
         }
@@ -391,7 +395,7 @@ public namespace DeclParser {
     // check answers why f cannot be a field of d, or null if it can
     fun Err*(Decl*, Field*) check = (d, f) {
         var bool nested = f{Decl*} != null;
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var Field* other = d.fields.Get(i);
             if((other{Decl*} != null) == nested && other.name.value{str} == f.name.value{str}) {
                 if(DeclParser::held(f)) {
@@ -440,7 +444,7 @@ public namespace DeclParser {
 
     // strMethod reports a Str of d, a struct or enum, that is not an instance method of type str()
     fun void(Parser*, Decl*) strMethod = (p, d) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var Field* f = d.fields.Get(i);
             if(f{Decl*} != null || f.name.value{str} != "Str") {
                 continue;
@@ -461,7 +465,7 @@ public namespace DeclParser {
             returns = w.inner;
         }
         var Type.Primitive* primitive = returns{Type.Primitive*};
-        return t.parameters.Len() == 0U && primitive != null && primitive.start.kind == TokenKind::String;
+        return t.parameters.Len() == 0 && primitive != null && primitive.start.kind == TokenKind::String;
     }
 
     // held reports whether f is held by its declaration rather than by an instance
@@ -471,7 +475,7 @@ public namespace DeclParser {
 
     // tail answers the instance member of d that is an unsized tail, or null for none
     fun Field.Member*(Decl*) tail = (d) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var Field.Member* m = d.fields.Get(i){Field.Member*};
             if(m != null && !Modifier::Static.In(m.modifiers) && (TypeParser::unsizedArray(m.declared) || TypeParser::unsizedTail(m.declared))) {
                 return m;
@@ -482,7 +486,7 @@ public namespace DeclParser {
 
     // instanceMember answers the first instance member of d, or null for none
     fun Field*(Decl*) instanceMember = (d) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var Field* f = d.fields.Get(i);
             if(f.kind == Field.Kind::Member && !Modifier::Static.In(f.modifiers)) {
                 return f;
@@ -514,7 +518,7 @@ public namespace DeclParser {
                 return Field.Kind::Interface;
             case (TokenKind::Namespace)
                 return Field.Kind::Namespace;
-            case (TokenKind::Struct)
+            case (TokenKind::Struct, TokenKind::Union)
                 return Field.Kind::Struct;
         }
         return Field.Kind::Class;
@@ -542,8 +546,8 @@ public namespace DeclParser {
     // declKinds answers the keywords a declaration begins with
     fun TreeSet[TokenKind]*() declKinds = () {
         if(DeclParser::declKindsSet == null) {
-            DeclParser::declKindsSet = TreeSet::[TokenKind]New(7U, TokenKind::Abstract, TokenKind::Alias, TokenKind::Class,
-                TokenKind::Enum, TokenKind::Interface, TokenKind::Namespace, TokenKind::Struct);
+            DeclParser::declKindsSet = TreeSet::[TokenKind]New(8, TokenKind::Abstract, TokenKind::Alias, TokenKind::Class,
+                TokenKind::Enum, TokenKind::Interface, TokenKind::Namespace, TokenKind::Struct, TokenKind::Union);
         }
         return DeclParser::declKindsSet;
     }
@@ -551,7 +555,7 @@ public namespace DeclParser {
     // backings answers the primitives an enum may be backed by
     fun TreeSet[TokenKind]*() backings = () {
         if(DeclParser::backingsSet == null) {
-            DeclParser::backingsSet = TreeSet::[TokenKind]New(19U, TokenKind::Bool, TokenKind::Char, TokenKind::Byte,
+            DeclParser::backingsSet = TreeSet::[TokenKind]New(19, TokenKind::Bool, TokenKind::Char, TokenKind::Byte,
                 TokenKind::Int, TokenKind::Uint, TokenKind::Float, TokenKind::Posit, TokenKind::String,
                 TokenKind::Int8, TokenKind::Int16, TokenKind::Int32, TokenKind::Uint16, TokenKind::Uint32, TokenKind::Float8, TokenKind::Float16, TokenKind::Float32, TokenKind::Posit8, TokenKind::Posit16, TokenKind::Posit32);
         }
@@ -561,7 +565,7 @@ public namespace DeclParser {
     // valueStarts answers the tokens that end the declarations before an enum's values
     fun TreeSet[TokenKind]*() valueStarts = () {
         if(DeclParser::valueStartsSet == null) {
-            DeclParser::valueStartsSet = TreeSet::[TokenKind]New(4U, TokenKind::Identifier, TokenKind::SemiColon,
+            DeclParser::valueStartsSet = TreeSet::[TokenKind]New(4, TokenKind::Identifier, TokenKind::SemiColon,
                 TokenKind::RightBrace, TokenKind::EOF);
         }
         return DeclParser::valueStartsSet;
@@ -570,7 +574,7 @@ public namespace DeclParser {
     // valueEnds answers the tokens that follow an enum value
     fun TreeSet[TokenKind]*() valueEnds = () {
         if(DeclParser::valueEndsSet == null) {
-            DeclParser::valueEndsSet = TreeSet::[TokenKind]New(2U, TokenKind::Comma, TokenKind::SemiColon);
+            DeclParser::valueEndsSet = TreeSet::[TokenKind]New(2, TokenKind::Comma, TokenKind::SemiColon);
         }
         return DeclParser::valueEndsSet;
     }

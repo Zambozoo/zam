@@ -60,8 +60,8 @@ public namespace RuntimeArchiveTest {
         if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
-        Assert::True(bitcode.Len() > 0U, "the runtime compiles to no bitcode");
-        for(var uint i = 0U; i < bitcode.Len(); i++) {
+        Assert::True(bitcode.Len() > 0, "the runtime compiles to no bitcode");
+        for(var uint i = 0; i < bitcode.Len(); i++) {
             var str path = bitcode.Get(i);
             Assert::True(Strs::HasPrefix(path, cache) && Strs::HasSuffix(path, ".bc") && FS::Exists(path), path);
             Assert::False(Strs::HasSuffix(path, "/stdtables.bc"), "the bitcode holds the native tables a program replaces");
@@ -69,6 +69,6 @@ public namespace RuntimeArchiveTest {
 
         var ArrList[str]* again;
         again, err = RuntimeArchive::Bitcode(cache, host, pack, runtime);
-        Assert::True(err == null && again.Len() == bitcode.Len() && again.Get(0U) == bitcode.Get(0U), "the bitcode is compiled again");
+        Assert::True(err == null && again.Len() == bitcode.Len() && again.Get(0) == bitcode.Get(0), "the bitcode is compiled again");
     }
 }

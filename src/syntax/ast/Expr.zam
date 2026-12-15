@@ -38,7 +38,7 @@ public abstract Expr {
     // list writes exprs after a space each
     static fun str(ArrList[Expr*]*) list = (exprs) {
         var str out = "";
-        for(var uint i = 0U; i < exprs.Len(); i++) {
+        for(var uint i = 0; i < exprs.Len(); i++) {
             out = out + " " + exprs.Get(i).Str();
         }
         return out;
@@ -47,8 +47,8 @@ public abstract Expr {
     // parameters writes the names of a function's parameters in parentheses, _ for none
     static fun str(ArrList[Token*]*) parameters = (names) {
         var str out = "(";
-        for(var uint i = 0U; i < names.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < names.Len(); i++) {
+            if(i > 0) {
                 out = out + " ";
             }
             var Token* name = names.Get(i);
@@ -91,7 +91,7 @@ public abstract Expr {
         public static fun NAry*(TokenKind, ArrList[Expr*]*) New = (operator, operands) {
             var NAry* e = new(NAry);
             e.kind = Kind::NAry;
-            e.start = operands.Get(0U).start;
+            e.start = operands.Get(0).start;
             e.operator = operator;
             e.operands = operands;
             return e;
@@ -163,7 +163,7 @@ public abstract Expr {
 
         public fun str() Str = () {
             var str out = "(assign";
-            for(var uint i = 0U; i < this.targets.Len(); i++) {
+            for(var uint i = 0; i < this.targets.Len(); i++) {
                 var Expr* target = this.targets.Get(i);
                 out = out + " " + (target == null ? "_" : target.Str());
             }
@@ -178,7 +178,7 @@ public abstract Expr {
         public static fun Tuple*(ArrList[Expr*]*) New = (elements) {
             var Tuple* e = new(Tuple);
             e.kind = Kind::Tuple;
-            e.start = elements.Get(0U).start;
+            e.start = elements.Get(0).start;
             e.elements = elements;
             return e;
         }
@@ -269,15 +269,15 @@ public abstract Expr {
         public static fun Path*(ArrList[Token*]*) New = (ids) {
             var Path* e = new(Path);
             e.kind = Kind::Path;
-            e.start = ids.Get(0U);
+            e.start = ids.Get(0);
             e.ids = ids;
             return e;
         }
 
         public fun str() Str = () {
             var str out = "";
-            for(var uint i = 0U; i < this.ids.Len(); i++) {
-                if(i > 0U) {
+            for(var uint i = 0; i < this.ids.Len(); i++) {
+                if(i > 0) {
                     out = out + ".";
                 }
                 out = out + this.ids.Get(i).value{str};

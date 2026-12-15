@@ -34,7 +34,7 @@ public class YAML {
     // ParseAll reads every document in a stream.
     public static fun (Arr[YAML*]*, Err*)(str) ParseAll = (s) {
         var (Arr[YAML*]*, Err*) out;
-        var uint list = 0U;
+        var uint list = 0;
         var int count = 0;
         var str errStr;
         native(STD_YAML_PARSE){void(str, uint*, int*, str*)}(s, &list, &count, &errStr);
@@ -60,10 +60,10 @@ public class YAML {
         out.0 = null;
         out.1 = all.1;
         if(all.1 == null) {
-            if(all.0.Len() == 0U) {
+            if(all.0.Len() == 0) {
                 out.0 = YAML::Null();
             } else {
-                out.0 = all.0.Get(0U);
+                out.0 = all.0.Get(0);
             }
         }
         return out;
@@ -219,8 +219,8 @@ public class YAML {
     public fun Arr[str]*() Keys = () {
         var str joined;
         native(STD_YAML_KEYS){void(uint, int, str*)}(this.doc, this.node, &joined);
-        if(this.Len() == 0U) {
-            return Arr::[str]New(0U, new(str, 0U)...);
+        if(this.Len() == 0) {
+            return Arr::[str]New(0, new(str, 0)...);
         }
         return Strs::Split(joined, 0{byte});
     }
@@ -254,6 +254,6 @@ public class YAML {
 
     public fun void() Delete = () {
         native(STD_YAML_RELEASE){void(uint)}(this.doc);
-        this.doc = 0U;
+        this.doc = 0;
     }
 }

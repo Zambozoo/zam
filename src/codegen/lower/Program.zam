@@ -97,118 +97,118 @@ public class Program {
         p.ids = ids;
         p.layout = layout;
         p.statics = statics;
-        p.natives = HashMap::[str, uint]New(0U);
-        for(var uint i = 0U; i < natives.Len(); i++) {
+        p.natives = HashMap::[str, uint]New(0);
+        for(var uint i = 0; i < natives.Len(); i++) {
             p.natives.Put(natives.Get(i), i);
         }
         p.members = Members::New(m);
         p.subtyping = Subtyping::New(m);
         p.module = Module::New();
         p.module.triple = triple;
-        p.runtime = HashMap::[str, Module.Function*]New(0U);
-        p.pending = ArrList::[Pending*]New(0U);
-        p.functions = HashMap::[ast.Field*, Module.Function*]New(0U);
-        p.owned = HashMap::[str, Module.Function*]New(0U);
-        p.names = ArrList::[str]New(0U);
-        p.files = ArrList::[str]New(0U);
-        p.texts = HashMap::[str, Module.Global*]New(0U);
-        p.traps = ArrList::[str]New(0U);
-        p.typeIDs = HashMap::[str, Module.Global*]New(0U);
-        p.initializers = HashMap::[str, Module.Function*]New(0U);
-        p.live = HashMap::[str, bool]New(0U);
-        p.staticValues = ArrList::[ast.Field.Method*]New(0U);
+        p.runtime = HashMap::[str, Module.Function*]New(0);
+        p.pending = ArrList::[Pending*]New(0);
+        p.functions = HashMap::[ast.Field*, Module.Function*]New(0);
+        p.owned = HashMap::[str, Module.Function*]New(0);
+        p.names = ArrList::[str]New(0);
+        p.files = ArrList::[str]New(0);
+        p.texts = HashMap::[str, Module.Global*]New(0);
+        p.traps = ArrList::[str]New(0);
+        p.typeIDs = HashMap::[str, Module.Global*]New(0);
+        p.initializers = HashMap::[str, Module.Function*]New(0);
+        p.live = HashMap::[str, bool]New(0);
+        p.staticValues = ArrList::[ast.Field.Method*]New(0);
         p.debug = Debug::New(p, m.Source(m.Program().main).path);
         var Value* counters = Value::Null();
-        var uint counterCount = 0U;
+        var uint counterCount = 0;
         if(covered != null) {
-            p.coverage = HashMap::[Token*, uint]New(0U);
-            for(var uint i = 0U; i < covered.Len(); i++) {
+            p.coverage = HashMap::[Token*, uint]New(0);
+            for(var uint i = 0; i < covered.Len(); i++) {
                 p.coverage.Put(covered.Get(i).at, i);
             }
-            var IrType* countersType = IrType::Array(covered.Len(), IrType::Int(8U));
+            var IrType* countersType = IrType::Array(covered.Len(), IrType::Int(8));
             p.counters = p.module.AddGlobal("zam_coverage", countersType, Value::Zero(countersType));
             p.counters.linkage = "private";
             counters = p.counters.Ref();
             counterCount = covered.Len();
         }
         var IrType* ptr = IrType::Ptr();
-        var IrType* i32 = IrType::Int(32U);
-        var IrType* i64 = IrType::Int(64U);
-        p.entryType = IrType::Function(IrType::Void(), ArrList::[IrType*]New(4U, ptr, ptr, ptr, ptr), false);
-        p.frameInfoType = IrType::Struct(ArrList::[IrType*]New(4U, i64, i64, i64, ptr));
-        p.typeIDType = IrType::Struct(ArrList::[IrType*]New(3U, i32, i64, i64));
-        p.rootType = IrType::Struct(ArrList::[IrType*]New(4U, i32, i32, i32, p.typeIDType));
-        p.declare("zamrt_frame_push", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_frame_pop", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_safepoint", IrType::Void(), ArrList::[IrType*]New(1U, ptr), false);
-        p.declare("zamrt_unsupported", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true).attributes.AddLast("cold");
-        p.declare("zamrt_panic", IrType::Void(), ArrList::[IrType*]New(2U, ptr, i32), true).attributes.AddLast("cold");
-        p.declare("zamrt_statics", ptr, ArrList::[IrType*]New(1U, ptr), false);
-        p.declare("zamrt_concat", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_str", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_interface_entry", ptr, ArrList::[IrType*]New(4U, ptr, ptr, i32, i32), false);
-        p.declare("zamrt_virtual_entry", ptr, ArrList::[IrType*]New(3U, ptr, ptr, i64), false);
-        p.declare("zamrt_eq", IrType::Int(8U), ArrList::[IrType*]New(5U, ptr, ptr, ptr, ptr, ptr), false);
-        p.declare("zamrt_cmp", i64, ArrList::[IrType*]New(5U, ptr, ptr, ptr, ptr, ptr), false);
-        p.declare("zamrt_hash", i64, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_str_eq", IrType::Int(8U), ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_str_cmp", i64, ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_str_hash", i64, ArrList::[IrType*]New(1U, ptr), false);
-        p.declare("zamrt_any_box", ptr, ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_any_unbox", IrType::Void(), ArrList::[IrType*]New(4U, ptr, ptr, ptr, ptr), false);
-        p.declare("zamrt_subtype_of", IrType::Int(8U), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_type_of_words", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_any_type_words", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_downcast", i64, ArrList::[IrType*]New(3U, ptr, i64, ptr), false);
-        p.declare("zamrt_call_native", IrType::Void(), ArrList::[IrType*]New(6U, ptr, i64, ptr, i64, ptr, i64), false);
-        p.declare("zamrt_new_function_closure", ptr, ArrList::[IrType*]New(5U, ptr, ptr, ptr, i64, i64), false);
-        p.declare("zamrt_new_bound_closure", ptr, ArrList::[IrType*]New(5U, ptr, ptr, ptr, i64, ptr), false);
-        p.declare("zamrt_closure_captures", ptr, ArrList::[IrType*]New(1U, ptr), false);
-        p.declare("zamrt_closure_entry", ptr, ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_spawn", ptr, ArrList::[IrType*]New(7U, ptr, ptr, ptr, ptr, ptr, ptr, ptr), false);
-        p.declare("zamrt_wait", IrType::Void(), ArrList::[IrType*]New(4U, ptr, ptr, ptr, ptr), false);
-        p.declare("llvm.dbg.declare", IrType::Void(), ArrList::[IrType*]New(3U, IrType::Metadata(), IrType::Metadata(), IrType::Metadata()), false);
-        p.declare("zamrt_stamp", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("llvm.memcpy.p0.p0.i64", IrType::Void(), ArrList::[IrType*]New(4U, ptr, ptr, i64, IrType::Int(1U)), false);
-        p.declare("zamrt_new_of", ptr, ArrList::[IrType*]New(3U, ptr, ptr, i64), false);
-        p.declare("zamrt_new_run", ptr, ArrList::[IrType*]New(3U, ptr, ptr, i64), false);
-        p.declare("zamrt_new_tailed", ptr, ArrList::[IrType*]New(4U, ptr, ptr, i64, i64), false);
-        p.declare("zamrt_record_write", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, i64), false);
-        p.declare("zamrt_free", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, i64), false);
-        p.declare("zamrt_mark", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_delete", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_handler_push", IrType::Void(), ArrList::[IrType*]New(3U, ptr, ptr, ptr), false);
-        p.declare("zamrt_panicking", IrType::Int(8U), ArrList::[IrType*]New(2U, ptr, ptr), false);
-        p.declare("zamrt_unwind", IrType::Void(), ArrList::[IrType*]New(2U, ptr, ptr), true).attributes.AddLast("cold");
+        var IrType* i32 = IrType::Int(32);
+        var IrType* i64 = IrType::Int(64);
+        p.entryType = IrType::Function(IrType::Void(), ArrList::[IrType*]New(4, ptr, ptr, ptr, ptr), false);
+        p.frameInfoType = IrType::Struct(ArrList::[IrType*]New(4, i64, i64, i64, ptr));
+        p.typeIDType = IrType::Struct(ArrList::[IrType*]New(3, i32, i64, i64));
+        p.rootType = IrType::Struct(ArrList::[IrType*]New(4, i32, i32, i32, p.typeIDType));
+        p.declare("zamrt_frame_push", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_frame_pop", IrType::Void(), ArrList::[IrType*]New(2, ptr, ptr), false);
+        p.declare("zamrt_safepoint", IrType::Void(), ArrList::[IrType*]New(1, ptr), false);
+        p.declare("zamrt_unsupported", IrType::Void(), ArrList::[IrType*]New(2, ptr, ptr), true).attributes.AddLast("cold");
+        p.declare("zamrt_panic", IrType::Void(), ArrList::[IrType*]New(2, ptr, i32), true).attributes.AddLast("cold");
+        p.declare("zamrt_statics", ptr, ArrList::[IrType*]New(1, ptr), false);
+        p.declare("zamrt_concat", ptr, ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_str", ptr, ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_interface_entry", ptr, ArrList::[IrType*]New(4, ptr, ptr, i32, i32), false);
+        p.declare("zamrt_virtual_entry", ptr, ArrList::[IrType*]New(3, ptr, ptr, i64), false);
+        p.declare("zamrt_eq", IrType::Int(8), ArrList::[IrType*]New(5, ptr, ptr, ptr, ptr, ptr), false);
+        p.declare("zamrt_cmp", i64, ArrList::[IrType*]New(5, ptr, ptr, ptr, ptr, ptr), false);
+        p.declare("zamrt_hash", i64, ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_str_eq", IrType::Int(8), ArrList::[IrType*]New(2, ptr, ptr), false);
+        p.declare("zamrt_str_cmp", i64, ArrList::[IrType*]New(2, ptr, ptr), false);
+        p.declare("zamrt_str_hash", i64, ArrList::[IrType*]New(1, ptr), false);
+        p.declare("zamrt_any_box", ptr, ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_any_unbox", IrType::Void(), ArrList::[IrType*]New(4, ptr, ptr, ptr, ptr), false);
+        p.declare("zamrt_subtype_of", IrType::Int(8), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_type_of_words", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_any_type_words", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_downcast", i64, ArrList::[IrType*]New(3, ptr, i64, ptr), false);
+        p.declare("zamrt_call_native", IrType::Void(), ArrList::[IrType*]New(6, ptr, i64, ptr, i64, ptr, i64), false);
+        p.declare("zamrt_new_function_closure", ptr, ArrList::[IrType*]New(5, ptr, ptr, ptr, i64, i64), false);
+        p.declare("zamrt_new_bound_closure", ptr, ArrList::[IrType*]New(5, ptr, ptr, ptr, i64, ptr), false);
+        p.declare("zamrt_closure_captures", ptr, ArrList::[IrType*]New(1, ptr), false);
+        p.declare("zamrt_closure_entry", ptr, ArrList::[IrType*]New(2, ptr, ptr), false);
+        p.declare("zamrt_spawn", ptr, ArrList::[IrType*]New(7, ptr, ptr, ptr, ptr, ptr, ptr, ptr), false);
+        p.declare("zamrt_wait", IrType::Void(), ArrList::[IrType*]New(4, ptr, ptr, ptr, ptr), false);
+        p.declare("llvm.dbg.declare", IrType::Void(), ArrList::[IrType*]New(3, IrType::Metadata(), IrType::Metadata(), IrType::Metadata()), false);
+        p.declare("zamrt_stamp", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("llvm.memcpy.p0.p0.i64", IrType::Void(), ArrList::[IrType*]New(4, ptr, ptr, i64, IrType::Int(1)), false);
+        p.declare("zamrt_new_of", ptr, ArrList::[IrType*]New(3, ptr, ptr, i64), false);
+        p.declare("zamrt_new_run", ptr, ArrList::[IrType*]New(3, ptr, ptr, i64), false);
+        p.declare("zamrt_new_tailed", ptr, ArrList::[IrType*]New(4, ptr, ptr, i64, i64), false);
+        p.declare("zamrt_record_write", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, i64), false);
+        p.declare("zamrt_free", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, i64), false);
+        p.declare("zamrt_mark", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_delete", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_handler_push", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
+        p.declare("zamrt_panicking", IrType::Int(8), ArrList::[IrType*]New(2, ptr, ptr), false);
+        p.declare("zamrt_unwind", IrType::Void(), ArrList::[IrType*]New(2, ptr, ptr), true).attributes.AddLast("cold");
         if(Strs::HasPrefix(triple, "aarch64") && Strs::Contains(triple, "windows")) {
-            p.setjmp = p.declare("__mingw_setjmp", i32, ArrList::[IrType*]New(1U, ptr), false);
+            p.setjmp = p.declare("__mingw_setjmp", i32, ArrList::[IrType*]New(1, ptr), false);
         } else if(Strs::Contains(triple, "windows")) {
-            p.setjmp = p.declare("_setjmp", i32, ArrList::[IrType*]New(2U, ptr, ptr), false);
+            p.setjmp = p.declare("_setjmp", i32, ArrList::[IrType*]New(2, ptr, ptr), false);
             p.setjmpFrame = true;
         } else {
-            p.setjmp = p.declare("_setjmp", i32, ArrList::[IrType*]New(1U, ptr), false);
+            p.setjmp = p.declare("_setjmp", i32, ArrList::[IrType*]New(1, ptr), false);
         }
         p.setjmp.attributes.AddLast("returns_twice");
-        var ArrList[str]* positOperators = ArrList::[str]New(4U, "zam_posit_add", "zam_posit_sub", "zam_posit_mul", "zam_posit_div");
-        for(var uint i = 0U; i < positOperators.Len(); i++) {
-            p.declare(positOperators.Get(i), i64, ArrList::[IrType*]New(2U, i64, i64), false);
+        var ArrList[str]* positOperators = ArrList::[str]New(4, "zam_posit_add", "zam_posit_sub", "zam_posit_mul", "zam_posit_div");
+        for(var uint i = 0; i < positOperators.Len(); i++) {
+            p.declare(positOperators.Get(i), i64, ArrList::[IrType*]New(2, i64, i64), false);
         }
-        p.declare("zam_posit_from_int", i64, ArrList::[IrType*]New(1U, i64), false);
-        p.declare("zam_posit_from_uint", i64, ArrList::[IrType*]New(1U, i64), false);
-        p.declare("zam_posit_from_double", i64, ArrList::[IrType*]New(1U, IrType::Double()), false);
-        p.declare("zam_posit_to_int", i64, ArrList::[IrType*]New(1U, i64), false);
-        p.declare("zam_posit_narrow", i64, ArrList::[IrType*]New(2U, i64, i64), false);
-        p.declare("zamrt_flt8_round", i64, ArrList::[IrType*]New(1U, i64), false);
-        p.declare("zam_posit_to_uint", i64, ArrList::[IrType*]New(1U, i64), false);
-        p.declare("zam_posit_to_double", IrType::Double(), ArrList::[IrType*]New(1U, i64), false);
-        p.declare("llvm.fptosi.sat.i64.f64", i64, ArrList::[IrType*]New(1U, IrType::Double()), false);
-        p.declare("llvm.fptoui.sat.i64.f64", i64, ArrList::[IrType*]New(1U, IrType::Double()), false);
+        p.declare("zam_posit_from_int", i64, ArrList::[IrType*]New(1, i64), false);
+        p.declare("zam_posit_from_uint", i64, ArrList::[IrType*]New(1, i64), false);
+        p.declare("zam_posit_from_double", i64, ArrList::[IrType*]New(1, IrType::Double()), false);
+        p.declare("zam_posit_to_int", i64, ArrList::[IrType*]New(1, i64), false);
+        p.declare("zam_posit_narrow", i64, ArrList::[IrType*]New(2, i64, i64), false);
+        p.declare("zamrt_flt8_round", i64, ArrList::[IrType*]New(1, i64), false);
+        p.declare("zam_posit_to_uint", i64, ArrList::[IrType*]New(1, i64), false);
+        p.declare("zam_posit_to_double", IrType::Double(), ArrList::[IrType*]New(1, i64), false);
+        p.declare("llvm.fptosi.sat.i64.f64", i64, ArrList::[IrType*]New(1, IrType::Double()), false);
+        p.declare("llvm.fptoui.sat.i64.f64", i64, ArrList::[IrType*]New(1, IrType::Double()), false);
 
         var Arr[byte]* bytes = image.Arr();
-        var Module.Global* imageData = p.module.AddGlobal("zam_image", IrType::Array(bytes.Len(), IrType::Int(8U)), Value::Bytes(bytes.Arr(), bytes.Len()));
+        var Module.Global* imageData = p.module.AddGlobal("zam_image", IrType::Array(bytes.Len(), IrType::Int(8)), Value::Bytes(bytes.Arr(), bytes.Len()));
         imageData.constant = true;
         imageData.linkage = "private";
-        imageData.align = 8U;
+        imageData.align = 8;
         p.projectNatives(natives);
         p.stdNatives(natives, tables);
 
@@ -221,11 +221,11 @@ public class Program {
         var (Value*, uint) functionNames = p.functionNames();
         p.debug.Finish();
 
-        var Module.Function* start = p.declare("zamrt_start", IrType::Void(), ArrList::[IrType*]New(11U, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, ptr, i64), true);
-        var Module.Function* cMain = p.module.AddFunction("main", IrType::Function(i32, ArrList::[IrType*]New(2U, i32, ptr), false));
+        var Module.Function* start = p.declare("zamrt_start", IrType::Void(), ArrList::[IrType*]New(11, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, ptr, i64), true);
+        var Module.Function* cMain = p.module.AddFunction("main", IrType::Function(i32, ArrList::[IrType*]New(2, i32, ptr), false));
         var Builder* b = Builder::New(cMain);
         b.At(cMain.AddBlock());
-        b.Call(start.ty, start.Ref(), ArrList::[Value*]New(11U, cMain.params.Get(0U), cMain.params.Get(1U), imageData.Ref(), Program::Word(bytes.Len()), entry.Ref(),
+        b.Call(start.ty, start.Ref(), ArrList::[Value*]New(11, cMain.params.Get(0), cMain.params.Get(1), imageData.Ref(), Program::Word(bytes.Len()), entry.Ref(),
             classes.0, Program::Word(classes.1), functionNames.0, Program::Word(functionNames.1), counters, Program::Word(counterCount)));
         b.Unreachable();
         return (p.module, p.traps);
@@ -233,7 +233,7 @@ public class Program {
 
     // Word answers the 64-bit constant n
     public static fun Value*(uint) Word = (n) {
-        return Value::Uint(IrType::Int(64U), n);
+        return Value::Uint(IrType::Int(64), n);
     }
 
     // Call calls the runtime function name through b
@@ -260,12 +260,12 @@ public class Program {
             return found;
         }
         var (byte*, uint) text = Strs::ToBytes(s);
-        var byte* bytes = new(byte, text.1 + 1U);
-        for(var uint i = 0U; i < text.1; i++) {
+        var byte* bytes = new(byte, text.1 + 1);
+        for(var uint i = 0; i < text.1; i++) {
             bytes[i] = text.0[i];
         }
         bytes[text.1] = 0{byte};
-        var Module.Global* g = this.module.AddGlobal("zam.text." + this.unnamed{str}, IrType::Array(text.1 + 1U, IrType::Int(8U)), Value::Bytes(bytes, text.1 + 1U));
+        var Module.Global* g = this.module.AddGlobal("zam.text." + this.unnamed{str}, IrType::Array(text.1 + 1, IrType::Int(8)), Value::Bytes(bytes, text.1 + 1));
         this.unnamed++;
         g.constant = true;
         g.linkage = "private";
@@ -298,7 +298,7 @@ public class Program {
             }
             case (Type.Kind::Tuple) {
                 var ArrList[Type*]* elements = t{Type.Tuple*}.types;
-                for(var uint i = 0U; i < elements.Len(); i++) {
+                for(var uint i = 0; i < elements.Len(); i++) {
                     if(this.Rooted(elements.Get(i))) {
                         return true;
                     }
@@ -314,9 +314,11 @@ public class Program {
                     return false;
                 } else if(d.kind == ast.Field.Kind::Class) {
                     return true;
+                } else if(Members::IsUnion(d)) {
+                    return false;
                 } else if(d.kind == ast.Field.Kind::Struct || (d.kind == ast.Field.Kind::Enum && this.layout.FieldInfo(t).0 > Layout::Word)) {
                     var ArrList[Members.Field*]* fields = this.layout.Of(t).fields;
-                    for(var uint i = 0U; i < fields.Len(); i++) {
+                    for(var uint i = 0; i < fields.Len(); i++) {
                         if(!fields.Get(i).IsMethod() && this.Rooted(fields.Get(i).signature)) {
                             return true;
                         }
@@ -330,15 +332,15 @@ public class Program {
     // TypeID answers a constant holding the words of t's type id
     public fun Value*(Type*) TypeID = (t) {
         var TypeIds.Instance* i = this.ids.Instance(t);
-        var uint id = i.typeID << 16U | i.genericID;
+        var uint id = i.typeID << 16 | i.genericID;
         var str key = id{str} + "," + i.arrayLength{str} + "," + i.tailedLength{str};
         var Module.Global* found, bool ok = this.typeIDs.Get(key);
         if(ok) {
             return found.Ref();
         }
-        var IrType* i64 = IrType::Int(64U);
-        var Module.Global* g = this.module.AddGlobal("zam.type." + this.unnamed{str}, IrType::Array(3U, i64),
-            Value::Array(i64, ArrList::[Value*]New(3U, Program::Word(id << 32U), Program::Word(i.arrayLength), Program::Word(i.tailedLength))));
+        var IrType* i64 = IrType::Int(64);
+        var Module.Global* g = this.module.AddGlobal("zam.type." + this.unnamed{str}, IrType::Array(3, i64),
+            Value::Array(i64, ArrList::[Value*]New(3, Program::Word(id << 32), Program::Word(i.arrayLength), Program::Word(i.tailedLength))));
         this.unnamed++;
         g.constant = true;
         g.linkage = "private";
@@ -354,15 +356,15 @@ public class Program {
         if(ok) {
             return found;
         }
-        var ArrList[Members.Field*]* members = ArrList::[Members.Field*]New(0U);
+        var ArrList[Members.Field*]* members = ArrList::[Members.Field*]New(0);
         var ArrList[Members.Field*]* fields = this.layout.Of(t).fields;
-        for(var uint i = 0U; i < fields.Len(); i++) {
+        for(var uint i = 0; i < fields.Len(); i++) {
             var Members.Field* f = fields.Get(i);
             if(!f.IsMethod() && f.field != null && f.field.kind == ast.Field.Kind::Member && f.field{ast.Field.Member*}.init != null) {
                 members.AddLast(f);
             }
         }
-        if(members.Len() == 0U) {
+        if(members.Len() == 0) {
             this.initializers.Put(key, null);
             return null;
         }
@@ -390,12 +392,12 @@ public class Program {
     // Unnamed answers a number no other global made unnamed has
     public fun uint() Unnamed = () {
         this.unnamed++;
-        return this.unnamed - 1U;
+        return this.unnamed - 1;
     }
 
     // StaticValue records that the static method is named as a value, so the static initializer stores its closure
     public fun void(ast.Field.Method*) StaticValue = (method) {
-        for(var uint i = 0U; i < this.staticValues.Len(); i++) {
+        for(var uint i = 0; i < this.staticValues.Len(); i++) {
             if(this.staticValues.Get(i) == method) {
                 return;
             }
@@ -418,7 +420,7 @@ public class Program {
         this.owned.Put(name, fn);
         var Builder* b = Builder::New(fn);
         b.At(fn.AddBlock());
-        this.Call(b, "zamrt_call_native", ArrList::[Value*]New(6U, fn.params.Get(0U), Program::Word(index), fn.params.Get(2U), Program::Word(argWords), fn.params.Get(3U), Program::Word(resultWords)));
+        this.Call(b, "zamrt_call_native", ArrList::[Value*]New(6, fn.params.Get(0), Program::Word(index), fn.params.Get(2), Program::Word(argWords), fn.params.Get(3), Program::Word(resultWords)));
         b.RetVoid();
         return fn;
     }
@@ -460,16 +462,16 @@ public class Program {
     // Short answers the type id and generic id of t packed into one half word
     public fun uint(Type*) Short = (t) {
         var TypeIds.Instance* i = this.ids.Instance(t);
-        return i.typeID << 16U | i.genericID;
+        return i.typeID << 16 | i.genericID;
     }
 
     // RootOf answers the frame root naming slot as holding a value of t
     public fun Value*(uint, Type*) RootOf = (slot, t) {
         var TypeIds.Instance* i = this.ids.Instance(t);
-        var IrType* i32 = IrType::Int(32U);
-        var Value* typeID = Value::Struct(this.typeIDType, ArrList::[Value*]New(3U,
-            Value::Uint(i32, i.typeID << 16U | i.genericID), Program::Word(i.arrayLength), Program::Word(i.tailedLength)));
-        return Value::Struct(this.rootType, ArrList::[Value*]New(4U, Value::Uint(i32, 0U), Value::Uint(i32, slot), Value::Uint(i32, 0U), typeID));
+        var IrType* i32 = IrType::Int(32);
+        var Value* typeID = Value::Struct(this.typeIDType, ArrList::[Value*]New(3,
+            Value::Uint(i32, i.typeID << 16 | i.genericID), Program::Word(i.arrayLength), Program::Word(i.tailedLength)));
+        return Value::Struct(this.rootType, ArrList::[Value*]New(4, Value::Uint(i32, 0), Value::Uint(i32, slot), Value::Uint(i32, 0), typeID));
     }
 
     fun Module.Function*(str, IrType*, ArrList[IrType*]*, bool) declare = (name, returns, parameters, noreturn) {
@@ -528,8 +530,8 @@ public class Program {
     // ConcreteFunction answers the function the generic method method compiles to for arguments, declared the first time it is asked for
     public fun Module.Function*(ast.Field.Method*, ArrList[Type*]*) ConcreteFunction = (method, arguments) {
         var str names = "";
-        for(var uint i = 0U; i < arguments.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < arguments.Len(); i++) {
+            if(i > 0) {
                 names = names + ",";
             }
             names = names + Canonical::Text(this.model, arguments.Get(i));
@@ -586,7 +588,7 @@ public class Program {
 
     // emitPending compiles every function declared and not yet compiled, including those they ask for
     fun void() emitPending = () {
-        for(; this.pending.Len() > 0U;) {
+        for(; this.pending.Len() > 0;) {
             var Pending* next = this.pending.RemoveFirst();
             if(next.method == null) {
                 var ast.Decl* d = Members::DeclOf(next.implicit);
@@ -606,8 +608,8 @@ public class Program {
             if(next.owner != null) {
                 e.bindings = Members::BindingsOf(next.owner);
             } else if(next.arguments != null) {
-                e.bindings = HashMap::[ast.Generic*, Type*]New(0U);
-                for(var uint i = 0U; i < next.arguments.Len(); i++) {
+                e.bindings = HashMap::[ast.Generic*, Type*]New(0);
+                for(var uint i = 0; i < next.arguments.Len(); i++) {
                     e.bindings.Put(next.method.generics.Get(i), next.arguments.Get(i));
                 }
             }
@@ -639,7 +641,7 @@ public class Program {
             this.emitPending();
             var uint live = this.liveCount;
             this.eachClass(false);
-            if(this.pending.Len() == 0U && this.liveCount == live) {
+            if(this.pending.Len() == 0 && this.liveCount == live) {
                 return;
             }
         }
@@ -647,9 +649,9 @@ public class Program {
 
     // eachClass gathers the class table entries of every class, struct and enum instance
     fun ArrList[Class*]*(bool) eachClass = (lay) {
-        var ArrList[Class*]* classes = ArrList::[Class*]New(0U);
+        var ArrList[Class*]* classes = ArrList::[Class*]New(0);
         var ArrList[Source*]* files = this.ids.Files();
-        for(var uint i = 0U; i < files.Len(); i++) {
+        for(var uint i = 0; i < files.Len(); i++) {
             this.visitClasses(files.Get(i).file.decl, classes, lay);
         }
         return classes;
@@ -662,14 +664,14 @@ public class Program {
                 this.addClass(this.members.SelfType(d), d, strOnly, classes, lay);
             } else if(d.kind != ast.Field.Kind::Enum) {
                 var ArrList[Type*]* instances = this.ids.InstancesOf(d);
-                for(var uint i = 0U; i < instances.Len(); i++) {
+                for(var uint i = 0; i < instances.Len(); i++) {
                     if(!Type::ContainsParam(instances.Get(i))) {
                         this.addClass(instances.Get(i), d, strOnly, classes, lay);
                     }
                 }
             }
         }
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Decl* nested = d.fields.Get(i){ast.Decl*};
             if(nested != null) {
                 this.visitClasses(nested, classes, lay);
@@ -688,15 +690,15 @@ public class Program {
             }
         }
         var ArrList[Members.Field*]* fields = this.layout.Of(t).fields;
-        var ArrList[Value*]* methods = ArrList::[Value*]New(0U);
-        var uint index = 0U;
-        var uint flags = 0U;
-        for(var uint i = 0U; i < fields.Len(); i++) {
+        var ArrList[Value*]* methods = ArrList::[Value*]New(0);
+        var uint index = 0;
+        var uint flags = 0;
+        for(var uint i = 0; i < fields.Len(); i++) {
             var Members.Field* f = fields.Get(i);
             if(!f.IsMethod()) {
                 continue;
             }
-            if(strOnly && index > 0U) {
+            if(strOnly && index > 0) {
                 break;
             }
             var Value* fn = Value::Null();
@@ -704,14 +706,14 @@ public class Program {
                 fn = this.ImplicitStr(t).Ref();
             } else if(f.field != null) {
                 var ast.Field.Method* method = f.field{ast.Field.Method*};
-                if(method.body != null && method.generics == null && (strOnly || index <= 5U || live)) {
+                if(method.body != null && method.generics == null && (strOnly || index <= 5 || live)) {
                     fn = this.methodFunction(method, t).Ref();
                 }
                 if(!strOnly && f.name == "Mark" && !this.fromObj(method)) {
-                    flags = flags | 1U;
+                    flags = flags | 1;
                 }
                 if(!strOnly && f.name == "Delete" && !this.fromObj(method)) {
-                    flags = flags | 2U;
+                    flags = flags | 2;
                 }
             }
             methods.AddLast(fn);
@@ -721,7 +723,7 @@ public class Program {
             return;
         }
         var uint count = methods.Len();
-        if(methods.Len() == 0U) {
+        if(methods.Len() == 0) {
             methods.AddLast(Value::Null());
         }
         var Module.Global* table = this.module.AddGlobal(this.qualified(d) + ".methods." + this.unnamed{str}, IrType::Array(methods.Len(), IrType::Ptr()), Value::Array(IrType::Ptr(), methods));
@@ -730,13 +732,13 @@ public class Program {
         table.linkage = "private";
         var TypeIds.Instance* id = this.ids.Instance(t);
         var Class* c = new(Class);
-        c.short = id.typeID << 16U | id.genericID;
+        c.short = id.typeID << 16 | id.genericID;
         c.methods = table.Ref();
         c.count = count;
         c.flags = flags;
         c.init = init;
         var uint at = classes.Len();
-        for(; at > 0U && classes.Get(at - 1U).short > c.short; at--) {}
+        for(; at > 0 && classes.Get(at - 1).short > c.short; at--) {}
         classes.Add(at, c);
     }
 
@@ -748,15 +750,15 @@ public class Program {
     // classTable lays out the class table, sorted by short id, answering where it lies and how many entries it has
     fun (Value*, uint)() classTable = () {
         var ArrList[Class*]* classes = this.eachClass(true);
-        if(classes.Len() == 0U) {
-            return (Value::Null(), 0U);
+        if(classes.Len() == 0) {
+            return (Value::Null(), 0);
         }
-        var IrType* i32 = IrType::Int(32U);
-        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(5U, i32, i32, IrType::Ptr(), IrType::Ptr(), i32));
-        var ArrList[Value*]* entries = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < classes.Len(); i++) {
+        var IrType* i32 = IrType::Int(32);
+        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(5, i32, i32, IrType::Ptr(), IrType::Ptr(), i32));
+        var ArrList[Value*]* entries = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < classes.Len(); i++) {
             var Class* c = classes.Get(i);
-            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(5U, Value::Uint(i32, c.short), Value::Uint(i32, c.count), c.methods, c.init, Value::Uint(i32, c.flags))));
+            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(5, Value::Uint(i32, c.short), Value::Uint(i32, c.count), c.methods, c.init, Value::Uint(i32, c.flags))));
         }
         var Module.Global* table = this.module.AddGlobal("zam.classes", IrType::Array(entries.Len(), entryType), Value::Array(entryType, entries));
         table.constant = true;
@@ -766,15 +768,15 @@ public class Program {
 
     // staticInitializers compiles what every static member and enum value is initialized to
     fun ArrList[Module.Function*]*() staticInitializers = () {
-        var ArrList[Module.Function*]* fns = ArrList::[Module.Function*]New(0U);
+        var ArrList[Module.Function*]* fns = ArrList::[Module.Function*]New(0);
         var ArrList[Source*]* files = this.ids.Files();
-        for(var uint pass = 0U; pass < 2U; pass++) {
-            for(var uint i = 0U; i < files.Len(); i++) {
-                var ArrList[ast.Field*]* fields = ArrList::[ast.Field*]New(0U);
+        for(var uint pass = 0; pass < 2; pass++) {
+            for(var uint i = 0; i < files.Len(); i++) {
+                var ArrList[ast.Field*]* fields = ArrList::[ast.Field*]New(0);
                 this.collectStatics(files.Get(i).file.decl, fields);
-                for(var uint j = 0U; j < fields.Len(); j++) {
+                for(var uint j = 0; j < fields.Len(); j++) {
                     var ast.Field* f = fields.Get(j);
-                    if(this.initializedFirst(f) != (pass == 0U)) {
+                    if(this.initializedFirst(f) != (pass == 0)) {
                         continue;
                     }
                     var ast.Decl* outer = this.model.Outer(f);
@@ -793,13 +795,13 @@ public class Program {
 
     // collectStatics gathers the static members and enum values of d and the declarations nested in it, in the order they are written
     fun void(ast.Decl*, ArrList[ast.Field*]*) collectStatics = (d, fields) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} != null) {
                 this.collectStatics(f{ast.Decl*}, fields);
             } else if(f.kind == ast.Field.Kind::Value || (f.kind == ast.Field.Kind::Member && ast.Modifier::Static.In(f.modifiers))) {
                 var uint at = fields.Len();
-                for(; at > 0U && fields.Get(at - 1U).start.offset > f.start.offset; at--) {}
+                for(; at > 0 && fields.Get(at - 1).start.offset > f.start.offset; at--) {}
                 fields.Add(at, f);
             }
         }
@@ -820,10 +822,10 @@ public class Program {
         var Function* e = Function::New(this, fn, this.model.Program().main);
         e.Named("<static init>", null);
         e.Safepoint();
-        for(var uint i = 0U; i < this.staticValues.Len(); i++) {
+        for(var uint i = 0; i < this.staticValues.Len(); i++) {
             e.StaticClosure(this.staticValues.Get(i));
         }
-        for(var uint i = 0U; i < initializers.Len(); i++) {
+        for(var uint i = 0; i < initializers.Len(); i++) {
             e.CallEntry(initializers.Get(i).Ref());
         }
         e.Finish();
@@ -837,21 +839,21 @@ public class Program {
         var Builder* b = Builder::New(fn);
         b.At(fn.AddBlock());
         var Value* none = Value::Null();
-        b.Call(this.entryType, staticInit.Ref(), ArrList::[Value*]New(4U, fn.params.Get(0U), none, none, none));
-        b.Call(this.entryType, main.Ref(), ArrList::[Value*]New(4U, fn.params.Get(0U), fn.params.Get(1U), fn.params.Get(2U), fn.params.Get(3U)));
+        b.Call(this.entryType, staticInit.Ref(), ArrList::[Value*]New(4, fn.params.Get(0), none, none, none));
+        b.Call(this.entryType, main.Ref(), ArrList::[Value*]New(4, fn.params.Get(0), fn.params.Get(1), fn.params.Get(2), fn.params.Get(3)));
         b.RetVoid();
         return fn;
     }
 
     // functionNames lays out what traces name every compiled function by, in function id order
     fun (Value*, uint)() functionNames = () {
-        if(this.names.Len() == 0U) {
-            return (Value::Null(), 0U);
+        if(this.names.Len() == 0) {
+            return (Value::Null(), 0);
         }
-        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2U, IrType::Ptr(), IrType::Ptr()));
-        var ArrList[Value*]* entries = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < this.names.Len(); i++) {
-            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2U, this.Text(this.names.Get(i)).Ref(), this.Text(this.files.Get(i)).Ref())));
+        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2, IrType::Ptr(), IrType::Ptr()));
+        var ArrList[Value*]* entries = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < this.names.Len(); i++) {
+            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2, this.Text(this.names.Get(i)).Ref(), this.Text(this.files.Get(i)).Ref())));
         }
         var Module.Global* table = this.module.AddGlobal("zam_function_names", IrType::Array(entries.Len(), entryType), Value::Array(entryType, entries));
         table.constant = true;
@@ -862,60 +864,60 @@ public class Program {
     // projectNatives lays out the table the runtime finds the project's own natives in, each bound to the C function of its name
     fun void(Arr[str]*) projectNatives = (names) {
         var IrType* ptr = IrType::Ptr();
-        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2U, ptr, ptr));
-        var IrType* nativeType = IrType::Function(IrType::Void(), ArrList::[IrType*]New(1U, ptr), false);
-        var ArrList[Value*]* entries = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < names.Len(); i++) {
+        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2, ptr, ptr));
+        var IrType* nativeType = IrType::Function(IrType::Void(), ArrList::[IrType*]New(1, ptr), false);
+        var ArrList[Value*]* entries = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
             if(Strs::HasPrefix(name, "STD_")) {
                 continue;
             }
             var Module.Function* fn = this.module.AddFunction(name, nativeType);
-            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2U, this.Text(name).Ref(), fn.Ref())));
+            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2, this.Text(name).Ref(), fn.Ref())));
         }
         var uint count = entries.Len();
-        if(count == 0U) {
+        if(count == 0) {
             entries.AddLast(Value::Zero(entryType));
         }
         var Module.Global* table = this.module.AddGlobal("zamProjectNativeTable", IrType::Array(entries.Len(), entryType), Value::Array(entryType, entries));
         table.constant = true;
-        var Module.Global* tableCount = this.module.AddGlobal("zamProjectNativeTableCount", IrType::Int(64U), Program::Word(count));
+        var Module.Global* tableCount = this.module.AddGlobal("zamProjectNativeTableCount", IrType::Int(64), Program::Word(count));
         tableCount.constant = true;
     }
 
     // stdNatives lays out the standard library's tables of natives the program calls into, beyond the core one every program has
     fun void(Arr[str]*, HashMap[str, str]*) stdNatives = (names, tables) {
-        var ArrList[str]* used = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < names.Len(); i++) {
+        var ArrList[str]* used = ArrList::[str]New(0);
+        for(var uint i = 0; i < names.Len(); i++) {
             var str table, bool ok = tables.Get(names.Get(i));
             if(!ok || table == Runtime::Core) {
                 continue;
             }
             var bool seen = false;
-            for(var uint j = 0U; j < used.Len() && !seen; j++) {
+            for(var uint j = 0; j < used.Len() && !seen; j++) {
                 seen = used.Get(j) == table;
             }
             if(!seen) {
                 var uint at = used.Len();
-                for(; at > 0U && used.Get(at - 1U) > table; at--) {}
+                for(; at > 0 && used.Get(at - 1) > table; at--) {}
                 used.Add(at, table);
             }
         }
         var IrType* ptr = IrType::Ptr();
-        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2U, ptr, ptr));
-        var ArrList[Value*]* entries = ArrList::[Value*]New(0U);
-        for(var uint i = 0U; i < used.Len(); i++) {
-            var Module.Global* table = this.module.AddGlobal(used.Get(i), IrType::Int(8U), null);
-            var Module.Global* count = this.module.AddGlobal(used.Get(i) + "Count", IrType::Int(64U), null);
-            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2U, table.Ref(), count.Ref())));
+        var IrType* entryType = IrType::Struct(ArrList::[IrType*]New(2, ptr, ptr));
+        var ArrList[Value*]* entries = ArrList::[Value*]New(0);
+        for(var uint i = 0; i < used.Len(); i++) {
+            var Module.Global* table = this.module.AddGlobal(used.Get(i), IrType::Int(8), null);
+            var Module.Global* count = this.module.AddGlobal(used.Get(i) + "Count", IrType::Int(64), null);
+            entries.AddLast(Value::Struct(entryType, ArrList::[Value*]New(2, table.Ref(), count.Ref())));
         }
         var uint count = entries.Len();
-        if(count == 0U) {
+        if(count == 0) {
             entries.AddLast(Value::Zero(entryType));
         }
         var Module.Global* list = this.module.AddGlobal("zamStdNativeTables", IrType::Array(entries.Len(), entryType), Value::Array(entryType, entries));
         list.constant = true;
-        var Module.Global* listCount = this.module.AddGlobal("zamStdNativeTableCount", IrType::Int(64U), Program::Word(count));
+        var Module.Global* listCount = this.module.AddGlobal("zamStdNativeTableCount", IrType::Int(64), Program::Word(count));
         listCount.constant = true;
     }
 
@@ -931,7 +933,7 @@ public class Program {
     // mainOf answers the static main of the main code declaration
     static fun ast.Field.Method*(Model*) mainOf = (m) {
         var ast.Decl* d = m.Program().main;
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field.Method* f = d.fields.Get(i){ast.Field.Method*};
             if(f != null && ast.Modifier::Static.In(f.modifiers) && f.name.value{str} == "main") {
                 return f;

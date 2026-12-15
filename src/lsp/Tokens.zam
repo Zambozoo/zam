@@ -45,8 +45,8 @@ public namespace Tokens {
     // Semantic answers the semantic tokens of source in the protocol's relative form, coloring the names of types names records by their offsets as what they name; names may be null
     public fun JSON*(str, HashMap[uint, References.Named*]*) Semantic = (source, names) {
         var Text* t = Text::New(source);
-        var ArrList[Tokens.Span*]* spans = ArrList::[Tokens.Span*]New(0U);
-        var uint previous = 0U;
+        var ArrList[Tokens.Span*]* spans = ArrList::[Tokens.Span*]New(0);
+        var uint previous = 0;
         var Lexer.Iter* it = Lexer::New(source).Iter();
         for(var Lexer.Lexed* tok = it.Next(); tok != null; tok = it.Next()) {
             Tokens::comments(spans, t, previous, tok.token.offset);
@@ -116,11 +116,11 @@ public namespace Tokens {
             var uint start = from;
             var uint end = lineEnd;
             for(; start < end && Tokens::space(t.At(start)); start++) {}
-            for(; end > start && Tokens::space(t.At(end - 1U)); end--) {}
+            for(; end > start && Tokens::space(t.At(end - 1)); end--) {}
             if(start < end) {
                 spans.AddLast(Tokens.Span::New(start, end, Tokens.Kind::Comment));
             }
-            from = lineEnd + 1U;
+            from = lineEnd + 1;
         }
     }
 
@@ -133,20 +133,20 @@ public namespace Tokens {
     // encode writes spans in the protocol's relative form
     fun JSON*(Text*, ArrList[Tokens.Span*]*) encode = (t, spans) {
         var JSON* data = JSON::NewArray();
-        var uint line = 0U;
-        var uint character = 0U;
-        for(var uint i = 0U; i < spans.Len(); i++) {
+        var uint line = 0;
+        var uint character = 0;
+        for(var uint i = 0; i < spans.Len(); i++) {
             var Tokens.Span* s = spans.Get(i);
             for(var uint start = s.start; start < s.end;) {
                 var uint end = start;
-                var uint length = 0U;
+                var uint length = 0;
                 for(; end < s.end && t.At(end) != '\n'; end++) {
                     length = length + t.Units(end);
                 }
-                if(length > 0U) {
+                if(length > 0) {
                     var (uint, uint) p = t.Position(start);
                     if(p.0 != line) {
-                        character = 0U;
+                        character = 0;
                     }
                     data.Append(JSON::NewInt((p.0 - line){int}));
                     data.Append(JSON::NewInt((p.1 - character){int}));
@@ -156,7 +156,7 @@ public namespace Tokens {
                     line = p.0;
                     character = p.1;
                 }
-                start = end + 1U;
+                start = end + 1;
             }
         }
         return data;

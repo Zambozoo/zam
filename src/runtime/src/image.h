@@ -47,16 +47,15 @@ typedef enum ZamHeaderWord {
 // it, which the released compiler a bootstrap begins from still writes: the
 // format is still being decided, so nothing older is kept.
 #define ZAMVERSION_MAJOR 0
-#define ZAMVERSION_MINOR 5
+#define ZAMVERSION_MINOR 6
 #define ZAMVERSION_PATCH 0
 #define ZAMVERSION_WORD                                                       \
     (((ZamWord)ZAMVERSION_MAJOR << 32) | ((ZamWord)ZAMVERSION_MINOR << 16) | \
      (ZamWord)ZAMVERSION_PATCH)
 
-// ZAMVERSION_PREVIOUS_WORD is version 0.4.0, which numbers no sized numbers,
-// so that its declared types begin at ZAMVERSION_PREVIOUS_PRIMITIVES.
-#define ZAMVERSION_PREVIOUS_WORD (((ZamWord)0 << 32) | ((ZamWord)4 << 16))
-#define ZAMVERSION_PREVIOUS_PRIMITIVES 11
+// ZAMVERSION_PREVIOUS_WORD is version 0.5.0, which is this version without bit
+// fields, so it is read as it is.
+#define ZAMVERSION_PREVIOUS_WORD (((ZamWord)0 << 32) | ((ZamWord)5 << 16))
 
 // The bucket a declared type id falls in. What a type definition means is
 // entirely a matter of which bucket it came out of — the definitions are not
@@ -152,10 +151,6 @@ typedef struct ZamImage {
     // and then the three words of its type id.
     const ZamWord *staticRoots;
     uint64_t staticRootCount;
-
-    // primitiveCount is where the image's declared types begin, which its
-    // version decides.
-    uint64_t primitiveCount;
 
     // stampPlans is an open-addressed table of stampMask + 1 plans, one for
     // each class the program compiled, a plan with a short id of zero standing

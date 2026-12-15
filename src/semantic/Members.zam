@@ -71,7 +71,7 @@ public class Members {
 
     // Own answers the instance methods the declaration t names declares
     public fun ArrList[Method*]*(Type*) Own = (t) {
-        var ArrList[Method*]* methods = ArrList::[Method*]New(0U);
+        var ArrList[Method*]* methods = ArrList::[Method*]New(0);
         var ast.Decl* d = Members::DeclOf(t);
         if(d == null) {
             return methods;
@@ -79,7 +79,7 @@ public class Members {
         this.declared(d, Members::BindingsOf(t), methods);
         if(Members::strFirst(d)) {
             var Method* named = null;
-            for(var uint i = 0U; i < methods.Len() && named == null; i++) {
+            for(var uint i = 0; i < methods.Len() && named == null; i++) {
                 if(methods.Get(i).name == "Str") {
                     named = methods.Remove(i);
                 }
@@ -92,9 +92,9 @@ public class Members {
         if(d.kind != ast.Field.Kind::Interface || this.obj == null) {
             return methods;
         }
-        var ArrList[Method*]* objects = ArrList::[Method*]New(0U);
-        this.declared(this.obj, HashMap::[ast.Generic*, Type*]New(0U), objects);
-        for(var uint i = 0U; i < objects.Len(); i++) {
+        var ArrList[Method*]* objects = ArrList::[Method*]New(0);
+        this.declared(this.obj, HashMap::[ast.Generic*, Type*]New(0), objects);
+        for(var uint i = 0; i < objects.Len(); i++) {
             var Method* m = objects.Get(i);
             if(!Members::declares(d, m.name)) {
                 methods.AddLast(Method::New(m.name, null, m.signature, true));
@@ -107,7 +107,7 @@ public class Members {
     public fun Method*(Type*, str) Find = (t, name) {
         for(; t != null; t = this.BaseOf(t)) {
             var ArrList[Method*]* methods = this.Own(t);
-            for(var uint i = 0U; i < methods.Len(); i++) {
+            for(var uint i = 0; i < methods.Len(); i++) {
                 if(methods.Get(i).name == name) {
                     return methods.Get(i);
                 }
@@ -118,13 +118,13 @@ public class Members {
 
     // OwnFields answers the instance members and methods the declaration t names declares
     public fun ArrList[Field*]*(Type*) OwnFields = (t) {
-        var ArrList[Field*]* fields = ArrList::[Field*]New(0U);
+        var ArrList[Field*]* fields = ArrList::[Field*]New(0);
         var ast.Decl* d = Members::DeclOf(t);
         if(d == null) {
             return fields;
         }
         var HashMap[ast.Generic*, Type*]* bindings = Members::BindingsOf(t);
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if((f.kind != ast.Field.Kind::Member && f.kind != ast.Field.Kind::Method) || ast.Modifier::Static.In(f.modifiers)) {
                 continue;
@@ -136,19 +136,19 @@ public class Members {
         }
         if(Members::strFirst(d)) {
             var Field* named = null;
-            for(var uint i = 0U; i < fields.Len() && named == null; i++) {
+            for(var uint i = 0; i < fields.Len() && named == null; i++) {
                 if(fields.Get(i).name == "Str") {
                     named = fields.Remove(i);
                 }
             }
             if(named == null) {
-                named = Field::New("Str", null, Members::strType(), d, 0U);
+                named = Field::New("Str", null, Members::strType(), d, 0);
             }
             fields.AddFirst(named);
         }
         if(d.kind == ast.Field.Kind::Interface) {
             var ArrList[Method*]* methods = this.Own(t);
-            for(var uint i = 0U; i < methods.Len(); i++) {
+            for(var uint i = 0; i < methods.Len(); i++) {
                 if(methods.Get(i).field == null) {
                     fields.AddLast(Field::New(methods.Get(i).name, null, methods.Get(i).signature, d, ast.Modifier::Virtual.Bit() | ast.Modifier::Public.Bit()));
                 }
@@ -161,7 +161,7 @@ public class Members {
     public fun Field*(Type*, str) FindField = (t, name) {
         for(; t != null; t = this.BaseOf(t)) {
             var ArrList[Field*]* fields = this.OwnFields(t);
-            for(var uint i = 0U; i < fields.Len(); i++) {
+            for(var uint i = 0; i < fields.Len(); i++) {
                 if(fields.Get(i).name == name) {
                     return fields.Get(i);
                 }
@@ -172,12 +172,12 @@ public class Members {
 
     // AllFields answers every instance member and method the declaration t names declares or inherits
     public fun ArrList[Field*]*(Type*) AllFields = (t) {
-        var ArrList[Field*]* all = ArrList::[Field*]New(0U);
+        var ArrList[Field*]* all = ArrList::[Field*]New(0);
         for(; t != null; t = this.BaseOf(t)) {
             var ArrList[Field*]* fields = this.OwnFields(t);
-            for(var uint i = 0U; i < fields.Len(); i++) {
+            for(var uint i = 0; i < fields.Len(); i++) {
                 var bool shadowed = false;
-                for(var uint j = 0U; j < all.Len() && !shadowed; j++) {
+                for(var uint j = 0; j < all.Len() && !shadowed; j++) {
                     shadowed = all.Get(j).name == fields.Get(i).name;
                 }
                 if(!shadowed) {
@@ -190,15 +190,15 @@ public class Members {
 
     // Layout answers every instance member and method the declaration t names has, in the order its instances lay them out: what it inherits first, an override keeping the slot of what it overrides, then what it declares
     public fun ArrList[Field*]*(Type*) Layout = (t) {
-        var ArrList[Field*]* fields = ArrList::[Field*]New(0U);
+        var ArrList[Field*]* fields = ArrList::[Field*]New(0);
         var Type* base = this.BaseOf(t);
         if(base != null) {
             fields = this.Layout(base);
         }
         var ArrList[Field*]* own = this.OwnFields(t);
-        for(var uint i = 0U; i < own.Len(); i++) {
+        for(var uint i = 0; i < own.Len(); i++) {
             var bool replaced = false;
-            for(var uint j = 0U; j < fields.Len() && !replaced; j++) {
+            for(var uint j = 0; j < fields.Len() && !replaced; j++) {
                 if(fields.Get(j).name == own.Get(i).name) {
                     fields.Set(j, own.Get(i));
                     replaced = true;
@@ -218,7 +218,7 @@ public class Members {
 
     // strType answers str(), the type of the Str a struct or enum is given
     static fun Type*() strType = () {
-        return Type.Function::New(null, Type.Primitive::New(null, TokenKind::String), ArrList::[Type*]New(0U));
+        return Type.Function::New(null, Type.Primitive::New(null, TokenKind::String), ArrList::[Type*]New(0));
     }
 
     // SelfType answers the type a declaration's own instances are of
@@ -226,13 +226,13 @@ public class Members {
         var bool tailed = ((d.kind == ast.Field.Kind::Class || d.kind == ast.Field.Kind::Abstract) && d{ast.Decl.Object*}.tailed) || (d.kind == ast.Field.Kind::Struct && d{ast.Decl.Struct*}.tailed);
         var Type* t = Type.Named::New(d.start, d, d.name.value{str}, this.model.Source(d).project.archive);
         if(tailed) {
-            t = Type.Tailed::New(d.start, t, false, 0U);
+            t = Type.Tailed::New(d.start, t, false, 0);
         }
         if(d.generics == null || d.kind == ast.Field.Kind::Alias) {
             return t;
         }
-        var ArrList[Type*]* arguments = ArrList::[Type*]New(0U);
-        for(var uint i = 0U; i < d.generics.Len(); i++) {
+        var ArrList[Type*]* arguments = ArrList::[Type*]New(0);
+        for(var uint i = 0; i < d.generics.Len(); i++) {
             arguments.AddLast(Type.Param::New(d.generics.Get(i).name, d.generics.Get(i), d));
         }
         return Type.Generic::New(d.start, t, arguments);
@@ -262,7 +262,7 @@ public class Members {
 
     // declared adds the instance methods d declares to methods, typed through bindings
     fun void(ast.Decl*, HashMap[ast.Generic*, Type*]*, ArrList[Method*]*) declared = (d, bindings, methods) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f.kind != ast.Field.Kind::Method || ast.Modifier::Static.In(f.modifiers)) {
                 continue;
@@ -277,7 +277,7 @@ public class Members {
 
     // declares reports whether d declares a field named name
     static fun bool(ast.Decl*, str) declares = (d, name) {
-        for(var uint i = 0U; i < d.fields.Len(); i++) {
+        for(var uint i = 0; i < d.fields.Len(); i++) {
             var ast.Field* f = d.fields.Get(i);
             if(f{ast.Decl*} == null && f.name != null && f.name.value{str} == name) {
                 return true;
@@ -292,15 +292,25 @@ public class Members {
             t = t{Type.Tailed*}.inner;
         }
         var ast.Decl* d = Members::DeclOf(t);
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
         if(t == null || t.kind != Type.Kind::Generic || d == null || d.generics == null) {
             return bindings;
         }
         var ArrList[Type*]* arguments = t{Type.Generic*}.arguments;
-        for(var uint i = 0U; i < d.generics.Len() && i < arguments.Len(); i++) {
+        for(var uint i = 0; i < d.generics.Len() && i < arguments.Len(); i++) {
             bindings.Put(d.generics.Get(i), arguments.Get(i));
         }
         return bindings;
+    }
+
+    // IsBitField reports whether f is a member declared with a width
+    public static fun bool(ast.Field*) IsBitField = (f) {
+        return f != null && f.kind == ast.Field.Kind::Member && f{ast.Field.Member*}.width != null;
+    }
+
+    // IsUnion reports whether d is a union
+    public static fun bool(ast.Decl*) IsUnion = (d) {
+        return d != null && d.kind == ast.Field.Kind::Struct && d{ast.Decl.Struct*}.IsUnion();
     }
 
     // DeclOf answers the declaration t names

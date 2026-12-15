@@ -22,11 +22,11 @@ public namespace RuntimeArchive {
     // tables is the runtime source a program replaces with the native tables it calls
     var str$ tables = "stdtables.c";
     // parallel is how many sources compile at once
-    var uint$ parallel = 8U;
+    var uint$ parallel = 8;
 
     // Build answers the path of the runtime under runtime compiled for t into an archive beneath cache, compiling it with zig against pack the first time it is asked for
     public fun (str, Err*)(str, Target, str, str) Build = (cache, t, pack, runtime) {
-        var Process.Result version, Err* err = Process::Run("", Arr::[str]New(2U, "zig", "version"), Zig::Env(cache));
+        var Process.Result version, Err* err = Process::Run("", Arr::[str]New(2, "zig", "version"), Zig::Env(cache));
         if(err != null || version.code != 0) {
             var str prebuilt = Paths::Join(Paths::Join(pack, "lib"), RuntimeArchive::Name);
             if(!FS::Exists(prebuilt)) {
@@ -44,7 +44,7 @@ public namespace RuntimeArchive {
 
     // Bitcode answers the paths of the runtime under runtime compiled for t into bitcode beneath cache, all but the native tables a program replaces, compiling it with zig against pack the first time it is asked for
     public fun (ArrList[str]*, Err*)(str, Target, str, str) Bitcode = (cache, t, pack, runtime) {
-        var Process.Result version, Err* err = Process::Run("", Arr::[str]New(2U, "zig", "version"), Zig::Env(cache));
+        var Process.Result version, Err* err = Process::Run("", Arr::[str]New(2, "zig", "version"), Zig::Env(cache));
         if(err != null) {
             return (null, err);
         } else if(version.code != 0) {
@@ -55,13 +55,13 @@ public namespace RuntimeArchive {
         if(err != null) {
             return (null, err);
         }
-        var ArrList[str]* sources = ArrList::[str]New(0U);
+        var ArrList[str]* sources = ArrList::[str]New(0);
         var Err* listed = RuntimeArchive::list(runtime, "src", ".c", sources);
         if(listed != null) {
             return (null, listed);
         }
-        var ArrList[str]* paths = ArrList::[str]New(0U);
-        for(var uint i = 0U; i < sources.Len(); i++) {
+        var ArrList[str]* paths = ArrList::[str]New(0);
+        for(var uint i = 0; i < sources.Len(); i++) {
             var str name = Paths::Base(sources.Get(i));
             if(name != RuntimeArchive::tables) {
                 paths.AddLast(Paths::Join(entry, RuntimeArchive::output(name, true)));
@@ -72,9 +72,9 @@ public namespace RuntimeArchive {
 
     // CFlags answers the flags C is compiled with for t, against pack's headers
     public fun ArrList[str]*(Target, str) CFlags = (t, pack) {
-        var ArrList[str]* flags = ArrList::[str]New(6U, "-target", t.zig, "-std=gnu11", "-O3", "-fPIC", "-fvisibility=hidden");
+        var ArrList[str]* flags = ArrList::[str]New(6, "-target", t.zig, "-std=gnu11", "-O3", "-fPIC", "-fvisibility=hidden");
         var ArrList[str]* packed = Pack::CFlags(pack);
-        for(var uint i = 0U; i < packed.Len(); i++) {
+        for(var uint i = 0; i < packed.Len(); i++) {
             flags.AddLast(packed.Get(i));
         }
         return flags;
@@ -136,10 +136,10 @@ public namespace RuntimeArchive {
         if(err != null) {
             return StrErr::New("cannot stage runtime sources: " + err.Err());
         }
-        var ArrList[thread[Err*]]* compiling = ArrList::[thread[Err*]]New(0U);
+        var ArrList[thread[Err*]]* compiling = ArrList::[thread[Err*]]New(0);
         var Err* failed = null;
-        var uint waited = 0U;
-        for(var uint i = 0U; i < names.Len(); i++) {
+        var uint waited = 0;
+        for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
             if(!Strs::HasSuffix(name, ".c")) {
                 continue;
@@ -164,13 +164,13 @@ public namespace RuntimeArchive {
 
     // archive archives the objects in dir as Name there
     fun Err*(str, Arr[str]*) archive = (dir, env) {
-        var ArrList[str]* objects = ArrList::[str]New(0U);
+        var ArrList[str]* objects = ArrList::[str]New(0);
         var Err* listed = RuntimeArchive::list(dir, ".", ".o", objects);
         if(listed != null) {
             return listed;
         }
-        var ArrList[str]* ar = ArrList::[str]New(4U, "zig", "ar", "rcs", Paths::Join(dir, RuntimeArchive::Name));
-        for(var uint i = 0U; i < objects.Len(); i++) {
+        var ArrList[str]* ar = ArrList::[str]New(4, "zig", "ar", "rcs", Paths::Join(dir, RuntimeArchive::Name));
+        for(var uint i = 0; i < objects.Len(); i++) {
             ar.AddLast(Paths::Join(dir, objects.Get(i)));
         }
         var Process.Result archived, Err* err = Process::Run("", ar.Arr(), env);
@@ -184,8 +184,8 @@ public namespace RuntimeArchive {
 
     // ccArgs answers zig's arguments compiling source to object with flags, against the runtime's own headers
     fun Arr[str]*(ArrList[str]*, str, str, str) ccArgs = (flags, runtime, source, object) {
-        var ArrList[str]* argv = ArrList::[str]New(3U, "zig", "cc", "-c");
-        for(var uint i = 0U; i < flags.Len(); i++) {
+        var ArrList[str]* argv = ArrList::[str]New(3, "zig", "cc", "-c");
+        for(var uint i = 0; i < flags.Len(); i++) {
             argv.AddLast(flags.Get(i));
         }
         argv.AddLast("-I" + Paths::Join(runtime, "include"));
@@ -211,14 +211,14 @@ public namespace RuntimeArchive {
     fun (str, Err*)(str, ArrList[str]*, str) key = (identity, flags, runtime) {
         var Digest* hash = SHA256::New();
         var str joined = "";
-        for(var uint i = 0U; i < flags.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < flags.Len(); i++) {
+            if(i > 0) {
                 joined = joined + "\0";
             }
             joined = joined + flags.Get(i);
         }
         hash.WriteStr(identity + "\0" + joined + "\0");
-        var ArrList[str]* paths = ArrList::[str]New(0U);
+        var ArrList[str]* paths = ArrList::[str]New(0);
         var Err* listed = RuntimeArchive::list(runtime, "include/zam", ".h", paths);
         if(listed == null) {
             listed = RuntimeArchive::list(runtime, "src", ".c", paths);
@@ -229,7 +229,7 @@ public namespace RuntimeArchive {
         if(listed != null) {
             return ("", listed);
         }
-        for(var uint i = 0U; i < paths.Len(); i++) {
+        for(var uint i = 0; i < paths.Len(); i++) {
             var str bytes, Err* err = FS::ReadFile(Paths::Join(runtime, paths.Get(i)));
             if(err != null) {
                 return ("", err);
@@ -238,7 +238,7 @@ public namespace RuntimeArchive {
             hash.WriteStr(bytes);
         }
         var Arr[byte]* sum = hash.Sum();
-        return (Strs::Slice(Hex::Encode(sum.Arr(), sum.Len()), 0U, 16U), null);
+        return (Strs::Slice(Hex::Encode(sum.Arr(), sum.Len()), 0, 16), null);
     }
 
     // list adds to paths, in order, the files of the runtime's directory dir ending in suffix, by their paths beneath the runtime
@@ -247,11 +247,11 @@ public namespace RuntimeArchive {
         if(err != null) {
             return err;
         }
-        for(var uint i = 0U; i < names.Len(); i++) {
+        for(var uint i = 0; i < names.Len(); i++) {
             if(Strs::HasSuffix(names.Get(i), suffix)) {
                 var str path = dir + "/" + names.Get(i);
                 var uint at = paths.Len();
-                for(; at > 0U && paths.Get(at - 1U) > path; at--) {}
+                for(; at > 0 && paths.Get(at - 1) > path; at--) {}
                 paths.Add(at, path);
             }
         }

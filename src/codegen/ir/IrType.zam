@@ -37,7 +37,7 @@ public class IrType {
         var IrType* t = new(IrType);
         t.kind = kind;
         t.name = "";
-        t.fields = ArrList::[IrType*]New(0U);
+        t.fields = ArrList::[IrType*]New(0);
         return t;
     }
 
@@ -127,14 +127,14 @@ public class IrType {
             }
         }
         var str out = this.returns.Text() + " (";
-        for(var uint i = 0U; i < this.fields.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < this.fields.Len(); i++) {
+            if(i > 0) {
                 out = out + ", ";
             }
             out = out + this.fields.Get(i).Text();
         }
         if(this.variadic) {
-            if(this.fields.Len() > 0U) {
+            if(this.fields.Len() > 0) {
                 out = out + ", ";
             }
             out = out + "...";
@@ -144,12 +144,12 @@ public class IrType {
 
     // Body spells a struct's fields
     public fun str() Body = () {
-        if(this.fields.Len() == 0U) {
+        if(this.fields.Len() == 0) {
             return "{}";
         }
         var str out = "{ ";
-        for(var uint i = 0U; i < this.fields.Len(); i++) {
-            if(i > 0U) {
+        for(var uint i = 0; i < this.fields.Len(); i++) {
+            if(i > 0) {
                 out = out + ", ";
             }
             out = out + this.fields.Get(i).Text();

@@ -1,4 +1,8 @@
 import {
+    std("lang/Flts.zam");
+    std("lang/Ints.zam");
+    std("lang/Psts.zam");
+    std("lang/Uints.zam");
     std("test/Assert.zam");
 }
 
@@ -144,10 +148,10 @@ public namespace NumbersTest {
         e.p32 = 3.5p;
         Assert::[str]Equal("-7 -300 -70000 60000 4000000000", e.i8{str} + " " + e.i16{str} + " " + e.i32{str} + " " + e.u16{str} + " " + e.u32{str});
         Assert::[str]Equal("1.5 0.0999756 0.25 2 0.75 3.5", e.f8{str} + " " + e.f16{str} + " " + e.f32{str} + " " + e.p8{str} + " " + e.p16{str} + " " + e.p32{str});
-        var int16* run = new(int16, 3U);
-        run[1U] = -2;
-        run[2U] = run[1U] * 3;
-        Assert::[str]Equal("-6", run[2U]{str});
+        var int16* run = new(int16, 3);
+        run[1] = -2;
+        run[2] = run[1] * 3;
+        Assert::[str]Equal("-6", run[2]{str});
         free(run);
     }
 
@@ -173,5 +177,18 @@ public namespace NumbersTest {
         var int8 one = 1;
         var int8 big = 100;
         Assert::[str]Equal("minus small other", NumbersTest::name(minus) + " " + NumbersTest::name(one) + " " + NumbersTest::name(big));
+    }
+
+    public fun void(uint, str...) Limits = (argC, argV) {
+        Assert::[str]Equal("127 -128 32767 -32768 2147483647 -2147483648", Ints::Max8{str} + " " + Ints::Min8{str} + " " + Ints::Max16{str} + " " + Ints::Min16{str} + " " + Ints::Max32{str} + " " + Ints::Min32{str});
+        Assert::[str]Equal("255 65535 4294967295", Uints::Max8{str} + " " + Uints::Max16{str} + " " + Uints::Max32{str});
+        var int8 top = Ints::Max8;
+        top++;
+        Assert::True(top == Ints::Min8, "Ints::Max8 does not wrap to Ints::Min8");
+        Assert::True(Flts::Max32 == Flts::Max32 * 1.0 && Flts::Max32 * 2.0 == Flts::Inf{flt32}, "Flts::Max32 is not the largest flt32");
+        Assert::[str]Equal("65504 6.10352e-05 0.000976562", Flts::Max16{str} + " " + Flts::Min16{str} + " " + Flts::Epsilon16{str});
+        Assert::True(Flts::Max8 * 2.0 == Flts::Inf{flt8} && (1.0 + Flts::Epsilon8){flt8} > 1.0, "the flt8 limits are wrong");
+        Assert::[str]Equal("1.67772e+07 5.96046e-08", Psts::Max8{str} + " " + Psts::MinPos8{str});
+        Assert::True(Psts::Max16{pst} == 72057594037927936p && Psts::Max32{pst} > Psts::Max16{pst} && Psts::MinPos32 > 0p, "the posit limits are wrong");
     }
 }

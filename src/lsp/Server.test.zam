@@ -135,9 +135,9 @@ public namespace ServerTest {
             second = ServerTest::published(responses, uri);
         }
         var JSON* summary = second.Get("diagnostics").0;
-        Assert::[uint]Equal(1U, summary.Len());
-        Assert::[str]Equal("{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}", summary.At(0U).Get("range").0.Str());
-        Assert::True(Strs::HasSuffix(summary.At(0U).Get("message").0.AsStr(), "(" + Path::Display(Paths::Join(dir, "Other.zam")) + "[2:1])"), summary.Str());
+        Assert::[uint]Equal(1, summary.Len());
+        Assert::[str]Equal("{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}", summary.At(0).Get("range").0.Str());
+        Assert::True(Strs::HasSuffix(summary.At(0).Get("message").0.AsStr(), "(" + Path::Display(Paths::Join(dir, "Other.zam")) + "[2:1])"), summary.Str());
 
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
         wait(served);
@@ -180,27 +180,27 @@ public namespace ServerTest {
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Strs::Quote(uri) + ",\"languageId\":\"zam\",\"version\":1,\"text\":" + Strs::Quote(main) + "}}}");
         Assert::[str]Equal("[]", ServerTest::published(responses, uri).Get("diagnostics").0.Str());
 
-        var (str, str) local = ServerTest::hovered(client, responses, uri, 5U, 15U);
+        var (str, str) local = ServerTest::hovered(client, responses, uri, 5, 15);
         Assert::True(Strs::Contains(local.0, "var int x = Other::g();") && Strs::Contains(local.0, "Type: `int`"), local.0);
-        Assert::[str]Equal(ServerTest::range(5U, 15U, 5U, 16U), local.1);
-        Assert::[str]Equal("```zam\nstatic fun int() g = ()\n```\n\ng returns \\*one\\*.\n\nType: `int()`", ServerTest::hovered(client, responses, uri, 4U, 27U).0);
-        Assert::[str]Equal("```zam\nnamespace Other {\n    static fun int() g\n}\n```", ServerTest::hovered(client, responses, uri, 4U, 22U).0);
-        Assert::[str]Equal(ServerTest::range(5U, 15U, 5U, 16U), ServerTest::hovered(client, responses, uri, 5U, 16U).1);
-        var (str, str) imported = ServerTest::hovered(client, responses, uri, 0U, 10U);
+        Assert::[str]Equal(ServerTest::range(5, 15, 5, 16), local.1);
+        Assert::[str]Equal("```zam\nstatic fun int() g = ()\n```\n\ng returns \\*one\\*.\n\nType: `int()`", ServerTest::hovered(client, responses, uri, 4, 27).0);
+        Assert::[str]Equal("```zam\nnamespace Other {\n    static fun int() g\n}\n```", ServerTest::hovered(client, responses, uri, 4, 22).0);
+        Assert::[str]Equal(ServerTest::range(5, 15, 5, 16), ServerTest::hovered(client, responses, uri, 5, 16).1);
+        var (str, str) imported = ServerTest::hovered(client, responses, uri, 0, 10);
         Assert::[str]Equal("```zam\nnamespace Other {\n    static fun int() g\n}\n```", imported.0);
-        Assert::[str]Equal(ServerTest::range(0U, 7U, 0U, 18U), imported.1);
-        Assert::[str]Equal("", ServerTest::hovered(client, responses, uri, 1U, 0U).0);
+        Assert::[str]Equal(ServerTest::range(0, 7, 0, 18), imported.1);
+        Assert::[str]Equal("", ServerTest::hovered(client, responses, uri, 1, 0).0);
 
         var str otherURI = Uris::URI(Paths::Join(dir, "Other.zam"));
-        Assert::[str]Equal("{\"uri\":" + Strs::Quote(otherURI) + ",\"range\":" + ServerTest::range(2U, 21U, 2U, 22U) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 4U, 27U, "").Str());
-        var JSON* all = ServerTest::located(client, responses, "textDocument/references", uri, 4U, 16U, ",\"context\":{\"includeDeclaration\":true}");
-        Assert::[uint]Equal(3U, all.Len());
-        Assert::[str]Equal(ServerTest::range(4U, 16U, 4U, 17U), all.At(0U).Get("range").0.Str());
-        Assert::[str]Equal(ServerTest::range(5U, 15U, 5U, 16U), all.At(1U).Get("range").0.Str());
-        Assert::[str]Equal(ServerTest::range(5U, 19U, 5U, 20U), all.At(2U).Get("range").0.Str());
-        Assert::[uint]Equal(2U, ServerTest::located(client, responses, "textDocument/references", uri, 4U, 16U, ",\"context\":{\"includeDeclaration\":false}").Len());
-        Assert::[str]Equal("{\"uri\":" + Strs::Quote(otherURI) + ",\"range\":" + ServerTest::range(0U, 10U, 0U, 15U) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 0U, 10U, "").Str());
-        Assert::True(ServerTest::located(client, responses, "textDocument/definition", uri, 1U, 0U, "").IsNull(), "an empty line names something");
+        Assert::[str]Equal("{\"uri\":" + Strs::Quote(otherURI) + ",\"range\":" + ServerTest::range(2, 21, 2, 22) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 4, 27, "").Str());
+        var JSON* all = ServerTest::located(client, responses, "textDocument/references", uri, 4, 16, ",\"context\":{\"includeDeclaration\":true}");
+        Assert::[uint]Equal(3, all.Len());
+        Assert::[str]Equal(ServerTest::range(4, 16, 4, 17), all.At(0).Get("range").0.Str());
+        Assert::[str]Equal(ServerTest::range(5, 15, 5, 16), all.At(1).Get("range").0.Str());
+        Assert::[str]Equal(ServerTest::range(5, 19, 5, 20), all.At(2).Get("range").0.Str());
+        Assert::[uint]Equal(2, ServerTest::located(client, responses, "textDocument/references", uri, 4, 16, ",\"context\":{\"includeDeclaration\":false}").Len());
+        Assert::[str]Equal("{\"uri\":" + Strs::Quote(otherURI) + ",\"range\":" + ServerTest::range(0, 10, 0, 15) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 0, 10, "").Str());
+        Assert::True(ServerTest::located(client, responses, "textDocument/definition", uri, 1, 0, "").IsNull(), "an empty line names something");
 
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
         wait(served);
@@ -210,17 +210,17 @@ public namespace ServerTest {
 
     // tokenAt answers the type of the semantic token data begins at line and character, or -1 for none
     private fun int(JSON*, uint, uint) tokenAt = (data, line, character) {
-        var uint l = 0U;
-        var uint c = 0U;
-        for(var uint i = 0U; i + 4U < data.Len(); i = i + 5U) {
+        var uint l = 0;
+        var uint c = 0;
+        for(var uint i = 0; i + 4 < data.Len(); i = i + 5) {
             var uint dl = data.At(i).AsInt(){uint};
-            if(dl > 0U) {
-                c = 0U;
+            if(dl > 0) {
+                c = 0;
             }
             l = l + dl;
-            c = c + data.At(i + 1U).AsInt(){uint};
+            c = c + data.At(i + 1).AsInt(){uint};
             if(l == line && c == character) {
-                return data.At(i + 3U).AsInt();
+                return data.At(i + 3).AsInt();
             }
         }
         return -1;
@@ -244,14 +244,14 @@ public namespace ServerTest {
         Assert::[str]Equal("workspace/semanticTokens/refresh", refresh.Get("method").0.AsStr());
 
         var JSON* data = ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/semanticTokens/full\",\"params\":{\"textDocument\":{\"uri\":" + Strs::Quote(uri) + "}}}").Get("result").0.Get("data").0;
-        var Arr[uint]* lines = Arr::[uint]New(10U, 0U, 1U, 2U, 5U, 5U, 6U, 7U, 10U, 10U, 11U);
-        var Arr[uint]* characters = Arr::[uint]New(10U, 10U, 11U, 12U, 10U, 14U, 12U, 12U, 15U, 20U, 24U);
-        var Arr[int]* kinds = Arr::[int]New(10U, 7, 9, 1, 8, 12, 12, 9, 7, 8, 8);
-        for(var uint i = 0U; i < lines.Len(); i++) {
+        var Arr[uint]* lines = Arr::[uint]New(10, 0, 1, 2, 5, 5, 6, 7, 10, 10, 11);
+        var Arr[uint]* characters = Arr::[uint]New(10, 10, 11, 12, 10, 14, 12, 12, 15, 20, 24);
+        var Arr[int]* kinds = Arr::[int]New(10, 7, 9, 1, 8, 12, 12, 9, 7, 8, 8);
+        for(var uint i = 0; i < lines.Len(); i++) {
             Assert::[int]Equal(kinds.Get(i), ServerTest::tokenAt(data, lines.Get(i), characters.Get(i)));
         }
-        Assert::[int]Equal(2, ServerTest::tokenAt(data, 6U, 14U));
-        Assert::[int]Equal(7, ServerTest::tokenAt(data, 11U, 19U));
+        Assert::[int]Equal(2, ServerTest::tokenAt(data, 6, 14));
+        Assert::[int]Equal(7, ServerTest::tokenAt(data, 11, 19));
 
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
         wait(served);
@@ -274,14 +274,14 @@ public namespace ServerTest {
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Strs::Quote(uri) + ",\"languageId\":\"zam\",\"version\":1,\"text\":" + Strs::Quote(main) + "}}}");
         Assert::[str]Equal("[]", ServerTest::published(responses, uri).Get("diagnostics").0.Str());
 
-        var Arr[uint]* characters = Arr::[uint]New(3U, 15U, 17U, 22U);
-        var Arr[str]* ranges = Arr::[str]New(3U, ServerTest::range(6U, 30U, 6U, 31U), ServerTest::range(2U, 17U, 2U, 21U), ServerTest::range(3U, 16U, 3U, 17U));
-        var Arr[str]* types = Arr::[str]New(3U, "Box*", "Box*", "int");
-        for(var uint i = 0U; i < characters.Len(); i++) {
-            var JSON* location = ServerTest::located(client, responses, "textDocument/definition", uri, 7U, characters.Get(i), "");
+        var Arr[uint]* characters = Arr::[uint]New(3, 15, 17, 22);
+        var Arr[str]* ranges = Arr::[str]New(3, ServerTest::range(6, 30, 6, 31), ServerTest::range(2, 17, 2, 21), ServerTest::range(3, 16, 3, 17));
+        var Arr[str]* types = Arr::[str]New(3, "Box*", "Box*", "int");
+        for(var uint i = 0; i < characters.Len(); i++) {
+            var JSON* location = ServerTest::located(client, responses, "textDocument/definition", uri, 7, characters.Get(i), "");
             Assert::[str]Equal(uri, location.Get("uri").0.AsStr());
             Assert::[str]Equal(ranges.Get(i), location.Get("range").0.Str());
-            var (str, str) hover = ServerTest::hovered(client, responses, uri, 7U, characters.Get(i));
+            var (str, str) hover = ServerTest::hovered(client, responses, uri, 7, characters.Get(i));
             Assert::True(Strs::Contains(hover.0, "Type: `" + types.Get(i) + "`"), hover.0);
         }
 
@@ -305,7 +305,7 @@ public namespace ServerTest {
         var Messages.Reader* responses = Messages.Reader::New(back.Reader());
 
         var str ask = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"zam/tests\",\"params\":{\"uri\":";
-        Assert::[str]Equal("[{\"name\":\"\",\"range\":" + ServerTest::range(0U, 17U, 0U, 22U) + "},{\"name\":\"XTest.First\",\"range\":" + ServerTest::range(1U, 34U, 1U, 39U) + "},{\"name\":\"XTest.Second\",\"range\":" + ServerTest::range(4U, 34U, 4U, 40U) + "}]",
+        Assert::[str]Equal("[{\"name\":\"\",\"range\":" + ServerTest::range(0, 17, 0, 22) + "},{\"name\":\"XTest.First\",\"range\":" + ServerTest::range(1, 34, 1, 39) + "},{\"name\":\"XTest.Second\",\"range\":" + ServerTest::range(4, 34, 4, 40) + "}]",
             ServerTest::ask(client, responses, ask + Strs::Quote(Uris::URI(Paths::Join(dir, "X.test.zam"))) + "}}").Get("result").0.Str());
         Assert::[str]Equal("[]", ServerTest::ask(client, responses, ask + Strs::Quote(Uris::URI(Paths::Join(dir, "Main.zam"))) + "}}").Get("result").0.Str());
         Assert::[str]Equal("[]", ServerTest::ask(client, responses, ask + Strs::Quote(Uris::URI(Paths::Join(dir, "Y.test.zam"))) + "}}").Get("result").0.Str());

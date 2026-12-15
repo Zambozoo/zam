@@ -47,7 +47,7 @@ public class Arr[A] {
     // freed.
     public fun void() Delete = () {
         var A* arr = this.arr;
-        this.len = 0U;
+        this.len = 0;
         this.arr = null;
         free(arr);
     }
@@ -59,7 +59,7 @@ public class Arr[A] {
     public fun str() Str = () {
         var str s = "[";
         var str spacer = "";
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             s = s + spacer + this.arr[i]{str};
             spacer = ", ";
         }

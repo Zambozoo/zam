@@ -14,7 +14,7 @@ import {
 public namespace Psts {
     // parsePrecision is how many bits Parse reads a decimal to before it
     // rounds it to a pst.
-    var uint$ parsePrecision = 512U;
+    var uint$ parsePrecision = 512;
     // parseMaxMagnitude and parseMinMagnitude are the powers of ten past which
     // every decimal rounds to Max or MinPos, so Parse need not read it: 2^248
     // is about 10^74.65.
@@ -43,11 +43,11 @@ public namespace Psts {
     public static fun (pst, Err*)(str) Parse = (s) {
         var (int, bool, bool, bool) m = Psts::magnitude(s);
         if(!m.3) {
-            return (bits.Psts::FromBits(0U), StrErr::New("invalid pst " + Strs::Quote(s)));
+            return (bits.Psts::FromBits(0), StrErr::New("invalid pst " + Strs::Quote(s)));
         } else if(!m.2) {
-            return (bits.Psts::FromBits(0U), null);
+            return (bits.Psts::FromBits(0), null);
         }
-        var uint b = 0U;
+        var uint b = 0;
         if(m.0 >= Psts::parseMaxMagnitude) {
             b = bits.Psts::ToBits(bits.Psts::Max);
         } else if(m.0 <= Psts::parseMinMagnitude) {
@@ -55,12 +55,12 @@ public namespace Psts {
         } else {
             var (BigFlt*, bool) f = BigFlt::Parse(s, Psts::parsePrecision);
             if(!f.1) {
-                return (bits.Psts::FromBits(0U), StrErr::New("invalid pst " + Strs::Quote(s)));
+                return (bits.Psts::FromBits(0), StrErr::New("invalid pst " + Strs::Quote(s)));
             }
             return (f.0.ToPst(), null);
         }
         if(m.1) {
-            b = 0U - b;
+            b = 0 - b;
         }
         return (bits.Psts::FromBits(b), null);
     }
@@ -71,7 +71,7 @@ public namespace Psts {
     private static fun (int, bool, bool, bool)(str) magnitude = (s) {
         var (int, bool, bool, bool) out;
         var (byte*, uint) p = Strs::ToBytes(s);
-        var uint i = 0U;
+        var uint i = 0;
         if(i < p.1 && (p.0[i] == '-'{byte} || p.0[i] == '+'{byte})) {
             out.1 = p.0[i] == '-'{byte};
             i++;

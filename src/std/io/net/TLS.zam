@@ -31,7 +31,7 @@ public class TLS {
         // for an empty path, and checks the server's certificate and name
         // unless verify is false.
         public static fun (TLS.Context*, Err*)(str, bool) Client = (caFile, verify) {
-            var uint h = 0U;
+            var uint h = 0;
             var str errStr;
             native(STD_TLS_CLIENT_CONTEXT){void(str, bool, uint*, str*)}(caFile, verify, &h, &errStr);
             return TLS.Context::of(h, errStr);
@@ -40,7 +40,7 @@ public class TLS {
         // Server presents the PEM certificate chain in certFile, proven by the
         // PEM private key in keyFile.
         public static fun (TLS.Context*, Err*)(str, str) Server = (certFile, keyFile) {
-            var uint h = 0U;
+            var uint h = 0;
             var str errStr;
             native(STD_TLS_SERVER_CONTEXT){void(str, str, uint*, str*)}(certFile, keyFile, &h, &errStr);
             return TLS.Context::of(h, errStr);
@@ -48,7 +48,7 @@ public class TLS {
 
         public fun void() Delete = () {
             native(STD_TLS_CONTEXT_FREE){void(uint)}(this.handle);
-            this.handle = 0U;
+            this.handle = 0;
         }
     }
 
@@ -58,7 +58,7 @@ public class TLS {
 
     private static fun (TLS*, Err*)(Socket*, TLS.Context*, str, bool) handshake = (sock, ctx, serverName, server) {
         var (TLS*, Err*) out;
-        var uint h = 0U;
+        var uint h = 0;
         var str errStr;
         native(STD_TLS_HANDSHAKE){void(uint, int, str, bool, uint*, str*)}(ctx.handle, sock.FD(), serverName, server, &h, &errStr);
         out.0 = null;
@@ -126,17 +126,17 @@ public class TLS {
 
     // Close ends the TLS session and closes the socket under it.
     public fun Err*() Close = () {
-        if(this.ssl != 0U) {
+        if(this.ssl != 0) {
             native(STD_TLS_CLOSE){void(uint)}(this.ssl);
-            this.ssl = 0U;
+            this.ssl = 0;
         }
         return this.sock.Close();
     }
 
     public fun void() Delete = () {
-        if(this.ssl != 0U) {
+        if(this.ssl != 0) {
             native(STD_TLS_CLOSE){void(uint)}(this.ssl);
-            this.ssl = 0U;
+            this.ssl = 0;
         }
     }
 }

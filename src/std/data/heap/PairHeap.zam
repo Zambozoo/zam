@@ -6,8 +6,8 @@ import {
 
 // Meldable min max heap of twin pairing heaps sharing their nodes
 public class PairHeap[A] {
-    static var uint$ minSide = 0U;
-    static var uint$ maxSide = 1U;
+    static var uint$ minSide = 0;
+    static var uint$ maxSide = 1;
 
     struct Node[A] {
         // Link is a node's place in one of the two trees. prev is the left
@@ -31,10 +31,10 @@ public class PairHeap[A] {
     }
 
     public fun void(uint, A...) Init = (len, args) {
-        this.len = 0U;
+        this.len = 0;
         this.roots[0] = null;
         this.roots[1] = null;
-        for(var uint i = 0U; i < len; i++) {
+        for(var uint i = 0; i < len; i++) {
             this.Add(args[i]);
         }
     }
@@ -158,7 +158,7 @@ public class PairHeap[A] {
         var Node[A]* n = this.roots[s];
         var A v = n.val;
         this.unlink(n, s);
-        this.unlink(n, 1U - s);
+        this.unlink(n, 1 - s);
         free(n);
         this.len--;
         return v;
@@ -171,18 +171,18 @@ public class PairHeap[A] {
         if(n == null) {
             return;
         }
-        var uint cap = 16U;
+        var uint cap = 16;
         var Node[A]** stack = new(Node[A]*, cap);
-        var uint top = 0U;
+        var uint top = 0;
         for(var Node[A]* c = n; c != null; c = c.links[0].next) {
             if(top == cap) {
-                var Node[A]** grown = new(Node[A]*, cap * 2U);
-                for(var uint i = 0U; i < top; i++) {
+                var Node[A]** grown = new(Node[A]*, cap * 2);
+                for(var uint i = 0; i < top; i++) {
                     grown[i] = stack[i];
                 }
                 free(stack);
                 stack = grown;
-                cap = cap * 2U;
+                cap = cap * 2;
             }
             stack[top] = c;
             top++;
@@ -190,19 +190,19 @@ public class PairHeap[A] {
                 break;
             }
         }
-        for(; top > 0U;) {
+        for(; top > 0;) {
             top--;
             var Node[A]* m = stack[top];
             mark(m.val);
             for(var Node[A]* c = m.links[0].child; c != null; c = c.links[0].next) {
                 if(top == cap) {
-                    var Node[A]** grown = new(Node[A]*, cap * 2U);
-                    for(var uint i = 0U; i < top; i++) {
+                    var Node[A]** grown = new(Node[A]*, cap * 2);
+                    for(var uint i = 0; i < top; i++) {
                         grown[i] = stack[i];
                     }
                     free(stack);
                     stack = grown;
-                    cap = cap * 2U;
+                    cap = cap * 2;
                 }
                 stack[top] = c;
                 top++;
@@ -224,15 +224,15 @@ public class PairHeap[A] {
 
     // nodes returns every node, which the caller frees.
     private fun Node[A]**() nodes = () {
-        var Node[A]** out = new(Node[A]*, this.len + 1U);
-        var Node[A]** stack = new(Node[A]*, this.len + 1U);
-        var uint count = 0U;
-        var uint top = 0U;
+        var Node[A]** out = new(Node[A]*, this.len + 1);
+        var Node[A]** stack = new(Node[A]*, this.len + 1);
+        var uint count = 0;
+        var uint top = 0;
         if(this.roots[0] != null) {
             stack[0] = this.roots[0];
-            top = 1U;
+            top = 1;
         }
-        for(; top > 0U;) {
+        for(; top > 0;) {
             top--;
             var Node[A]* n = stack[top];
             out[count] = n;
@@ -257,34 +257,34 @@ public class PairHeap[A] {
     public fun void(A) Add = (v) {
         var Node[A]* n = new(Node[A]);
         n.val = v;
-        this.roots[0] = this.link(this.roots[0], n, 0U);
-        this.roots[1] = this.link(this.roots[1], n, 1U);
+        this.roots[0] = this.link(this.roots[0], n, 0);
+        this.roots[1] = this.link(this.roots[1], n, 1);
         this.len++;
     }
 
     public fun A() GetMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("PairHeap is empty");
         }
         return this.roots[PairHeap::minSide].val;
     }
 
     public fun A() GetMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("PairHeap is empty");
         }
         return this.roots[PairHeap::maxSide].val;
     }
 
     public fun A() RemoveMin = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("PairHeap is empty");
         }
         return this.removeRoot(PairHeap::minSide);
     }
 
     public fun A() RemoveMax = () {
-        if(this.len == 0U) {
+        if(this.len == 0) {
             System::Panic("PairHeap is empty");
         }
         return this.removeRoot(PairHeap::maxSide);
@@ -295,12 +295,12 @@ public class PairHeap[A] {
         if(other{void*} == this{void*}) {
             System::Panic("PairHeap merged with itself");
         }
-        this.roots[0] = this.link(this.roots[0], other.roots[0], 0U);
-        this.roots[1] = this.link(this.roots[1], other.roots[1], 1U);
+        this.roots[0] = this.link(this.roots[0], other.roots[0], 0);
+        this.roots[1] = this.link(this.roots[1], other.roots[1], 1);
         this.len = this.len + other.len;
         other.roots[0] = null;
         other.roots[1] = null;
-        other.len = 0U;
+        other.len = 0;
     }
 
     public fun void() Clear = () {
@@ -311,7 +311,7 @@ public class PairHeap[A] {
     public fun Arr[A]*() Arr = () {
         var Node[A]** ns = this.nodes();
         var A* a = new(A, this.len);
-        for(var uint i = 0U; i < this.len; i++) {
+        for(var uint i = 0; i < this.len; i++) {
             a[i] = ns[i].val;
         }
         free(ns);
@@ -323,7 +323,7 @@ public class PairHeap[A] {
     public fun Iter[A]*() Iter = () {
         var Iter[A]* i = new(Iter[A]);
         i.items = this.Arr();
-        i.i = 0U;
+        i.i = 0;
         return i;
     }
 
@@ -338,8 +338,8 @@ public class PairHeap[A] {
         var uint len = this.len;
         this.roots[0] = null;
         this.roots[1] = null;
-        this.len = 0U;
-        for(var uint i = 0U; i < len; i++) {
+        this.len = 0;
+        for(var uint i = 0; i < len; i++) {
             free(ns[i]);
         }
         free(ns);
@@ -372,7 +372,7 @@ public class PairHeap[A] {
 
         public fun (A, bool)() Prev = () {
             var (A, bool) p;
-            if(this.i == 0U) {
+            if(this.i == 0) {
                 p.1 = false;
                 return p;
             }

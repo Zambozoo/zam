@@ -1,10 +1,10 @@
 // Limits of uint and operations on its bits
 public namespace Uints {
     public var uint$ Max = 18446744073709551615U;
-    // Max8, Max16 and Max32 are the most an unsigned 8, 16 and 32 bits hold
-    public var uint$ Max8 = 255U;
-    public var uint$ Max16 = 65535U;
-    public var uint$ Max32 = 4294967295U;
+    // Max8, Max16 and Max32 are the most a byte, uint16 and uint32 hold.
+    public var byte$ Max8 = 255;
+    public var uint16$ Max16 = 65535;
+    public var uint32$ Max32 = 4294967295;
 
     // Ones counts the set bits of x.
     public static fun uint(uint) Ones = (x) {
@@ -31,19 +31,19 @@ public namespace Uints {
 
     // Len is the number of bits needed to hold x, 0 for zero.
     public static fun uint(uint) Len = (x) {
-        return 64U - Uints::LeadingZeros(x);
+        return 64 - Uints::LeadingZeros(x);
     }
 
     public static fun uint(uint, uint) RotateLeft = (x, k) {
-        k = k % 64U;
-        if(k == 0U) {
+        k = k % 64;
+        if(k == 0) {
             return x;
         }
-        return (x << k) | (x >> (64U - k));
+        return (x << k) | (x >> (64 - k));
     }
 
     public static fun uint(uint, uint) RotateRight = (x, k) {
-        return Uints::RotateLeft(x, 64U - k % 64U);
+        return Uints::RotateLeft(x, 64 - k % 64);
     }
 
     public static fun uint(uint) ReverseBytes = (x) {
@@ -54,25 +54,25 @@ public namespace Uints {
 
     // Reverse returns x with its bits in reverse order.
     public static fun uint(uint) Reverse = (x) {
-        x = ((x >> 1U) & 6148914691236517205U) | ((x & 6148914691236517205U) << 1U);
-        x = ((x >> 2U) & 3689348814741910323U) | ((x & 3689348814741910323U) << 2U);
-        x = ((x >> 4U) & 1085102592571150095U) | ((x & 1085102592571150095U) << 4U);
+        x = ((x >> 1) & 6148914691236517205) | ((x & 6148914691236517205) << 1);
+        x = ((x >> 2) & 3689348814741910323) | ((x & 3689348814741910323) << 2);
+        x = ((x >> 4) & 1085102592571150095) | ((x & 1085102592571150095) << 4);
         return Uints::ReverseBytes(x);
     }
 
     public static fun bool(uint) IsPowerOfTwo = (x) {
-        return x != 0U && (x & (x - 1U)) == 0U;
+        return x != 0 && (x & (x - 1)) == 0;
     }
 
     // NextPowerOfTwo returns the least power of two not below x, 1 for zero
     // and 0 when it does not fit.
     public static fun uint(uint) NextPowerOfTwo = (x) {
-        if(x <= 1U) {
-            return 1U;
+        if(x <= 1) {
+            return 1;
         }
-        var uint n = Uints::Len(x - 1U);
-        if(n == 64U) {
-            return 0U;
+        var uint n = Uints::Len(x - 1);
+        if(n == 64) {
+            return 0;
         }
         return 1U << n;
     }

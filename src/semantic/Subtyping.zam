@@ -59,7 +59,7 @@ public class Subtyping {
         if(xs.Len() != ys.Len()) {
             return false;
         }
-        for(var uint i = 0U; i < xs.Len(); i++) {
+        for(var uint i = 0; i < xs.Len(); i++) {
             if(!this.Equal(xs.Get(i), ys.Get(i))) {
                 return false;
             }
@@ -88,7 +88,7 @@ public class Subtyping {
                     return false;
                 }
                 var ArrList[Type*]* bounds = this.bounds(g);
-                for(var uint i = 0U; i < bounds.Len(); i++) {
+                for(var uint i = 0; i < bounds.Len(); i++) {
                     if(!this.Is(bounds.Get(i), target)) {
                         return false;
                     }
@@ -122,7 +122,7 @@ public class Subtyping {
             return "";
         }
         var HashMap[ast.Generic*, Type*]* bindings = Subtyping::bind(generics, arguments);
-        for(var uint i = 0U; i < generics.Len(); i++) {
+        for(var uint i = 0; i < generics.Len(); i++) {
             var ast.Generic* g = generics.Get(i);
             var Type* argument = arguments.Get(i);
             var str prefix = "type argument " + argument.Text() + " for " + g.name.value{str};
@@ -133,7 +133,7 @@ public class Subtyping {
                 continue;
             }
             var ArrList[Type*]* bounds = this.bounds(g);
-            for(var uint j = 0U; j < bounds.Len(); j++) {
+            for(var uint j = 0; j < bounds.Len(); j++) {
                 var Type* bound = bounds.Get(j).Instantiate(bindings, bounds.Get(j).at);
                 if(g.bound == ast.Generic.Bound::Upper && !this.Is(argument, bound)) {
                     return prefix + " is not a subtype of " + bound.Text();
@@ -161,7 +161,7 @@ public class Subtyping {
             return false;
         }
         var ArrList[Type*]* bounds = this.bounds(target{Type.Param*}.param);
-        for(var uint i = 0U; i < bounds.Len(); i++) {
+        for(var uint i = 0; i < bounds.Len(); i++) {
             if(!this.Is(sub, bounds.Get(i))) {
                 return false;
             }
@@ -180,7 +180,7 @@ public class Subtyping {
         } else if(Subtyping::isConst(sub.returns) != Subtyping::isConst(f.returns) || !this.Is(sub.returns, f.returns)) {
             return false;
         }
-        for(var uint i = 0U; i < sub.parameters.Len(); i++) {
+        for(var uint i = 0; i < sub.parameters.Len(); i++) {
             var Type* mine = sub.parameters.Get(i);
             var Type* theirs = f.parameters.Get(i);
             if(Subtyping::isConst(mine) != Subtyping::isConst(theirs) || !this.Is(theirs, mine)) {
@@ -240,7 +240,7 @@ public class Subtyping {
     // implements reports whether the class t names has every instance method the interface iface names asks for
     fun bool(Type*, Type*) implements = (t, iface) {
         var ArrList[Members.Method*]* wanted = this.members.Own(iface);
-        for(var uint k = 0U; k < wanted.Len(); k++) {
+        for(var uint k = 0; k < wanted.Len(); k++) {
             var Members.Method* have = this.members.Find(t, wanted.Get(k).name);
             if(have == null || !this.Is(have.signature, wanted.Get(k).signature)) {
                 return false;
@@ -251,11 +251,11 @@ public class Subtyping {
 
     // bounds answers the types g is bounded by
     fun ArrList[Type*]*(ast.Generic*) bounds = (g) {
-        var ArrList[Type*]* bounds = ArrList::[Type*]New(0U);
+        var ArrList[Type*]* bounds = ArrList::[Type*]New(0);
         if(g.bounds == null) {
             return bounds;
         }
-        for(var uint i = 0U; i < g.bounds.Len(); i++) {
+        for(var uint i = 0; i < g.bounds.Len(); i++) {
             var Type* b = this.model.TypeOf(g.bounds.Get(i));
             if(b != null) {
                 bounds.AddLast(b);
@@ -266,8 +266,8 @@ public class Subtyping {
 
     // bind answers each of generics bound to the argument in its place
     static fun HashMap[ast.Generic*, Type*]*(ArrList[ast.Generic*]*, ArrList[Type*]*) bind = (generics, arguments) {
-        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0U);
-        for(var uint i = 0U; i < generics.Len() && i < arguments.Len(); i++) {
+        var HashMap[ast.Generic*, Type*]* bindings = HashMap::[ast.Generic*, Type*]New(0);
+        for(var uint i = 0; i < generics.Len() && i < arguments.Len(); i++) {
             bindings.Put(generics.Get(i), arguments.Get(i));
         }
         return bindings;

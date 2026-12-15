@@ -23,7 +23,7 @@ public class Overlay {
         var Overlay* o = new(Overlay);
         o.inner = inner;
         o.lock = Mutex::New();
-        o.buffers = HashMap::[str, str]New(0U);
+        o.buffers = HashMap::[str, str]New(0);
         o.stdRoot = "";
         return o;
     }
@@ -114,6 +114,6 @@ public class Overlay {
             return ("", "", false);
         }
         var str root = Paths::Dir(projectFile);
-        return (Path::Std + Strs::Slice(path, Strs::ByteLen(root) + 1U, Strs::ByteLen(path)), root, true);
+        return (Path::Std + Strs::Slice(path, Strs::ByteLen(root) + 1, Strs::ByteLen(path)), root, true);
     }
 }
