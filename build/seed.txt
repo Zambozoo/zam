@@ -1,9 +1,9 @@
 # The published release the compiler is built by, and the SHA-256 of each of its
 # archives, as the release's checksums.txt lists them.
-version v0.1.24
-1a923f0107a12b6b4f3c75ecc450939bb94c985305c9715a28d9f22d3959d0ff  zam-v0.1.24-darwin-amd64.tar.gz
-248965d9249bfe721b05a2598b517481c13a0ff67e4bfbe88bc5fd1f373a193f  zam-v0.1.24-darwin-arm64.tar.gz
-4c430a4cce0e2af87e6fd7e371488375941b0b667e3579f93ebed2473e63a0a3  zam-v0.1.24-linux-amd64.tar.gz
-e830adde0ce06ddc56648ebc146da392c94928856ee3f01156d778b9576a8c11  zam-v0.1.24-linux-arm64.tar.gz
-f080b660d003e90cc28a84e5613adcacefd79fa9c04d6492e7a1e05b993e7deb  zam-v0.1.24-windows-amd64.zip
-b684779a378bd0e570c922fe22b5f5a64144629c0ea6b5dfdf5bbbf6f77f12bb  zam-v0.1.24-windows-arm64.zip
+version v0.1.25
+83ecbea28d45d9de950143e2f640042d055b39604fdc43068fb1236ba35eb18f  zam-v0.1.25-darwin-amd64.tar.gz
+47eef06ac466ad8e74fd24c12d2f4e1a7120d8e16f4dc36f410f3601579d1b49  zam-v0.1.25-darwin-arm64.tar.gz
+21aefe00b8897cc22bb50d23879203332a61a4411fc5f7d3cdb846f0e3a6d666  zam-v0.1.25-linux-amd64.tar.gz
+006d6b32e6c958e82f34a7792dc77f8e10edb2ee5ce482ea1227b3801268e841  zam-v0.1.25-linux-arm64.tar.gz
+e039e2e3fabf5df396545ab036a71f0f551bf1ccd165b48104e4d35ef3e600e6  zam-v0.1.25-windows-amd64.zip
+22c3bb146062447c2234661063093b510c0cc2a66a047b4a166d1cefacbf92ad  zam-v0.1.25-windows-arm64.zip
