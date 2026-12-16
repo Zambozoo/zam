@@ -2,7 +2,7 @@ import {
     io = std("io/Paths.zam");
     std("io/local/FS.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // Paths reads the paths a command line is written with
@@ -11,7 +11,7 @@ public namespace Paths {
 
     // Parse answers the absolute slash path p names, written in the system's form
     public fun (str, Err*)(str) Parse = (p) {
-        if(Strs::HasPrefix(p, standardPrefix)) {
+        if(Str::HasPrefix(p, standardPrefix)) {
             return (p, null);
         }
         var str slashed = FS::ToSlash(p);

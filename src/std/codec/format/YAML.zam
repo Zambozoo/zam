@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // YAML value over libyaml, which owns the document. Plain scalars resolve
@@ -222,7 +222,7 @@ public class YAML {
         if(this.Len() == 0) {
             return Arr::[str]New(0, new(str, 0)...);
         }
-        return Strs::Split(joined, 0{byte});
+        return Str::Split(joined, 0{byte});
     }
 
     // Set sets a mapping's value for a key to a copy of v.

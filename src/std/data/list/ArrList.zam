@@ -1,6 +1,5 @@
 import {
     "../../lang/System.zam";
-    "../../lang/Arrs.zam";
     "../../lang/Arr.zam";
 }
 
@@ -47,11 +46,11 @@ public class ArrList[A] {
         var uint newStart = newCap / 4;
         var A* a = new(A, newCap);
         if(this.start + this.len <= this.cap) {
-            Arrs::[A]Copy(this.len, this.arr + this.start, a + newStart);
+            Arr::[A]Copy(this.len, this.arr + this.start, a + newStart);
         } else {
             var uint firstCount = this.cap - this.start;
-            Arrs::[A]Copy(firstCount, this.arr + this.start, a + newStart);
-            Arrs::[A]Copy(this.len - firstCount, this.arr, a + newStart + firstCount);
+            Arr::[A]Copy(firstCount, this.arr + this.start, a + newStart);
+            Arr::[A]Copy(this.len - firstCount, this.arr, a + newStart + firstCount);
         }
         // Mark reads arr, cap and start apart, so a collection between the
         // stores below may walk the wrong range of either buffer. The old one
@@ -151,7 +150,7 @@ public class ArrList[A] {
         // walks once it has moved out of the slot it was in.
         this.len++;
         if(srcPhys + count <= this.cap && dstPhys + count <= this.cap) {
-            Arrs::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
+            Arr::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
         } else {
             for(var uint j = this.len - 1; j > i; j--) {
                 this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j - 1) % this.cap];
@@ -194,7 +193,7 @@ public class ArrList[A] {
         var uint dstPhys = (this.start + i) % this.cap;
         var uint count = this.len - i - 1;
         if(srcPhys + count <= this.cap && dstPhys + count <= this.cap) {
-            Arrs::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
+            Arr::[A]Copy(count, this.arr + srcPhys, this.arr + dstPhys);
         } else {
             for(var uint j = i; j + 1 < this.len; j++) {
                 this.arr[(this.start + j) % this.cap] = this.arr[(this.start + j + 1) % this.cap];
@@ -262,8 +261,8 @@ public class ArrList[A] {
             first = this.len;
         }
         var A* tail = &(this.arr[this.start]);
-        Arrs::[A]MarkAll(first, tail);
-        Arrs::[A]MarkAll(this.len - first, this.arr);
+        Arr::[A]MarkAll(first, tail);
+        Arr::[A]MarkAll(this.len - first, this.arr);
     }
 
     private class Iter[A] {

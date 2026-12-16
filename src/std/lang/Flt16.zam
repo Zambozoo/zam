@@ -1,0 +1,33 @@
+// Limits and special values of flt16, an IEEE 754 half
+public namespace Flt16 {
+    // Max is the largest finite flt16.
+    public var flt16$ Max = 65504.0;
+    // Min is the smallest positive normal flt16.
+    public var flt16$ Min = 6.103515625e-5;
+    // Epsilon is the gap between 1 and the next flt16 above it.
+    public var flt16$ Epsilon = 0.0009765625;
+    public var flt16$ Inf = Flt16::FromBits(31744);
+    public var flt16$ NegInf = Flt16::FromBits(64512);
+    // NaN is a quiet NaN, which compares unequal to everything, itself too.
+    public var flt16$ NaN = Flt16::FromBits(32256);
+
+    // Bits is a flt16 and its bits, each read as the other.
+    union Bits {
+        var flt16 f;
+        var uint16 u;
+    }
+
+    // FromBits returns the flt16 whose bits are u.
+    public static fun flt16(uint16) FromBits = (u) {
+        var Flt16.Bits b;
+        b.u = u;
+        return b.f;
+    }
+
+    // ToBits returns the bits of f.
+    public static fun uint16(flt16) ToBits = (f) {
+        var Flt16.Bits b;
+        b.f = f;
+        return b.u;
+    }
+}

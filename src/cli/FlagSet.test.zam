@@ -1,7 +1,7 @@
 import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Flag.zam";
     "FlagSet.zam";
@@ -12,7 +12,7 @@ public namespace FlagSetTest {
         if(line == "") {
             return Arr::[str]New(0, new(str, 1)...);
         }
-        return Strs::Split(line, ' '{byte});
+        return Str::Split(line, ' '{byte});
     }
 
     private fun FlagSet*() build = () {
@@ -29,7 +29,7 @@ public namespace FlagSetTest {
     private fun void(FlagSet*, str, str) fails = (fs, line, want) {
         var bool _, Err* err = fs.Parse(FlagSetTest::argv(line));
         if(Assert::True(err != null, line + " was accepted")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -120,10 +120,10 @@ public namespace FlagSetTest {
         fs.Bool("verbose", "v", false, "verbose");
         fs.Int("gc-markers", "", 0, "markers");
         fs.Size("stack-size", "s", 524288, "stack");
-        var str want = "  -o, --output string" + Strs::Repeat(" ", 5) + "output file (default \"out\")\n" +
-            "  -v, --verbose" + Strs::Repeat(" ", 11) + "verbose\n" +
-            "      --gc-markers int" + Strs::Repeat(" ", 4) + "markers\n" +
-            "  -s, --stack-size size" + Strs::Repeat(" ", 3) + "stack (default 512KB)\n";
+        var str want = "  -o, --output string" + Str::Repeat(" ", 5) + "output file (default \"out\")\n" +
+            "  -v, --verbose" + Str::Repeat(" ", 11) + "verbose\n" +
+            "      --gc-markers int" + Str::Repeat(" ", 4) + "markers\n" +
+            "  -s, --stack-size size" + Str::Repeat(" ", 3) + "stack (default 512KB)\n";
         Assert::[str]Equal(want, fs.Usages());
     }
 }

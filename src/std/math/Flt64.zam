@@ -1,11 +1,11 @@
 import {
-    bits = "../lang/Flts.zam";
-    "../lang/Strs.zam";
+    bits = "../lang/Flt64.zam";
+    "../lang/Str.zam";
     "BigInt.zam";
 }
 
 // Mathematical functions and constants of flt, through the C library.
-public namespace Flts {
+public namespace Flt64 {
     public var flt$ Pi = 3.141592653589793;
     public var flt$ Tau = 6.283185307179586;
     public var flt$ E = 2.718281828459045;
@@ -146,26 +146,26 @@ public namespace Flts {
     // IsInf reports whether x is an infinity of the given sign, either one
     // for a sign of zero.
     public static fun bool(flt, int) IsInf = (x, sign) {
-        return (sign >= 0 && x == bits.Flts::Inf) || (sign <= 0 && x == bits.Flts::NegInf);
+        return (sign >= 0 && x == bits.Flt64::Inf) || (sign <= 0 && x == bits.Flt64::NegInf);
     }
 
     public static fun bool(flt) IsFinite = (x) {
-        return !Flts::IsNaN(x) && !Flts::IsInf(x, 0);
+        return !Flt64::IsNaN(x) && !Flt64::IsInf(x, 0);
     }
 
     // SignBit reports whether the sign bit of x is set, as it is for -0.
     public static fun bool(flt) SignBit = (x) {
-        return (bits.Flts::ToBits(x) >> 63) == 1;
+        return (bits.Flt64::ToBits(x) >> 63) == 1;
     }
 
     // CopySign returns x with the sign of s.
     public static fun flt(flt, flt) CopySign = (x, s) {
-        var uint m = bits.Flts::ToBits(x) & 9223372036854775807;
-        return bits.Flts::FromBits(m | (bits.Flts::ToBits(s) & 9223372036854775808U));
+        var uint m = bits.Flt64::ToBits(x) & 9223372036854775807;
+        return bits.Flt64::FromBits(m | (bits.Flt64::ToBits(s) & 9223372036854775808U));
     }
 
     public static fun flt(flt) Abs = (x) {
-        return bits.Flts::FromBits(bits.Flts::ToBits(x) & 9223372036854775807);
+        return bits.Flt64::FromBits(bits.Flt64::ToBits(x) & 9223372036854775807);
     }
 
     // Sign returns -1, 0 or 1 by the sign of x, and 0 for NaN.
@@ -197,7 +197,7 @@ public namespace Flts {
 
     // Clamp returns x held within [lo, hi].
     public static fun flt(flt, flt, flt) Clamp = (x, lo, hi) {
-        return Flts::Min(Flts::Max(x, lo), hi);
+        return Flt64::Min(Flt64::Max(x, lo), hi);
     }
 
     // Lerp returns the point t of the way from a to b.
@@ -286,18 +286,18 @@ public namespace Flts {
     }
 
     public static fun flt(flt) ToRadians = (degrees) {
-        return degrees * Flts::Pi / 180.0;
+        return degrees * Flt64::Pi / 180.0;
     }
 
     public static fun flt(flt) ToDegrees = (radians) {
-        return radians * 180.0 / Flts::Pi;
+        return radians * 180.0 / Flt64::Pi;
     }
 
     // Fixed writes f in decimal with digits digits after the point, rounded
     // from f's exact value to the nearest, a tie to the even digit: NaN, +Inf
     // or -Inf for those, and a minus sign for any negative f, zero too.
     public static fun str(flt, uint) Fixed = (f, digits) {
-        var uint u = bits.Flts::ToBits(f);
+        var uint u = bits.Flt64::ToBits(f);
         var bool negative = (u >> 63) != 0;
         var uint exponent = (u >> 52) & 2047;
         var uint mantissa = u & 4503599627370495;
@@ -327,11 +327,11 @@ public namespace Flts {
         }
         var str s = rounded.Str();
         if(digits > 0) {
-            for(; Strs::ByteLen(s) <= digits;) {
+            for(; Str::ByteLen(s) <= digits;) {
                 s = "0" + s;
             }
-            var uint point = Strs::ByteLen(s) - digits;
-            s = Strs::Slice(s, 0, point) + "." + Strs::Slice(s, point, Strs::ByteLen(s));
+            var uint point = Str::ByteLen(s) - digits;
+            s = Str::Slice(s, 0, point) + "." + Str::Slice(s, point, Str::ByteLen(s));
         }
         if(negative) {
             return "-" + s;

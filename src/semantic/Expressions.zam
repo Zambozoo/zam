@@ -1,7 +1,7 @@
 import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Token.zam";
     "../syntax/TokenKind.zam";
     ast = "../syntax/ast/*";
@@ -1146,7 +1146,7 @@ public class Expressions {
 
     // index answers the element a tuple selection written as s names
     static fun (uint, bool)(str) index = (s) {
-        var (byte*, uint) b = Strs::ToBytes(s);
+        var (byte*, uint) b = Str::ToBytes(s);
         if(b.1 == 0 || (b.1 > 1 && b.0[0] == '0'{byte})) {
             return (0, false);
         }

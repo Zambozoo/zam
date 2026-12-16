@@ -1,6 +1,6 @@
 import {
     std("codec/text/UTF8.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
 }
 
@@ -74,6 +74,6 @@ public namespace UTF8Test {
     }
 
     public fun void(uint, str...) Replacement = (argC, argV) {
-        Assert::[char]Equal(UTF8::Replacement, Strs::Chars(Strs::FromBytes(UTF8Test::bytes(3, 97, 255, 98), 3)).Get(1));
+        Assert::[char]Equal(UTF8::Replacement, Str::Char(Str::FromBytes(UTF8Test::bytes(3, 97, 255, 98), 3)).Get(1));
     }
 }

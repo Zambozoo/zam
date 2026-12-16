@@ -3,7 +3,7 @@ import {
     std("io/Paths.zam");
     std("io/local/FS.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Target.zam";
@@ -31,10 +31,10 @@ public namespace RuntimeArchiveTest {
         if(!Assert::True(err == null, err == null ? "" : err.Err())) {
             return;
         }
-        Assert::True(Strs::HasPrefix(archive, cache) && Strs::HasSuffix(archive, "/" + RuntimeArchive::Name), archive);
+        Assert::True(Str::HasPrefix(archive, cache) && Str::HasSuffix(archive, "/" + RuntimeArchive::Name), archive);
         var str bytes;
         bytes, err = FS::ReadFile(archive);
-        Assert::True(err == null && Strs::HasPrefix(bytes, "!<arch>\n"), "the archive opens with no ar magic");
+        Assert::True(err == null && Str::HasPrefix(bytes, "!<arch>\n"), "the archive opens with no ar magic");
 
         var str again;
         again, err = RuntimeArchive::Build(cache, host, pack, runtime);
@@ -63,8 +63,8 @@ public namespace RuntimeArchiveTest {
         Assert::True(bitcode.Len() > 0, "the runtime compiles to no bitcode");
         for(var uint i = 0; i < bitcode.Len(); i++) {
             var str path = bitcode.Get(i);
-            Assert::True(Strs::HasPrefix(path, cache) && Strs::HasSuffix(path, ".bc") && FS::Exists(path), path);
-            Assert::False(Strs::HasSuffix(path, "/stdtables.bc"), "the bitcode holds the native tables a program replaces");
+            Assert::True(Str::HasPrefix(path, cache) && Str::HasSuffix(path, ".bc") && FS::Exists(path), path);
+            Assert::False(Str::HasSuffix(path, "/stdtables.bc"), "the bitcode holds the native tables a program replaces");
         }
 
         var ArrList[str]* again;

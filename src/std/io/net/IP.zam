@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // IPv4 or IPv6 address, held as its 16 bytes in two big-endian words, an
@@ -36,7 +36,7 @@ public struct IP {
             out.1 = StrErr::New(host + ": " + errStr);
             return out;
         }
-        var Arr[str]* texts = Strs::Split(joined, 0{byte});
+        var Arr[str]* texts = Str::Split(joined, 0{byte});
         out.0 = Arr::[IP]New(texts.Len(), new(IP, texts.Len())...);
         for(var uint i = 0; i < texts.Len(); i++) {
             out.0.Set(i, IP::Parse(texts.Get(i)).0);

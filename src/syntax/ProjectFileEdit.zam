@@ -5,7 +5,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Project.zam";
 }
 
@@ -13,11 +13,11 @@ import {
 public namespace ProjectFileEdit {
     namespace Errs {
         public fun Err*(str) NotMapping = (key) {
-            return StrErr::New(Strs::Quote(key) + " is not a mapping");
+            return StrErr::New(Str::Quote(key) + " is not a mapping");
         }
 
         public fun Err*(str) Unterminated = (key) {
-            return StrErr::New(Strs::Quote(key) + " is a flow mapping with no end");
+            return StrErr::New(Str::Quote(key) + " is a flow mapping with no end");
         }
     }
 
@@ -84,17 +84,17 @@ public namespace ProjectFileEdit {
         var str text = ProjectFileEdit::joined(lines, "\n");
         var uint start = 0;
         for(var uint j = 0; j < i; j++) {
-            start = start + Strs::ByteLen(lines.Get(j)) + 1;
+            start = start + Str::ByteLen(lines.Get(j)) + 1;
         }
-        var uint colon, bool _ = Strs::Index(lines.Get(i), ":");
-        var uint brace, bool _ = Strs::Index(Strs::Slice(lines.Get(i), colon, Strs::ByteLen(lines.Get(i))), "{");
+        var uint colon, bool _ = Str::Index(lines.Get(i), ":");
+        var uint brace, bool _ = Str::Index(Str::Slice(lines.Get(i), colon, Str::ByteLen(lines.Get(i))), "{");
         start = start + colon + brace;
         var uint end, bool ok = ProjectFileEdit::flowEnd(text, start);
         if(!ok) {
             return (null, Errs::Unterminated(key));
         }
 
-        var YAML* parsed, Err* err = YAML::Parse(Strs::Slice(text, start, end));
+        var YAML* parsed, Err* err = YAML::Parse(Str::Slice(text, start, end));
         if(err != null) {
             return (null, err);
         }
@@ -122,8 +122,8 @@ public namespace ProjectFileEdit {
             m.Set(d.pkg, fields);
         }
 
-        var str encoded = ProjectFileEdit::oneLine(Strs::TrimSpace(m.Encode()));
-        return (ProjectFileEdit::lines(Strs::Slice(text, 0, start) + encoded + Strs::Slice(text, end, Strs::ByteLen(text))), null);
+        var str encoded = ProjectFileEdit::oneLine(Str::TrimSpace(m.Encode()));
+        return (ProjectFileEdit::lines(Str::Slice(text, 0, start) + encoded + Str::Slice(text, end, Str::ByteLen(text))), null);
     }
 
     // fields sets the repo and hash d has set on the mapping m
@@ -138,7 +138,7 @@ public namespace ProjectFileEdit {
 
     // flowEnd answers the offset just past the flow collection
     fun (uint, bool)(str, uint) flowEnd = (text, start) {
-        var (byte*, uint) b = Strs::ToBytes(text);
+        var (byte*, uint) b = Str::ToBytes(text);
         var uint depth = 0;
         for(var uint i = start; i < b.1; i++) {
             var byte c = b.0[i];
@@ -175,22 +175,22 @@ public namespace ProjectFileEdit {
 
     // oneLine answers s with each line break, and the indentation after it
     fun str(str) oneLine = (s) {
-        var Iter[str]* parts = Strs::Splits(s, '\n'{byte});
+        var Iter[str]* parts = Str::Splits(s, '\n'{byte});
         var str out = parts.Next().0;
         for(var (str, bool) next = parts.Next(); next.1; next = parts.Next()) {
-            out = out + " " + Strs::TrimSpace(next.0);
+            out = out + " " + Str::TrimSpace(next.0);
         }
         return out;
     }
 
     // isFlow reports whether the line written key holds a flow mapping
     fun bool(str) isFlow = (line) {
-        return Strs::HasPrefix(ProjectFileEdit::value(line), "{");
+        return Str::HasPrefix(ProjectFileEdit::value(line), "{");
     }
 
     // newline answers the line break text is written with
     fun str(str) newline = (text) {
-        if(Strs::Contains(text, "\r\n")) {
+        if(Str::Contains(text, "\r\n")) {
             return "\r\n";
         }
         return "\n";
@@ -229,8 +229,8 @@ public namespace ProjectFileEdit {
         if(value == "") {
             return null;
         } else if(value == "~" || value == "null") {
-            var uint colon, bool _ = Strs::Index(line, ":");
-            lines.Set(i, Strs::Slice(line, 0, colon + 1));
+            var uint colon, bool _ = Str::Index(line, ":");
+            lines.Set(i, Str::Slice(line, 0, colon + 1));
             return null;
         }
         return Errs::NotMapping(key);
@@ -240,9 +240,9 @@ public namespace ProjectFileEdit {
     fun int(ArrList[str]*, uint, uint, uint, str) key = (lines, start, end, indent, name) {
         for(var uint i = start; i < end; i++) {
             var str line = lines.Get(i);
-            if(ProjectFileEdit::indentOf(line) == indent && Strs::HasPrefix(Strs::Slice(line, indent, Strs::ByteLen(line)), name + ":")) {
-                var str rest = Strs::Slice(line, indent + Strs::ByteLen(name) + 1, Strs::ByteLen(line));
-                if(rest == "" || Strs::HasPrefix(rest, " ") || Strs::HasPrefix(rest, "\t")) {
+            if(ProjectFileEdit::indentOf(line) == indent && Str::HasPrefix(Str::Slice(line, indent, Str::ByteLen(line)), name + ":")) {
+                var str rest = Str::Slice(line, indent + Str::ByteLen(name) + 1, Str::ByteLen(line));
+                if(rest == "" || Str::HasPrefix(rest, " ") || Str::HasPrefix(rest, "\t")) {
                     return i{int};
                 }
             }
@@ -277,24 +277,24 @@ public namespace ProjectFileEdit {
 
     // value answers what follows the first colon of line, without its comment
     fun str(str) value = (line) {
-        var uint colon, bool _ = Strs::Index(line, ":");
-        var str rest = Strs::TrimSpace(Strs::Slice(line, colon + 1, Strs::ByteLen(line)));
-        var uint comment, bool ok = Strs::Index(rest, "#");
-        if(ok && (comment == 0 || Strs::Slice(rest, comment - 1, comment) == " ")) {
-            rest = Strs::TrimSpace(Strs::Slice(rest, 0, comment));
+        var uint colon, bool _ = Str::Index(line, ":");
+        var str rest = Str::TrimSpace(Str::Slice(line, colon + 1, Str::ByteLen(line)));
+        var uint comment, bool ok = Str::Index(rest, "#");
+        if(ok && (comment == 0 || Str::Slice(rest, comment - 1, comment) == " ")) {
+            rest = Str::TrimSpace(Str::Slice(rest, 0, comment));
         }
         return rest;
     }
 
     // blank reports whether line writes nothing but space or a comment
     fun bool(str) blank = (line) {
-        var str trimmed = Strs::TrimSpace(line);
-        return trimmed == "" || Strs::HasPrefix(trimmed, "#");
+        var str trimmed = Str::TrimSpace(line);
+        return trimmed == "" || Str::HasPrefix(trimmed, "#");
     }
 
     // indentOf answers how many spaces line begins with
     fun uint(str) indentOf = (line) {
-        var (byte*, uint) b = Strs::ToBytes(line);
+        var (byte*, uint) b = Str::ToBytes(line);
         var uint n = 0;
         for(; n < b.1 && b.0[n] == ' '{byte};) {
             n++;
@@ -304,17 +304,17 @@ public namespace ProjectFileEdit {
 
     // spaces answers n spaces
     fun str(uint) spaces = (n) {
-        return Strs::Repeat(" ", n);
+        return Str::Repeat(" ", n);
     }
 
     // lines answers the lines of text, without their line breaks
     fun ArrList[str]*(str) lines = (text) {
-        var Iter[str]* split = Strs::Splits(text, '\n'{byte});
+        var Iter[str]* split = Str::Splits(text, '\n'{byte});
         var ArrList[str]* lines = ArrList::[str]New(0);
         for(var (str, bool) next = split.Next(); next.1; next = split.Next()) {
             var str line = next.0;
-            if(Strs::HasSuffix(line, "\r")) {
-                line = Strs::Slice(line, 0, Strs::ByteLen(line) - 1);
+            if(Str::HasSuffix(line, "\r")) {
+                line = Str::Slice(line, 0, Str::ByteLen(line) - 1);
             }
             lines.AddLast(line);
         }

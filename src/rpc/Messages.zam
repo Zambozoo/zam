@@ -4,7 +4,7 @@ import {
     std("io/local/Streams.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // Messages reads and writes messages as the debug adapter and language server protocols frame them
@@ -15,7 +15,7 @@ public namespace Messages {
         public var Err*$ NoLength = StrErr::New("a message with no Content-Length");
 
         public fun Err*(str) BadLength = (value) {
-            return StrErr::New("bad Content-Length " + Strs::Quote(value));
+            return StrErr::New("bad Content-Length " + Str::Quote(value));
         }
     }
 
@@ -45,15 +45,15 @@ public namespace Messages {
                 if(err != null) {
                     return ("", err);
                 }
-                var str header = Strs::TrimSpace(line);
+                var str header = Str::TrimSpace(line);
                 if(header == "") {
                     break;
                 }
-                var uint colon, bool ok = Strs::Index(header, ":");
-                if(ok && Strs::ToUpper(Strs::TrimSpace(Strs::Slice(header, 0, colon))) == "CONTENT-LENGTH") {
-                    var str value = Strs::TrimSpace(Strs::Slice(header, colon + 1, Strs::ByteLen(header)));
+                var uint colon, bool ok = Str::Index(header, ":");
+                if(ok && Str::ToUpper(Str::TrimSpace(Str::Slice(header, 0, colon))) == "CONTENT-LENGTH") {
+                    var str value = Str::TrimSpace(Str::Slice(header, colon + 1, Str::ByteLen(header)));
                     var int parsed;
-                    parsed, err = Strs::ParseInt(value);
+                    parsed, err = Str::ParseInt(value);
                     if(err != null) {
                         return ("", Errs::BadLength(value));
                     }
@@ -63,14 +63,14 @@ public namespace Messages {
             if(length < 0) {
                 return ("", Errs::NoLength);
             }
-            for(; Strs::ByteLen(this.pending) < length{uint};) {
+            for(; Str::ByteLen(this.pending) < length{uint};) {
                 var Err* err = this.fill();
                 if(err != null) {
                     return ("", err);
                 }
             }
-            var str body = Strs::Slice(this.pending, 0, length{uint});
-            this.pending = Strs::Slice(this.pending, length{uint}, Strs::ByteLen(this.pending));
+            var str body = Str::Slice(this.pending, 0, length{uint});
+            this.pending = Str::Slice(this.pending, length{uint}, Str::ByteLen(this.pending));
             return (body, null);
         }
 
@@ -86,10 +86,10 @@ public namespace Messages {
         // line answers the next line of the headers, through its newline
         fun (str, Err*)() line = () {
             for {
-                var uint newline, bool ok = Strs::Index(this.pending, "\n");
+                var uint newline, bool ok = Str::Index(this.pending, "\n");
                 if(ok) {
-                    var str line = Strs::Slice(this.pending, 0, newline + 1);
-                    this.pending = Strs::Slice(this.pending, newline + 1, Strs::ByteLen(this.pending));
+                    var str line = Str::Slice(this.pending, 0, newline + 1);
+                    this.pending = Str::Slice(this.pending, newline + 1, Str::ByteLen(this.pending));
                     return (line, null);
                 }
                 var Err* err = this.fill();
@@ -104,7 +104,7 @@ public namespace Messages {
         fun Err*() fill = () {
             var uint n, Err* err = this.in.Read(this.buffer, Messages::chunk);
             if(n > 0) {
-                this.pending = this.pending + Strs::FromBytes(this.buffer, n);
+                this.pending = this.pending + Str::FromBytes(this.buffer, n);
                 return null;
             } else if(err != null) {
                 return err;
@@ -115,7 +115,7 @@ public namespace Messages {
 
     // Write writes body framed as one message
     public fun Err*(Stream*, str) Write = (out, body) {
-        return Streams::WriteStr(out, "Content-Length: " + Strs::ByteLen(body){str} + "\r\n\r\n" + body);
+        return Streams::WriteStr(out, "Content-Length: " + Str::ByteLen(body){str} + "\r\n\r\n" + body);
     }
 
     // WriteJSON writes message framed as one message

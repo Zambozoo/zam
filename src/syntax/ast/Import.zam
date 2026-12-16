@@ -1,5 +1,5 @@
 import {
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../Token.zam";
 }
 
@@ -26,7 +26,7 @@ public class Import {
     // IsGlob reports whether the import names the code files of a directory, written dir/* or *
     public fun bool() IsGlob = () {
         var str path = this.path.value{str};
-        return path == "*" || Strs::HasSuffix(path, "/*");
+        return path == "*" || Str::HasSuffix(path, "/*");
     }
 
     public fun str() Str = () {
@@ -37,6 +37,6 @@ public class Import {
         if(this.pkg != null) {
             out = out + " " + this.pkg.value{str};
         }
-        return out + " " + Strs::Quote(this.path.value{str}) + ")";
+        return out + " " + Str::Quote(this.path.value{str}) + ")";
     }
 }

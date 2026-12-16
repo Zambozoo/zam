@@ -3,7 +3,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "ByteSize.zam";
     "Flag.zam";
 }
@@ -32,7 +32,7 @@ public class FlagSet {
         }
 
         public fun Err*(str, str, str) InvalidArgument = (value, display, err) {
-            return StrErr::New("invalid argument " + Strs::Quote(value) + " for " + Strs::Quote(display) + " flag: " + err);
+            return StrErr::New("invalid argument " + Str::Quote(value) + " for " + Str::Quote(display) + " flag: " + err);
         }
     }
 
@@ -98,7 +98,7 @@ public class FlagSet {
     public fun str() Usages = () {
         var uint widest = 0;
         for(var uint i = 0; i < this.flags.Len(); i++) {
-            var uint w = Strs::ByteLen(this.flags.Get(i).Left());
+            var uint w = Str::ByteLen(this.flags.Get(i).Left());
             if(w > widest) {
                 widest = w;
             }
@@ -107,7 +107,7 @@ public class FlagSet {
         for(var uint i = 0; i < this.flags.Len(); i++) {
             var Flag* f = this.flags.Get(i);
             var str left = f.Left();
-            var str pad = Strs::Repeat(" ", widest + 1 - Strs::ByteLen(left));
+            var str pad = Str::Repeat(" ", widest + 1 - Str::ByteLen(left));
             out = out + left + " " + pad + " " + f.Right() + "\n";
         }
         return out;
@@ -120,14 +120,14 @@ public class FlagSet {
         var uint i = 0;
         for(; i < args.Len();) {
             var str s = args.Get(i);
-            var uint length = Strs::ByteLen(s);
-            if(length < 2 || !Strs::HasPrefix(s, "-")) {
+            var uint length = Str::ByteLen(s);
+            if(length < 2 || !Str::HasPrefix(s, "-")) {
                 this.keep(args, i);
                 return (false, null);
             }
             i++;
             var (uint, bool, Err*)(str, Arr[str]*, uint) f = this.parseShort;
-            if(Strs::HasPrefix(s, "--")) {
+            if(Str::HasPrefix(s, "--")) {
                 if(length == 2) {
                     this.argsLenAtDash = this.args.Len(){int};
                     this.keep(args, i);
@@ -155,17 +155,17 @@ public class FlagSet {
     // parseLong reads the --s at args[i - 1], answering where the next
     // argument is, whether help was asked for, and what is wrong with it.
     private fun (uint, bool, Err*)(str, Arr[str]*, uint) parseLong = (s, args, i) {
-        var str body = Strs::Slice(s, 2, Strs::ByteLen(s));
-        if(Strs::HasPrefix(body, "-") || Strs::HasPrefix(body, "=") || Strs::HasPrefix(body, "#")) {
+        var str body = Str::Slice(s, 2, Str::ByteLen(s));
+        if(Str::HasPrefix(body, "-") || Str::HasPrefix(body, "=") || Str::HasPrefix(body, "#")) {
             return (i, false, Errs::BadFlagSyntax(s));
         }
         var str name = body;
         var str value = "";
         var bool hasValue = false;
-        var uint eq, bool ok = Strs::Index(body, "=");
+        var uint eq, bool ok = Str::Index(body, "=");
         if(ok) {
-            name = Strs::Slice(body, 0, eq);
-            value = Strs::Slice(body, eq + 1, Strs::ByteLen(body));
+            name = Str::Slice(body, 0, eq);
+            value = Str::Slice(body, eq + 1, Str::ByteLen(body));
             hasValue = true;
         }
         var Flag* f = this.lookup(name);
@@ -197,10 +197,10 @@ public class FlagSet {
     // shorthands, the last of which may take a value, with the same answers
     // as parseLong.
     private fun (uint, bool, Err*)(str, Arr[str]*, uint) parseShort = (s, args, i) {
-        var str shorts = Strs::Slice(s, 1, Strs::ByteLen(s));
-        for(; Strs::ByteLen(shorts) > 0;) {
-            var uint length = Strs::ByteLen(shorts);
-            var str c = Strs::Slice(shorts, 0, 1);
+        var str shorts = Str::Slice(s, 1, Str::ByteLen(s));
+        for(; Str::ByteLen(shorts) > 0;) {
+            var uint length = Str::ByteLen(shorts);
+            var str c = Str::Slice(shorts, 0, 1);
             var Flag* f = this.lookupShort(c);
             if(f == null) {
                 if(c == "h") {
@@ -210,14 +210,14 @@ public class FlagSet {
                 }
             }
             var str value = "";
-            if(length > 2 && Strs::Slice(shorts, 1, 2) == "=") {
-                value = Strs::Slice(shorts, 2, length);
+            if(length > 2 && Str::Slice(shorts, 1, 2) == "=") {
+                value = Str::Slice(shorts, 2, length);
                 shorts = "";
             } else if(f.kind == Flag::KeywordBool) {
                 value = true{str};
-                shorts = Strs::Slice(shorts, 1, length);
+                shorts = Str::Slice(shorts, 1, length);
             } else if(length > 1) {
-                value = Strs::Slice(shorts, 1, length);
+                value = Str::Slice(shorts, 1, length);
                 shorts = "";
             } else if(i < args.Len()) {
                 value = args.Get(i);

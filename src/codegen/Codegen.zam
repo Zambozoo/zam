@@ -4,7 +4,7 @@ import {
     std("io/Paths.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/Arr.zam");
     "../build/Pack.zam";
     "../build/RuntimeArchive.zam";
@@ -48,7 +48,7 @@ public namespace Codegen {
             Type.Wrapped::New(null, ast.Type.Wrap::Variadic, Type.Primitive::New(null, TokenKind::String))));
         var Type* got = m.TypeOf(entry.signature);
         if(!Subtyping::New(m).Equal(got, want)) {
-            return m.At(d, d.start, StrErr::New("main method " + name + "::main is of type " + Strs::Quote(got.Text()) + ", not " + Strs::Quote(want.Text())));
+            return m.At(d, d.start, StrErr::New("main method " + name + "::main is of type " + Str::Quote(got.Text()) + ", not " + Str::Quote(want.Text())));
         }
         return null;
     }
@@ -122,7 +122,7 @@ public namespace Codegen {
         c.object = object;
         c.runtime = bitcode != null;
         c.traps = lowered.1;
-        c.covered = covered ?? ArrList::[Collect.Statement*]New(0U);
+        c.covered = covered ?? ArrList::[Collect.Statement*]New(0);
         return (c, null);
     }
 }

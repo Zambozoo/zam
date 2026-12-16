@@ -3,10 +3,9 @@ import {
     "../../crypto/Rand.zam";
     "../../crypto/hash/SHA1.zam";
     "../../lang/Arr.zam";
-    "../../lang/Arrs.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../sync/Mutex.zam";
     "../local/Buffer.zam";
     "../local/Stream.zam";
@@ -55,10 +54,10 @@ public class WebSocket {
         ws.buf = new(byte, 16384);
         ws.bufStart = 0;
         ws.bufEnd = 0;
-        var (byte*, uint) r = Strs::ToBytes(rest);
+        var (byte*, uint) r = Str::ToBytes(rest);
         if(r.1 > 0) {
             ws.reserve(r.1);
-            Arrs::[byte]Copy(r.1, r.0, ws.buf);
+            Arr::[byte]Copy(r.1, r.0, ws.buf);
             ws.bufEnd = r.1;
         }
         ws.closeSent = false;
@@ -222,7 +221,7 @@ public class WebSocket {
     // SHA-1 of the key and the protocol's GUID.
     private static fun str(str) accept = (key) {
         var str s = key + WebSocket::guid;
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         var Arr[byte]* sum = SHA1::Sum(p.0, p.1);
         return Base64::Encode(sum.Arr(), sum.Len());
     }
@@ -260,7 +259,7 @@ public class WebSocket {
                 out[at + i] = (b[i]{uint} ^ key[i & 3]{uint}){byte};
             }
         } else if(size > 0) {
-            Arrs::[byte]Copy(size, b, out + at);
+            Arr::[byte]Copy(size, b, out + at);
         }
         return at + size;
     }
@@ -320,7 +319,7 @@ public class WebSocket {
     }
 
     public fun Err*(str) SendText = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return this.send(1, p.0, p.1);
     }
 
@@ -333,7 +332,7 @@ public class WebSocket {
         var uint len = this.bufEnd - this.bufStart;
         if(this.bufStart > 0) {
             if(len > 0) {
-                Arrs::[byte]Copy(len, this.buf + this.bufStart, this.buf);
+                Arr::[byte]Copy(len, this.buf + this.bufStart, this.buf);
             }
             this.bufStart = 0;
             this.bufEnd = len;
@@ -343,7 +342,7 @@ public class WebSocket {
         }
         var byte* grown = new(byte, n);
         if(len > 0) {
-            Arrs::[byte]Copy(len, this.buf, grown);
+            Arr::[byte]Copy(len, this.buf, grown);
         }
         free(this.buf);
         this.buf = grown;
@@ -468,7 +467,7 @@ public class WebSocket {
             if((opcode == 1 || opcode == 2) && message == null) {
                 if(fin) {
                     out.0.text = opcode == 1;
-                    out.0.data = Strs::FromBytes(payload, length);
+                    out.0.data = Str::FromBytes(payload, length);
                     out.0.closed = false;
                     break;
                 }

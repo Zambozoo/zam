@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "FieldParser.zam";
     "Parser.zam";
@@ -32,7 +32,7 @@ public namespace FieldParserTest {
     private fun void(str, Modifier.Set, str) fails = (source, implied, want) {
         var Field* _, Err* err = FieldParser::Parse(Parser::New(source), true, implied);
         if(Assert::True(err != null, source + " parses")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

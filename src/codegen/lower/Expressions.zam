@@ -1,10 +1,10 @@
 import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
-    std("lang/Flts.zam");
-    std("lang/Psts.zam");
-    std("lang/Strs.zam");
-    std("lang/Uints.zam");
+    std("lang/Flt64.zam");
+    std("lang/Pst64.zam");
+    std("lang/Str.zam");
+    std("lang/Uint64.zam");
     "../../syntax/Token.zam";
     "../../syntax/TokenKind.zam";
     ast = "../../syntax/ast/*";
@@ -248,9 +248,9 @@ class Expressions {
             case (TokenKind::IntLiteral, TokenKind::UintLiteral)
                 return Program::Word(tok.value{uint});
             case (TokenKind::PositLiteral)
-                return Program::Word(Psts::ToBits(tok.value{pst}));
+                return Program::Word(Pst64::ToBits(tok.value{pst}));
             case (TokenKind::FloatLiteral)
-                return Program::Word(Flts::ToBits(tok.value{flt}));
+                return Program::Word(Flt64::ToBits(tok.value{flt}));
             case (TokenKind::CharLiteral)
                 return Program::Word(tok.value{char}{int}{uint});
             case (TokenKind::True)
@@ -520,7 +520,7 @@ class Expressions {
     // elementPlace answers the element name, a number, of the tuple obj points at, or of the one at base unless it is null
     fun Place*(Value*, Value*, Type.Tuple*, str) elementPlace = (obj, base, tuple, name) {
         var uint index = 0;
-        var (byte*, uint) digits = Strs::ToBytes(name);
+        var (byte*, uint) digits = Str::ToBytes(name);
         for(var uint i = 0; i < digits.1; i++) {
             index = index * 10 + (digits.0[i] - '0'{byte}){uint};
         }
@@ -590,12 +590,12 @@ class Expressions {
 
     // storeBits writes the low bits of v into the bit field at pl, keeping the rest of its unit
     fun void(Place*, Value*, bool) storeBits = (pl, v, volatile) {
-        var uint mask = Uints::Max;
+        var uint mask = Uint64::Max;
         if(pl.bits.width < Expressions::wordBits) {
             mask = (1U << pl.bits.width) - 1;
         }
         mask = mask << pl.bits.offset;
-        var Value* kept = this.b.Binary("and", this.loadUnit(pl, volatile), Program::Word(Uints::Max ^ mask));
+        var Value* kept = this.b.Binary("and", this.loadUnit(pl, volatile), Program::Word(Uint64::Max ^ mask));
         var Value* placed = this.b.Binary("and", this.b.Binary("shl", v, Program::Word(pl.bits.offset)), Program::Word(mask));
         var Value* unit = this.b.Binary("or", kept, placed);
         if(pl.width != Layout::Word) {
@@ -883,9 +883,9 @@ class Expressions {
         if(k == Kind::Float) {
             stepped = this.fromFloat(this.b.Binary(up ? "fadd" : "fsub", this.toFloat(old), Value::Double(1.0)));
         } else if(k == Kind::Posit) {
-            stepped = this.p.Call(this.b, up ? "zam_posit_add" : "zam_posit_sub", ArrList::[Value*]New(2U, old, Program::Word(Expressions::positOne)));
+            stepped = this.p.Call(this.b, up ? "zam_posit_add" : "zam_posit_sub", ArrList::[Value*]New(2, old, Program::Word(Expressions::positOne)));
         } else {
-            stepped = this.b.Binary(up ? "add" : "sub", old, Program::Word(1U));
+            stepped = this.b.Binary(up ? "add" : "sub", old, Program::Word(1));
         }
         stepped = this.Fit(stepped, pl.ty);
         this.store(pl, stepped);
@@ -898,7 +898,7 @@ class Expressions {
     // logical lowers a chain of && or ||, which evaluates each operand only while the ones before it have not decided the answer
     fun Value*(ast.Expr.NAry*) logical = (x) {
         var bool isOr = x.operator == TokenKind::OrOr;
-        var Value* decided = Value::New(IrType::Int(1U), isOr ? "true" : "false");
+        var Value* decided = Value::New(IrType::Int(1), isOr ? "true" : "false");
         var Module.Block* end = this.e.fn.AddBlock();
         var ArrList[Value*]* values = ArrList::[Value*]New(0);
         var ArrList[Module.Block*]* blocks = ArrList::[Module.Block*]New(0);
@@ -1291,7 +1291,7 @@ class Expressions {
         var Type.Function* ft = t{Type.Function*};
         if(Intrinsics::Is(id) && spawn != null) {
             return this.spawnIntrinsic(spawn, x, ft, id);
-        } else if(Strs::HasPrefix(id, "STD_ENUM_") && Intrinsics::Is(id)) {
+        } else if(Str::HasPrefix(id, "STD_ENUM_") && Intrinsics::Is(id)) {
             return this.enumIntrinsic(x, ft, id);
         } else if(Intrinsics::Is(id)) {
             return this.nativeIntrinsic(x, ft, id);
@@ -1361,7 +1361,7 @@ class Expressions {
         }
         var Type* enumType = null;
         var uint first = 0;
-        if(Strs::HasPrefix(id, "STD_ENUM_")) {
+        if(Str::HasPrefix(id, "STD_ENUM_")) {
             if(x.arguments.Len() == 0 || x.arguments.Get(0).kind != ast.Expr.Kind::TypeValue) {
                 return this.unsupported("native " + id + " passed no enum's type value first");
             }
@@ -1421,9 +1421,7 @@ class Expressions {
         var Value* out = this.b.Cast("inttoptr", args.Get(arity), IrType::Ptr());
         var IrType* i64 = IrType::Int(64);
         var Value* v = null;
-        if(shape.1 == "same") {
-            v = args.Get(0);
-        } else if(shape.1 == "int") {
+        if(shape.1 == "int") {
             this.p.Intrinsic(shape.2, i64, ArrList::[IrType*]New(1, i64));
             v = this.p.Call(this.b, shape.2, ArrList::[Value*]New(1, args.Get(0)));
         } else if(shape.1 == "count") {
@@ -1541,8 +1539,6 @@ class Expressions {
                 return (1, "count", "llvm.cttz.i64");
             case ("STD_BITS_REVERSE_BYTES")
                 return (1, "int", "llvm.bswap.i64");
-            case ("STD_BITS_FROM_FLT", "STD_BITS_TO_FLT", "STD_BITS_FROM_PST", "STD_BITS_TO_PST")
-                return (1, "same", "");
             case ("STD_MATH_FLOOR")
                 return (1, "float", "llvm.floor.f64");
             case ("STD_MATH_CEIL")

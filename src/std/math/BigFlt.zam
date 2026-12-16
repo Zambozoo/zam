@@ -1,13 +1,13 @@
 import {
-    "../lang/Uints.zam";
-    "../lang/Flts.zam";
+    "../lang/Uint64.zam";
+    "../lang/Flt64.zam";
     "../lang/System.zam";
     "../lang/Obj.zam";
-    "../lang/Strs.zam";
+    "../lang/Str.zam";
     "Hash.zam";
-    mu = "Uints.zam";
-    mf = "Flts.zam";
-    mp = "../lang/Psts.zam";
+    mu = "Uint64.zam";
+    mf = "Flt64.zam";
+    mp = "../lang/Pst64.zam";
     "BigInt.zam";
 }
 
@@ -83,7 +83,7 @@ public class BigFlt {
     }
 
     public static fun BigFlt*(flt, uint) FromFlt = (x, prec) {
-        var uint u = Flts::ToBits(x);
+        var uint u = Flt64::ToBits(x);
         var uint e = (u >> 52) & 2047;
         var uint frac = u & 4503599627370495;
         if(e == 2047) {
@@ -118,7 +118,7 @@ public class BigFlt {
         var (BigFlt*, bool) out;
         out.0 = null;
         out.1 = false;
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         var byte* b = p.0;
         var uint n = p.1;
         var uint i = 0;
@@ -176,7 +176,7 @@ public class BigFlt {
             free(digits);
             return out;
         }
-        var BigInt* d = BigInt::Parse(Strs::FromBytes(digits, count)).0;
+        var BigInt* d = BigInt::Parse(Str::FromBytes(digits, count)).0;
         free(digits);
         e10 = e10 - fracDigits;
         var BigInt* ten = BigInt::FromUint(10);
@@ -236,7 +236,7 @@ public class BigFlt {
     // too small to reach the rounding position contributes only which side
     // of the other it lies on.
     private fun BigFlt*(BigFlt*, bool) addSigned = (o, oneg) {
-        var uint p = mu.Uints::Max(this.prec, o.prec);
+        var uint p = mu.Uint64::Max(this.prec, o.prec);
         if(o.IsZero()) {
             return this.WithPrec(p);
         }
@@ -292,7 +292,7 @@ public class BigFlt {
     }
 
     public fun BigFlt*(BigFlt*) Mul = (o) {
-        var uint p = mu.Uints::Max(this.prec, o.prec);
+        var uint p = mu.Uint64::Max(this.prec, o.prec);
         return BigFlt::make(this.neg != o.neg, this.mant.Mul(o.mant), this.exp + o.exp, p, false);
     }
 
@@ -300,7 +300,7 @@ public class BigFlt {
         if(o.IsZero()) {
             System::Panic("BigFlt division by zero");
         }
-        var uint p = mu.Uints::Max(this.prec, o.prec);
+        var uint p = mu.Uint64::Max(this.prec, o.prec);
         if(this.IsZero()) {
             return BigFlt::Zero(p);
         }
@@ -387,7 +387,7 @@ public class BigFlt {
         }
         var BigFlt* r = this.WithPrec(53);
         var int half = r.exp / 2;
-        var flt f = r.mant.ToFlt() * mf.Flts::Pow(2.0, half{flt}) * mf.Flts::Pow(2.0, (r.exp - half){flt});
+        var flt f = r.mant.ToFlt() * mf.Flt64::Pow(2.0, half{flt}) * mf.Flt64::Pow(2.0, (r.exp - half){flt});
         if(r.neg) {
             return -f;
         }
@@ -398,7 +398,7 @@ public class BigFlt {
     // rounds to zero, and none rounds to NaR.
     public fun pst() ToPst = () {
         if(this.IsZero()) {
-            return mp.Psts::FromBits(0);
+            return mp.Pst64::FromBits(0);
         }
         var int scale = this.top() - 1;
         var uint b = BigFlt::positMinPos;
@@ -410,7 +410,7 @@ public class BigFlt {
         if(this.neg) {
             b = 0 - b;
         }
-        return mp.Psts::FromBits(b);
+        return mp.Pst64::FromBits(b);
     }
 
     // positRound lays out the regime, exponent and fraction of this
@@ -645,7 +645,7 @@ public class BigFlt {
         if(n < 0) {
             n = -n;
         }
-        var uint w = p + 64 + Uints::Len(n{uint});
+        var uint w = p + 64 + Uint64::Len(n{uint});
         var BigInt* r = BigFlt::logFixed(this, w);
         for(; !BigFlt::enough(r, p);) {
             var uint next = BigFlt::widen(r, w, p);
@@ -661,7 +661,7 @@ public class BigFlt {
     // Pow returns this to y. A whole y is taken by repeated squaring, and any
     // other as exp(y log this), which needs this to be positive.
     public fun BigFlt*(BigFlt*) Pow = (y) {
-        var uint p = mu.Uints::Max(this.prec, y.prec);
+        var uint p = mu.Uint64::Max(this.prec, y.prec);
         if(y.IsZero()) {
             return BigFlt::FromInt(1, p);
         }
@@ -673,7 +673,7 @@ public class BigFlt {
         }
         if(y.IsInt() && y.top() <= 40) {
             var uint e = y.Abs().ToBigInt().ToInt().0{uint};
-            var uint q = p + Uints::Len(e) + 16;
+            var uint q = p + Uint64::Len(e) + 16;
             var BigFlt* r = BigFlt::FromInt(1, q);
             var BigFlt* b = this.WithPrec(q);
             for(; e > 0; e = e >> 1) {
@@ -872,7 +872,7 @@ public class BigFlt {
         for(var uint i = from; i < to; i++) {
             out[i - from] = b[i];
         }
-        var str s = Strs::FromBytes(out, (to - from));
+        var str s = Str::FromBytes(out, (to - from));
         free(out);
         return s;
     }
@@ -934,7 +934,7 @@ public class BigFlt {
         }
 
         var str text = q.Str();
-        var (byte*, uint) p = Strs::ToBytes(text);
+        var (byte*, uint) p = Str::ToBytes(text);
         var byte* b = p.0;
         var uint len = digits;
         for(; len > 1 && b[len - 1]{int} == '0'{int};) {

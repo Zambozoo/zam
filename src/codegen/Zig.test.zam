@@ -4,7 +4,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Enums.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Optimization.zam";
@@ -67,8 +67,8 @@ public namespace ZigTest {
             _, err = Zig::Compile(m, host, FS::TempDir(), all.Get(i), null);
             Assert::True(err == null, "the module does not compile at " + all.Get(i){str});
             var str text = m.Text();
-            Assert::True(Strs::Contains(text, "() optsize {") == (all.Get(i) == Optimization::Size), text);
-            Assert::True(!Strs::Contains(text, "@external() optsize"), text);
+            Assert::True(Str::Contains(text, "() optsize {") == (all.Get(i) == Optimization::Size), text);
+            Assert::True(!Str::Contains(text, "@external() optsize"), text);
         }
     }
 
@@ -81,7 +81,7 @@ public namespace ZigTest {
         m.AddGlobal("broken", IrType::Named("Missing"), Value::Zero(IrType::Named("Missing")));
         _, err = Zig::Compile(m, host, FS::TempDir(), Optimization::None, null);
         if(Assert::True(err != null, "IR naming an undefined type compiles")) {
-            Assert::True(Strs::Contains(err.Err(), "cannot compile the program's IR"), err.Err());
+            Assert::True(Str::Contains(err.Err(), "cannot compile the program's IR"), err.Err());
         }
     }
 }

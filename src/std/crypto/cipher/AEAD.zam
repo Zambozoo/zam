@@ -1,6 +1,5 @@
 import {
     "../../lang/Arr.zam";
-    "../../lang/Arrs.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
     "../../lang/System.zam";
@@ -47,7 +46,7 @@ public class AEAD {
         var AEAD* a = new(AEAD);
         a.kind = kind;
         a.key = new(byte, keyLen);
-        Arrs::[byte]Copy(keyLen, key, a.key);
+        Arr::[byte]Copy(keyLen, key, a.key);
         a.keyLen = keyLen;
         a.nonceSize = nonceSize;
         a.overhead = overhead;

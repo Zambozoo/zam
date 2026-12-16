@@ -7,7 +7,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../cli/Target.zam";
     "../codegen/Zig.zam";
     "../syntax/Path.zam";
@@ -75,7 +75,7 @@ public namespace Natives {
             var str file = project.files.Get(i);
             var str path = Path::Resolve(project.path, file);
             if(!FS::Exists(path)) {
-                return (null, StrErr::New("native source " + Strs::Quote(file) + " not found at " + path));
+                return (null, StrErr::New("native source " + Str::Quote(file) + " not found at " + path));
             }
             sources.AddLast(path);
         }

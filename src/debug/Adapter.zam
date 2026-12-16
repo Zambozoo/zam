@@ -4,7 +4,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
 }
 
@@ -42,7 +42,7 @@ public namespace Adapter {
         if(windows) {
             name = name + ".exe";
         }
-        var Arr[str]* dirs = Strs::Split(path, separator);
+        var Arr[str]* dirs = Str::Split(path, separator);
         for(var uint i = 0; i < dirs.Len(); i++) {
             var str dir = dirs.Get(i);
             if(dir == "") {

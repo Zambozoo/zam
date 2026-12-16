@@ -9,7 +9,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     "../cli/Target.zam";
     "../syntax/PackageArchive.zam";
@@ -80,8 +80,8 @@ public namespace Pack {
         if(Pack::isPack(pack)) {
             return (pack, null);
         }
-        if(Strs::HasSuffix(releases, "/")) {
-            releases = Strs::Slice(releases, 0, Strs::ByteLen(releases) - 1);
+        if(Str::HasSuffix(releases, "/")) {
+            releases = Str::Slice(releases, 0, Str::ByteLen(releases) - 1);
         }
         var str release = releases + "/" + version;
         var str name = "zam-pack-" + version + "-" + t.name + ".tar.zst";
@@ -94,7 +94,7 @@ public namespace Pack {
         if(err != null) {
             return ("", err);
         }
-        var (byte*, uint) bytes = Strs::ToBytes(archive);
+        var (byte*, uint) bytes = Str::ToBytes(archive);
         var Arr[byte]* sum = SHA256::Sum(bytes.0, bytes.1);
         var str got = Hex::Encode(sum.Arr(), sum.Len());
         if(got != want) {
@@ -129,7 +129,7 @@ public namespace Pack {
         var Arr[str]* names, Err* err = FS::ReadDir(include);
         if(err == null) {
             for(var uint i = 0; i < names.Len(); i++) {
-                if(Strs::HasPrefix(names.Get(i), "bson-")) {
+                if(Str::HasPrefix(names.Get(i), "bson-")) {
                     flags.AddLast("-I" + Paths::Join(include, names.Get(i)));
                 }
             }
@@ -148,12 +148,12 @@ public namespace Pack {
         if(err != null) {
             return ("", err);
         }
-        var Arr[str]* lines = Strs::Split(sums, '\n'{byte});
+        var Arr[str]* lines = Str::Split(sums, '\n'{byte});
         for(var uint i = 0; i < lines.Len(); i++) {
             var str line = lines.Get(i);
-            var uint at, bool ok = Strs::Index(line, "  ");
-            if(ok && Strs::Slice(line, at + 2, Strs::ByteLen(line)) == name) {
-                return (Strs::Slice(line, 0, at), null);
+            var uint at, bool ok = Str::Index(line, "  ");
+            if(ok && Str::Slice(line, at + 2, Str::ByteLen(line)) == name) {
+                return (Str::Slice(line, 0, at), null);
             }
         }
         return ("", Errs::NoChecksum(release, name));

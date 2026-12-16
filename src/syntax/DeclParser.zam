@@ -3,7 +3,7 @@ import {
     std("data/set/TreeSet.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "FieldParser.zam";
     "GenericParser.zam";
     "Parser.zam";
@@ -28,36 +28,36 @@ public namespace DeclParser {
         }
 
         public fun Err*(Type*) BaseNotPointer = (base) {
-            return StrErr::New("base declaration type " + Strs::Quote(base.Text()) + " is not a pointer to a resolvable type");
+            return StrErr::New("base declaration type " + Str::Quote(base.Text()) + " is not a pointer to a resolvable type");
         }
 
         public fun Err*(Token*, Type*) MustBeTailed = (name, tailed) {
-            return StrErr::New(Strs::Quote(name.value{str}) + " extends the tailed type " + Strs::Quote(tailed.Text()) + ", so it must be tailed itself");
+            return StrErr::New(Str::Quote(name.value{str}) + " extends the tailed type " + Str::Quote(tailed.Text()) + ", so it must be tailed itself");
         }
 
         public fun Err*(Token*, Type*, Token*) NoRoomAfterTail = (name, tailed, member) {
-            return StrErr::New(Strs::Quote(name.value{str}) + " extends the tailed type " + Strs::Quote(tailed.Text()) + ", so instance member " +
-                Strs::Quote(member.value{str}) + " has nowhere to lie: nothing follows an unsized tail");
+            return StrErr::New(Str::Quote(name.value{str}) + " extends the tailed type " + Str::Quote(tailed.Text()) + ", so instance member " +
+                Str::Quote(member.value{str}) + " has nowhere to lie: nothing follows an unsized tail");
         }
 
         public fun Err*(Token*) TailNotLast = (tailed) {
-            return StrErr::New("tailed field " + Strs::Quote(tailed.value{str}) + " is not the last instance member");
+            return StrErr::New("tailed field " + Str::Quote(tailed.value{str}) + " is not the last instance member");
         }
 
         public fun Err*(Token*, str) VirtualField = (name, kind) {
-            return StrErr::New("virtual field " + Strs::Quote(name.value{str}) + " is not allowed in " + kind);
+            return StrErr::New("virtual field " + Str::Quote(name.value{str}) + " is not allowed in " + kind);
         }
 
         public fun Err*(Token*) InterfaceMember = (name) {
-            return StrErr::New("instance member " + Strs::Quote(name.value{str}) + " is not allowed in interface");
+            return StrErr::New("instance member " + Str::Quote(name.value{str}) + " is not allowed in interface");
         }
 
         public fun Err*(Token*) ProtectedInterfaceMethod = (name) {
-            return StrErr::New("instance method " + Strs::Quote(name.value{str}) + " cannot be protected in interface");
+            return StrErr::New("instance method " + Str::Quote(name.value{str}) + " cannot be protected in interface");
         }
 
         public fun Err*(str, Token*) Duplicate = (scope, name) {
-            return StrErr::New("duplicate " + scope + " field " + Strs::Quote(name.value{str}));
+            return StrErr::New("duplicate " + scope + " field " + Str::Quote(name.value{str}));
         }
 
         public fun Err*(Token*, Type*) Unbackable = (name, primitive) {
@@ -65,7 +65,7 @@ public namespace DeclParser {
         }
 
         public fun Err*(Token*, Token*) FieldBeforeValues = (name, enumName) {
-            return StrErr::New("field " + Strs::Quote(name.value{str}) + " of enum " + enumName.value{str} +
+            return StrErr::New("field " + Str::Quote(name.value{str}) + " of enum " + enumName.value{str} +
                 " must come after its values, as only declarations may come before them");
         }
 
@@ -74,8 +74,8 @@ public namespace DeclParser {
         }
 
         public fun Err*(Token*, Token*) AliasSubtype = (name, op) {
-            return StrErr::New("alias " + name.value{str} + " is written with " + Strs::Quote(TokenKind::Equal.text) + "; " +
-                Strs::Quote(op.kind.text) + " declares a subtype, which takes a class, abstract, struct or interface");
+            return StrErr::New("alias " + name.value{str} + " is written with " + Str::Quote(TokenKind::Equal.text) + "; " +
+                Str::Quote(op.kind.text) + " declares a subtype, which takes a class, abstract, struct or interface");
         }
     }
 

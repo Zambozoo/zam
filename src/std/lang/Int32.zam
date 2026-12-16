@@ -1,0 +1,5 @@
+// Limits of int32
+public namespace Int32 {
+    public var int32$ Max = 2147483647;
+    public var int32$ Min = -2147483648;
+}

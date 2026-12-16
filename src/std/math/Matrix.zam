@@ -1,7 +1,7 @@
 import {
     "../lang/System.zam";
     "../lang/Obj.zam";
-    "Flts.zam";
+    "Flt64.zam";
     "Hash.zam";
     "Vector.zam";
 }
@@ -176,7 +176,7 @@ public class Matrix {
     private fun uint(uint) pivot = (col) {
         var uint best = col;
         for(var uint r = col + 1; r < this.rows; r++) {
-            if(Flts::Abs(this.arr[r * this.cols + col]) > Flts::Abs(this.arr[best * this.cols + col])) {
+            if(Flt64::Abs(this.arr[r * this.cols + col]) > Flt64::Abs(this.arr[best * this.cols + col])) {
                 best = r;
             }
         }

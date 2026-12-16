@@ -1,12 +1,11 @@
 import {
     "../../lang/Arr.zam";
-    "../../lang/Arrs.zam";
 }
 
 public namespace MergeSort {
     // Merges the two sorted halves arr[l..m] and arr[m+1..r] through buf
     fun[A] void(A*, A*, uint, uint, uint) merge = (arr, buf, l, m, r) {
-        Arrs::[A]Copy(r - l + 1, arr + l, buf + l);
+        Arr::[A]Copy(r - l + 1, arr + l, buf + l);
 
         var uint i = l;
         var uint j = m + 1;
@@ -22,7 +21,7 @@ public namespace MergeSort {
             k++;
         }
         if (i <= m) {
-            Arrs::[A]Copy(m - i + 1, buf + i, arr + k);
+            Arr::[A]Copy(m - i + 1, buf + i, arr + k);
         }
     }
 

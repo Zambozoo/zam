@@ -5,7 +5,7 @@ import {
     std("io/local/Process.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "Builder.zam";
@@ -27,7 +27,7 @@ public namespace IrTest {
         Assert::[str]Equal("void (i64, ...)", IrType::Function(IrType::Void(), ArrList::[IrType*]New(1, i64), true).Text());
         Assert::[str]Equal("double 0x3FF8000000000000", Value::Double(1.5).Typed());
         Assert::[str]Equal("[2 x i64] [i64 1, i64 2]", Value::Array(i64, ArrList::[Value*]New(2, IrTest::i64(1), IrTest::i64(2))).Typed());
-        var (byte*, uint) hi = Strs::ToBytes("h\"\n");
+        var (byte*, uint) hi = Str::ToBytes("h\"\n");
         Assert::[str]Equal("[3 x i8] c\"h\\22\\0A\"", Value::Bytes(hi.0, hi.1).Typed());
         Assert::[str]Equal("plain.name$1", Quote::Name("plain.name$1"));
         Assert::[str]Equal("\"Main.main(uint)\"", Quote::Name("Main.main(uint)"));
@@ -39,7 +39,7 @@ public namespace IrTest {
         var IrType* i64 = IrType::Int(64);
         var Module* m = Module::New();
         m.AddStruct("Pair", ArrList::[IrType*]New(2, i64, IrType::Ptr()));
-        var (byte*, uint) hi = Strs::ToBytes("hi");
+        var (byte*, uint) hi = Str::ToBytes("hi");
         var Module.Global* greeting = m.AddGlobal("greeting", IrType::Array(2, IrType::Int(8)), Value::Bytes(hi.0, hi.1));
         greeting.constant = true;
         greeting.linkage = "private";
@@ -95,11 +95,11 @@ public namespace IrTest {
 
     public fun void(uint, str...) Text = (argC, argV) {
         var str text = IrTest::module().Text();
-        Assert::True(Strs::Contains(text, "%Pair = type { i64, ptr }\n"), text);
-        Assert::True(Strs::Contains(text, "@greeting = private unnamed_addr constant [2 x i8] c\"hi\", align 1\n"), text);
-        Assert::True(Strs::Contains(text, "define i64 @sum(i64 %p0) {\nb0:\n  br label %b1\nb1:\n  %v3 = phi i64 [ 0, %b0 ], [ %v5, %b1 ]\n"), text);
-        Assert::True(Strs::Contains(text, "define i64 @apply(ptr %p0, i64 %p1) nounwind {\nb0:\n  %v1 = call i64 (i64) %p0(i64 %p1)\n  ret i64 %v1\n}\n"), text);
-        Assert::True(Strs::Contains(text, "  switch i64 %p0, label %b2 [ i64 1, label %b1 ]\n"), text);
+        Assert::True(Str::Contains(text, "%Pair = type { i64, ptr }\n"), text);
+        Assert::True(Str::Contains(text, "@greeting = private unnamed_addr constant [2 x i8] c\"hi\", align 1\n"), text);
+        Assert::True(Str::Contains(text, "define i64 @sum(i64 %p0) {\nb0:\n  br label %b1\nb1:\n  %v3 = phi i64 [ 0, %b0 ], [ %v5, %b1 ]\n"), text);
+        Assert::True(Str::Contains(text, "define i64 @apply(ptr %p0, i64 %p1) nounwind {\nb0:\n  %v1 = call i64 (i64) %p0(i64 %p1)\n  ret i64 %v1\n}\n"), text);
+        Assert::True(Str::Contains(text, "  switch i64 %p0, label %b2 [ i64 1, label %b1 ]\n"), text);
     }
 
     // cache answers the setting of the zig cache variable name: as inherited, or else a directory in dir

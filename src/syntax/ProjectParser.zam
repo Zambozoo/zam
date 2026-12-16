@@ -8,7 +8,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("sync/Cond.zam");
     std("sync/Mutex.zam");
     std("sync/SingleFlight.zam");
@@ -44,15 +44,15 @@ public class ProjectParser {
         }
 
         public fun Err*(str) Reserved = (name) {
-            return StrErr::New(Strs::Quote(name) + " is a reserved package name");
+            return StrErr::New(Str::Quote(name) + " is a reserved package name");
         }
 
         public fun Err*(str) InvalidName = (name) {
-            return StrErr::New(Strs::Quote(name) + " is not a valid package name: name it with --as");
+            return StrErr::New(Str::Quote(name) + " is not a valid package name: name it with --as");
         }
 
         public fun Err*(str) NamedTwice = (name) {
-            return StrErr::New("package " + Strs::Quote(name) + " is named by more than one dependency");
+            return StrErr::New("package " + Str::Quote(name) + " is named by more than one dependency");
         }
 
         public fun Err*(str, Err*) NotAdded = (ref, err) {
@@ -60,7 +60,7 @@ public class ProjectParser {
         }
 
         public fun Err*(str) NoDependencyFile = (pkg) {
-            return StrErr::New("dependency " + Strs::Quote(pkg) + " has no project file");
+            return StrErr::New("dependency " + Str::Quote(pkg) + " has no project file");
         }
 
         public fun Err*(str, Err*) In = (path, err) {
@@ -68,15 +68,15 @@ public class ProjectParser {
         }
 
         public fun Err*(str) NoRepo = (pkg) {
-            return StrErr::New("dependency " + Strs::Quote(pkg) + " has no repo");
+            return StrErr::New("dependency " + Str::Quote(pkg) + " has no repo");
         }
 
         public fun Err*(str, Err*) Unfetched = (pkg, err) {
-            return StrErr::New("failed to fetch dependency " + Strs::Quote(pkg) + ": " + err.Err());
+            return StrErr::New("failed to fetch dependency " + Str::Quote(pkg) + ": " + err.Err());
         }
 
         public fun Err*(str, str, str, str) Mismatch = (pkg, want, repo, got) {
-            return StrErr::New("dependency " + Strs::Quote(pkg) + " does not match its hash: the project file has " + want + ", " + repo + " has " + got);
+            return StrErr::New("dependency " + Str::Quote(pkg) + " does not match its hash: the project file has " + want + ", " + repo + " has " + got);
         }
     }
 
@@ -450,10 +450,10 @@ public class ProjectParser {
                 var str ref = refs.Get(i);
                 var str name = named;
                 if(name == "") {
-                    var uint at, bool ok = Strs::Index(ref, "@");
+                    var uint at, bool ok = Str::Index(ref, "@");
                     var str repo = ref;
                     if(ok) {
-                        repo = Strs::Slice(ref, 0, at);
+                        repo = Str::Slice(ref, 0, at);
                     }
                     name = Paths::Base(repo);
                 }

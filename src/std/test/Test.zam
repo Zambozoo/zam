@@ -1,6 +1,6 @@
 import {
     "../io/local/File.zam";
-    "../lang/Strs.zam";
+    "../lang/Str.zam";
     "../lang/System.zam";
     "../sync/Mutex.zam";
 }
@@ -75,8 +75,8 @@ public namespace Test {
 
     // internal reports whether path is a file of this package.
     private fun bool(str) internal = (path) {
-        var (byte*, uint) p = Strs::ToBytes(path);
-        var (byte*, uint) q = Strs::ToBytes("std://test/");
+        var (byte*, uint) p = Str::ToBytes(path);
+        var (byte*, uint) q = Str::ToBytes("std://test/");
         if (p.1 < q.1) {
             return false;
         }
@@ -90,14 +90,14 @@ public namespace Test {
 
     // base answers the last element of path.
     private fun str(str) base = (path) {
-        var (byte*, uint) p = Strs::ToBytes(path);
+        var (byte*, uint) p = Str::ToBytes(path);
         var uint start = 0;
         for (var uint i = 0; i < p.1; i = i + 1) {
             if (p.0[i]{int} == '/'{int} || p.0[i]{int} == '\\'{int}) {
                 start = i + 1;
             }
         }
-        return Strs::FromBytes(p.0 + start, p.1 - start);
+        return Str::FromBytes(p.0 + start, p.1 - start);
     }
 
     // Fail marks the test running as failed and logs s. The test goes on.

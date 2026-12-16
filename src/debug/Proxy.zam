@@ -8,7 +8,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("sync/Mutex.zam");
     "../build/Build.zam";
@@ -191,9 +191,9 @@ public class Proxy {
             return ("", err);
         }
         var str name = Paths::Base(FS::ToSlash(program));
-        var uint dot, bool ok = Strs::Index(name, ".");
+        var uint dot, bool ok = Str::Index(name, ".");
         if(ok) {
-            name = Strs::Slice(name, 0, dot);
+            name = Str::Slice(name, 0, dot);
         }
         var str binary;
         binary, err = Build::Link(compiled.object, compiled.cmd, Paths::Join(this.dir, name), compiled.project, this.cache, this.runtime, true);
@@ -211,7 +211,7 @@ public class Proxy {
         if(cwd != "") {
             launch.Set("cwd", JSON::NewStr(cwd));
         }
-        launch.Set("initCommands", Proxy::strings(1, "command script import " + Strs::Quote(FS::FromSlash(Build::Formatters(this.runtime)))));
+        launch.Set("initCommands", Proxy::strings(1, "command script import " + Str::Quote(FS::FromSlash(Build::Formatters(this.runtime)))));
         if(Proxy::flag(arguments, "noDebug")) {
             launch.Set("noDebug", JSON::NewBool(true));
         }
@@ -236,7 +236,7 @@ public class Proxy {
             }
         }
         var bool testing = Path::IsTestFile(program);
-        var ArrList[str]* argv = ArrList::[str]New(2U, "zam", testing ? "test" : "run");
+        var ArrList[str]* argv = ArrList::[str]New(2, "zam", testing ? "test" : "run");
         var str test = Proxy::text(arguments, "test");
         if(testing && test != "") {
             argv.AddLast("--run");

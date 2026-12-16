@@ -1,7 +1,7 @@
 import {
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "ByteSize.zam";
 }
 
@@ -9,7 +9,7 @@ import {
 public class Flag {
     namespace Errs {
         public fun Err*(str) InvalidBoolean = (v) {
-            return StrErr::New("invalid boolean " + Strs::Quote(v));
+            return StrErr::New("invalid boolean " + Str::Quote(v));
         }
     }
     public static var str$ KeywordBool = "bool";
@@ -53,13 +53,13 @@ public class Flag {
             }
             return Errs::InvalidBoolean(v);
         } else if(this.kind == Flag::KeywordInt) {
-            var int i, Err* err = Strs::ParseInt(v);
+            var int i, Err* err = Str::ParseInt(v);
             if(err != null) {
                 return err;
             }
             this.intValue = i;
         } else if(this.kind == Flag::KeywordFloat) {
-            var flt f, Err* err = Strs::ParseFlt(v);
+            var flt f, Err* err = Str::ParseFlt(v);
             if(err != null) {
                 return err;
             }
@@ -101,7 +101,7 @@ public class Flag {
         var str line = this.usage;
         if(!this.zeroDefault()) {
             if(this.kind == Flag::KeywordString) {
-                line = line + " (default " + Strs::Quote(this.defaultText) + ")";
+                line = line + " (default " + Str::Quote(this.defaultText) + ")";
             } else {
                 line = line + " (default " + this.defaultText + ")";
             }

@@ -3,14 +3,14 @@ import {
     std("io/local/FS.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // Path works with the paths source files
 public namespace Path {
     namespace Errs {
         public fun Err*(str, str) Leaves = (p, root) {
-            return StrErr::New("path " + Strs::Quote(p) + " leaves " + Path::Display(root));
+            return StrErr::New("path " + Str::Quote(p) + " leaves " + Path::Display(root));
         }
     }
 
@@ -31,12 +31,12 @@ public namespace Path {
 
     // IsStd reports whether p is a path into the standard library
     public fun bool(str) IsStd = (p) {
-        return Strs::HasPrefix(p, Path::Std);
+        return Str::HasPrefix(p, Path::Std);
     }
 
     // StdName answers the path into the standard library that p names
     public fun str(str) StdName = (p) {
-        return Strs::Slice(p, Strs::ByteLen(Path::Std), Strs::ByteLen(p));
+        return Str::Slice(p, Str::ByteLen(Path::Std), Str::ByteLen(p));
     }
 
     // Resolve answers the path rel names
@@ -56,7 +56,7 @@ public namespace Path {
     // ResolveInto answers the path rel names inside the directory root
     public fun (str, Err*)(str, str) ResolveInto = (root, rel) {
         var str clean = Paths::Clean(FS::ToSlash(rel));
-        if(Paths::IsAbs(clean) || clean == ".." || Strs::HasPrefix(clean, "../")) {
+        if(Paths::IsAbs(clean) || clean == ".." || Str::HasPrefix(clean, "../")) {
             return ("", Errs::Leaves(rel, root));
         } else if(Path::IsStd(root)) {
             return (Path::Std + Path::stdClean(Paths::Join(Path::StdName(root), clean)), null);
@@ -86,14 +86,14 @@ public namespace Path {
 
     // IsTestFile reports whether p names a test file
     public fun bool(str) IsTestFile = (p) {
-        return Strs::HasSuffix(p, Path::TestExtension);
+        return Str::HasSuffix(p, Path::TestExtension);
     }
 
     // FileName answers the name of the file p names, without its extension
     public fun str(str) FileName = (p) {
         var str base = Paths::Base(p);
-        if(Strs::HasSuffix(base, Path::Extension)) {
-            return Strs::Slice(base, 0, Strs::ByteLen(base) - Strs::ByteLen(Path::Extension));
+        if(Str::HasSuffix(base, Path::Extension)) {
+            return Str::Slice(base, 0, Str::ByteLen(base) - Str::ByteLen(Path::Extension));
         }
         return base;
     }

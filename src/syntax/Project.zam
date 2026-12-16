@@ -6,7 +6,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Path.zam";
 }
 
@@ -16,7 +16,7 @@ public class Project {
         public var Err*$ NotMapping = StrErr::New("project file is not a mapping");
 
         public fun Err*(str, str) NotA = (field, kind) {
-            return StrErr::New("project file field " + Strs::Quote(field) + " is not a " + kind);
+            return StrErr::New("project file field " + Str::Quote(field) + " is not a " + kind);
         }
     }
 

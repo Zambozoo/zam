@@ -2,14 +2,14 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/Iter.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
 }
 
 public namespace StrsTest {
-    // splits answers the runs Strs::Splits gives for s and sep, each in brackets
+    // splits answers the runs Str::Splits gives for s and sep, each in brackets
     private fun str(str, byte) splits = (s, sep) {
-        var Iter[str]* runs = Strs::Splits(s, sep);
+        var Iter[str]* runs = Str::Splits(s, sep);
         var str out = "";
         for(var (str, bool) next = runs.Next(); next.1; next = runs.Next()) {
             out = out + "[" + next.0 + "]";
@@ -27,78 +27,78 @@ public namespace StrsTest {
     }
 
     public fun void(uint, str...) Slice = (argC, argV) {
-        Assert::[str]Equal("ell", Strs::Slice("hello", 1, 4));
-        Assert::[str]Equal("", Strs::Slice("hello", 5, 5));
-        Assert::[str]Equal("hello", Strs::Slice("hello", 0, 5));
+        Assert::[str]Equal("ell", Str::Slice("hello", 1, 4));
+        Assert::[str]Equal("", Str::Slice("hello", 5, 5));
+        Assert::[str]Equal("hello", Str::Slice("hello", 0, 5));
     }
 
     public fun void(uint, str...) Prefixes = (argC, argV) {
-        Assert::True(Strs::HasPrefix("hello", "he"), "hello has prefix he");
-        Assert::True(Strs::HasPrefix("hello", ""), "hello has the empty prefix");
-        Assert::False(Strs::HasPrefix("he", "hello"), "he has prefix hello");
-        Assert::True(Strs::HasSuffix("hello", "llo"), "hello has suffix llo");
-        Assert::True(Strs::HasSuffix("hello", ""), "hello has the empty suffix");
-        Assert::False(Strs::HasSuffix("lo", "hello"), "lo has suffix hello");
+        Assert::True(Str::HasPrefix("hello", "he"), "hello has prefix he");
+        Assert::True(Str::HasPrefix("hello", ""), "hello has the empty prefix");
+        Assert::False(Str::HasPrefix("he", "hello"), "he has prefix hello");
+        Assert::True(Str::HasSuffix("hello", "llo"), "hello has suffix llo");
+        Assert::True(Str::HasSuffix("hello", ""), "hello has the empty suffix");
+        Assert::False(Str::HasSuffix("lo", "hello"), "lo has suffix hello");
     }
 
     public fun void(uint, str...) Index = (argC, argV) {
-        var uint at, bool ok = Strs::Index("hello", "ll");
+        var uint at, bool ok = Str::Index("hello", "ll");
         Assert::True(ok, "ll is in hello");
         Assert::[uint]Equal(2, at);
-        Assert::False(Strs::Index("hello", "lo!").1, "lo! is not in hello");
-        Assert::[uint]Equal(0, Strs::Index("hello", "").0);
-        Assert::True(Strs::Contains("hello", "o"), "o is in hello");
-        Assert::False(Strs::Contains("hello", "x"), "x is not in hello");
+        Assert::False(Str::Index("hello", "lo!").1, "lo! is not in hello");
+        Assert::[uint]Equal(0, Str::Index("hello", "").0);
+        Assert::True(Str::Contains("hello", "o"), "o is in hello");
+        Assert::False(Str::Contains("hello", "x"), "x is not in hello");
     }
 
     public fun void(uint, str...) Trim = (argC, argV) {
-        Assert::[str]Equal("a b", Strs::TrimSpace(" \t a b\r\n"));
-        Assert::[str]Equal("", Strs::TrimSpace("  "));
-        Assert::[str]Equal("x", Strs::TrimSpace("x"));
+        Assert::[str]Equal("a b", Str::TrimSpace(" \t a b\r\n"));
+        Assert::[str]Equal("", Str::TrimSpace("  "));
+        Assert::[str]Equal("x", Str::TrimSpace("x"));
     }
 
     public fun void(uint, str...) Upper = (argC, argV) {
-        Assert::[str]Equal("ABC-1Z", Strs::ToUpper("abc-1z"));
-        Assert::[str]Equal("", Strs::ToUpper(""));
+        Assert::[str]Equal("ABC-1Z", Str::ToUpper("abc-1z"));
+        Assert::[str]Equal("", Str::ToUpper(""));
     }
 
     public fun void(uint, str...) RepeatAndQuote = (argC, argV) {
-        Assert::[str]Equal("ababab", Strs::Repeat("ab", 3));
-        Assert::[str]Equal("", Strs::Repeat("ab", 0));
-        Assert::[str]Equal("\"a\\\"b\\\\c\\n\"", Strs::Quote("a\"b\\c\n"));
+        Assert::[str]Equal("ababab", Str::Repeat("ab", 3));
+        Assert::[str]Equal("", Str::Repeat("ab", 0));
+        Assert::[str]Equal("\"a\\\"b\\\\c\\n\"", Str::Quote("a\"b\\c\n"));
     }
 
     public fun void(uint, str...) ParseInt = (argC, argV) {
-        Assert::[int]Equal(0, Strs::ParseInt("0").0);
-        Assert::[int]Equal(42, Strs::ParseInt("42").0);
-        Assert::[int]Equal(42, Strs::ParseInt("+42").0);
-        Assert::[int]Equal(-42, Strs::ParseInt("-42").0);
-        Assert::[int]Equal(9223372036854775807, Strs::ParseInt("9223372036854775807").0);
-        Assert::[int]Equal(-9223372036854775807 - 1, Strs::ParseInt("-9223372036854775808").0);
-        Assert::True(Strs::ParseInt("").1 != null, "the empty string is an int");
-        Assert::True(Strs::ParseInt("-").1 != null, "- is an int");
-        Assert::True(Strs::ParseInt("4x").1 != null, "4x is an int");
-        Assert::True(Strs::ParseInt(" 4").1 != null, "a leading space is allowed");
-        Assert::True(Strs::ParseInt("9223372036854775808").1 != null, "2^63 fits an int");
-        Assert::True(Strs::ParseInt("-9223372036854775809").1 != null, "-2^63-1 fits an int");
-        Assert::True(Strs::ParseInt("99999999999999999999").1 != null, "20 digits fit an int");
+        Assert::[int]Equal(0, Str::ParseInt("0").0);
+        Assert::[int]Equal(42, Str::ParseInt("42").0);
+        Assert::[int]Equal(42, Str::ParseInt("+42").0);
+        Assert::[int]Equal(-42, Str::ParseInt("-42").0);
+        Assert::[int]Equal(9223372036854775807, Str::ParseInt("9223372036854775807").0);
+        Assert::[int]Equal(-9223372036854775807 - 1, Str::ParseInt("-9223372036854775808").0);
+        Assert::True(Str::ParseInt("").1 != null, "the empty string is an int");
+        Assert::True(Str::ParseInt("-").1 != null, "- is an int");
+        Assert::True(Str::ParseInt("4x").1 != null, "4x is an int");
+        Assert::True(Str::ParseInt(" 4").1 != null, "a leading space is allowed");
+        Assert::True(Str::ParseInt("9223372036854775808").1 != null, "2^63 fits an int");
+        Assert::True(Str::ParseInt("-9223372036854775809").1 != null, "-2^63-1 fits an int");
+        Assert::True(Str::ParseInt("99999999999999999999").1 != null, "20 digits fit an int");
     }
 
     public fun void(uint, str...) ParseFlt = (argC, argV) {
-        Assert::[flt]Equal(0.75, Strs::ParseFlt("0.75").0);
-        Assert::[flt]Equal(-1.5, Strs::ParseFlt("-1.5").0);
-        Assert::[flt]Equal(1000.0, Strs::ParseFlt("1e3").0);
-        Assert::[flt]Equal(2.0, Strs::ParseFlt("2").0);
-        Assert::True(Strs::ParseFlt("").1 != null, "the empty string is a flt");
-        Assert::True(Strs::ParseFlt("x").1 != null, "x is a flt");
-        Assert::True(Strs::ParseFlt("1.5x").1 != null, "1.5x is a flt");
-        Assert::True(Strs::ParseFlt(" 1").1 != null, "a leading space is allowed");
-        Assert::True(Strs::ParseFlt("1e999").1 != null, "1e999 fits a flt");
-        Assert::True(Strs::ParseFlt("-1e999").1 != null, "-1e999 fits a flt");
-        var flt subnormal, Err* err = Strs::ParseFlt("5e-324");
+        Assert::[flt]Equal(0.75, Str::ParseFlt("0.75").0);
+        Assert::[flt]Equal(-1.5, Str::ParseFlt("-1.5").0);
+        Assert::[flt]Equal(1000.0, Str::ParseFlt("1e3").0);
+        Assert::[flt]Equal(2.0, Str::ParseFlt("2").0);
+        Assert::True(Str::ParseFlt("").1 != null, "the empty string is a flt");
+        Assert::True(Str::ParseFlt("x").1 != null, "x is a flt");
+        Assert::True(Str::ParseFlt("1.5x").1 != null, "1.5x is a flt");
+        Assert::True(Str::ParseFlt(" 1").1 != null, "a leading space is allowed");
+        Assert::True(Str::ParseFlt("1e999").1 != null, "1e999 fits a flt");
+        Assert::True(Str::ParseFlt("-1e999").1 != null, "-1e999 fits a flt");
+        var flt subnormal, Err* err = Str::ParseFlt("5e-324");
         Assert::True(err == null && subnormal > 0.0, "5e-324 is no subnormal flt");
         var flt underflow;
-        underflow, err = Strs::ParseFlt("1e-400");
+        underflow, err = Str::ParseFlt("1e-400");
         Assert::True(err == null && underflow == 0.0, "1e-400 does not round to zero");
     }
 }

@@ -4,7 +4,7 @@ import {
     std("io/local/Process.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "LocalPackages.zam";
     "PackageArchive.zam";
@@ -68,7 +68,7 @@ public namespace LocalPackagesTest {
         Assert::[str]Equal("class Dep {}\n", FS::ReadFile(Paths::Join(fetched.0, "lib/Dep.zam")).0);
         Assert::False(FS::Exists(Paths::Join(fetched.0, ".git")), "git's own files are fetched");
         Assert::[str]Equal(PackageArchive::Hash(Paths::Join(root, "example.com/dep@v1.tar.zst")).0, fetched.1);
-        Assert::True(Strs::HasPrefix(fetched.1, "h1:"), fetched.1 + " is not an h1 hash");
+        Assert::True(Str::HasPrefix(fetched.1, "h1:"), fetched.1 + " is not an h1 hash");
 
         var LocalPackages* cached = LocalPackages::NewWithRemote(root, lambda str(str): (repo) {
             return "file:///nowhere";
@@ -79,7 +79,7 @@ public namespace LocalPackagesTest {
 
         var (str, str, Err*) gone = cached.Fetch("example.com/gone@v1");
         if(Assert::True(gone.2 != null, "a missing repository is fetched")) {
-            Assert::True(Strs::HasPrefix(gone.2.Err(), "cannot fetch example.com/gone@v1: git fetch: exit status "), gone.2.Err());
+            Assert::True(Str::HasPrefix(gone.2.Err(), "cannot fetch example.com/gone@v1: git fetch: exit status "), gone.2.Err());
         }
         Assert::False(FS::Exists(Paths::Join(root, "example.com/gone@v1.tar.zst")), "a failed fetch leaves an archive");
 

@@ -3,7 +3,7 @@ import {
     "../../lang/Err.zam";
     "../../lang/Iter.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../codec/text/Hex.zam";
     "../../crypto/Rand.zam";
     "../../lang/time/Time.zam";
@@ -118,13 +118,13 @@ public namespace FS {
     // MakeDirs makes path and every directory above it that is missing. A
     // Windows drive, as C: is, is no directory to make.
     public static fun Err*(str) MakeDirs = (path) {
-        var (byte*, uint) p = Strs::ToBytes(path);
+        var (byte*, uint) p = Str::ToBytes(path);
         var uint n = p.1;
         var bool windows = FS::Separator == "\\";
         for(var uint i = 1; i <= n; i++) {
             var bool drive = windows && p.0[i - 1]{int} == ':'{int};
             if(!drive && (i == n || FS::isSeparator(p.0[i]))) {
-                var str prefix = Strs::FromBytes(p.0, i);
+                var str prefix = Str::FromBytes(p.0, i);
                 if(!FS::IsDir(prefix)) {
                     var Err* e = FS::MakeDir(prefix);
                     if(e != null) {
@@ -153,10 +153,10 @@ public namespace FS {
             out.0 = null;
             return out;
         }
-        if(Strs::ByteLen(joined) == 0) {
+        if(Str::ByteLen(joined) == 0) {
             out.0 = Arr::[str]New(0, new(str, 0)...);
         } else {
-            out.0 = Strs::Split(joined, 0{byte});
+            out.0 = Str::Split(joined, 0{byte});
         }
         return out;
     }
@@ -237,7 +237,7 @@ public namespace FS {
     // isSeparator reports whether b separates a path's elements: the system's
     // separator, or a slash, which Windows takes too.
     private static fun bool(byte) isSeparator = (b) {
-        return b{int} == '/'{int} || b{int} == Strs::ToBytes(FS::Separator).0[0]{int};
+        return b{int} == '/'{int} || b{int} == Str::ToBytes(FS::Separator).0[0]{int};
     }
 
     // ToSlash returns p with each of the system's separators made a slash.
@@ -255,7 +255,7 @@ public namespace FS {
         if(from == to) {
             return s;
         }
-        var Iter[str]* parts = Strs::Splits(s, Strs::ToBytes(from).0[0]);
+        var Iter[str]* parts = Str::Splits(s, Str::ToBytes(from).0[0]);
         var str out = parts.Next().0;
         for(var (str, bool) next = parts.Next(); next.1; next = parts.Next()) {
             out = out + to + next.0;
@@ -266,7 +266,7 @@ public namespace FS {
     // Join joins two paths with one separator between them. On Windows a
     // slash already ending a counts as one.
     public static fun str(str, str) Join = (a, b) {
-        var (byte*, uint) p = Strs::ToBytes(a);
+        var (byte*, uint) p = Str::ToBytes(a);
         if(p.1 == 0) {
             return b;
         }

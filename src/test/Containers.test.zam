@@ -8,7 +8,7 @@ import {
     std("data/trie/HashTrieSet.zam");
     std("data/trie/TreeTrieMap.zam");
     std("data/trie/TreeTrieSet.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
 }
@@ -27,10 +27,10 @@ public namespace ContainersTest {
     // share prefixes and a trie splits and merges its edges.
     private fun (uint, str*)(uint) key = (i) {
         var str digits = i{str};
-        var uint n = Strs::ByteLen(digits);
+        var uint n = Str::ByteLen(digits);
         var str* run = new(str, n);
         for(var uint j = 0; j < n; j++) {
-            run[j] = Strs::Slice(digits, j, j + 1);
+            run[j] = Str::Slice(digits, j, j + 1);
         }
         return (n, run);
     }

@@ -2,7 +2,7 @@ import {
     std("data/list/ArrList.zam");
     std("data/map/HashMap.zam");
     std("lang/Arr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../../syntax/Path.zam";
     "../../syntax/ProjectParser.zam";
     "../../syntax/Source.zam";
@@ -180,9 +180,9 @@ public class Program {
         p.declare("zamrt_handler_push", IrType::Void(), ArrList::[IrType*]New(3, ptr, ptr, ptr), false);
         p.declare("zamrt_panicking", IrType::Int(8), ArrList::[IrType*]New(2, ptr, ptr), false);
         p.declare("zamrt_unwind", IrType::Void(), ArrList::[IrType*]New(2, ptr, ptr), true).attributes.AddLast("cold");
-        if(Strs::HasPrefix(triple, "aarch64") && Strs::Contains(triple, "windows")) {
+        if(Str::HasPrefix(triple, "aarch64") && Str::Contains(triple, "windows")) {
             p.setjmp = p.declare("__mingw_setjmp", i32, ArrList::[IrType*]New(1, ptr), false);
-        } else if(Strs::Contains(triple, "windows")) {
+        } else if(Str::Contains(triple, "windows")) {
             p.setjmp = p.declare("_setjmp", i32, ArrList::[IrType*]New(2, ptr, ptr), false);
             p.setjmpFrame = true;
         } else {
@@ -259,7 +259,7 @@ public class Program {
         if(ok) {
             return found;
         }
-        var (byte*, uint) text = Strs::ToBytes(s);
+        var (byte*, uint) text = Str::ToBytes(s);
         var byte* bytes = new(byte, text.1 + 1);
         for(var uint i = 0; i < text.1; i++) {
             bytes[i] = text.0[i];
@@ -869,7 +869,7 @@ public class Program {
         var ArrList[Value*]* entries = ArrList::[Value*]New(0);
         for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
-            if(Strs::HasPrefix(name, "STD_")) {
+            if(Str::HasPrefix(name, "STD_")) {
                 continue;
             }
             var Module.Function* fn = this.module.AddFunction(name, nativeType);

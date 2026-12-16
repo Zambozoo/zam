@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Parser.zam";
     "Token.zam";
@@ -31,7 +31,7 @@ public namespace TypeParserTest {
     private fun void(str, str) fails = (source, want) {
         var Type* _, Err* err = TypeParser::Parse(Parser::New(source));
         if(Assert::True(err != null, source + " parses")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -68,15 +68,15 @@ public namespace TypeParserTest {
     public fun void(uint, str...) References = (argC, argV) {
         TypeParserTest::parses("A.B.C", false, "A.B.C");
         TypeParserTest::parses("Box[int, A*]", false, "(generic Box int (* A))");
-        TypeParserTest::parses("Chars~*", false, "(* (~ Chars))");
-        TypeParserTest::parses("Chars~4", false, "(~4 Chars)");
-        TypeParserTest::parses("Chars~", true, "(~ Chars)");
+        TypeParserTest::parses("Char~*", false, "(* (~ Char))");
+        TypeParserTest::parses("Char~4", false, "(~4 Char)");
+        TypeParserTest::parses("Char~", true, "(~ Char)");
     }
 
     public fun void(uint, str...) Errors = (argC, argV) {
         TypeParserTest::fails("int$$", "type \"int$\" is already const");
-        TypeParserTest::fails("Chars~", "unsized tailed type \"Chars~\" is not allowed");
-        TypeParserTest::fails("Chars~[4]", "unsized tailed type \"Chars~\" must be a pointer type");
+        TypeParserTest::fails("Char~", "unsized tailed type \"Char~\" is not allowed");
+        TypeParserTest::fails("Char~[4]", "unsized tailed type \"Char~\" must be a pointer type");
         TypeParserTest::fails("(int)", "tuple type must have at least two elements, got 1");
         TypeParserTest::fails("Box[A <: B]", "bound \"<:\" cannot be written among type arguments");
         TypeParserTest::fails("int[~]", "unexpected token: \"~\", expected \"INT_LITERAL\"");

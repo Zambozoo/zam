@@ -1,7 +1,7 @@
 import {
     std("data/list/ArrList.zam");
     std("lang/Arr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // Text is a document's source indexed the way the compiler and the editor each count positions
@@ -12,7 +12,7 @@ public class Text {
 
     public static fun Text*(str) New = (source) {
         var Text* t = new(Text);
-        t.chars = Strs::Chars(source);
+        t.chars = Str::Char(source);
         t.lineStarts = ArrList::[uint]New(1, 0);
         for(var uint i = 0; i < t.chars.Len(); i++) {
             if(t.chars.Get(i) == '\n') {
@@ -93,12 +93,12 @@ public class Text {
             end = this.lineStarts.Get(line + 1) - 1;
         }
         var uint start = this.lineStarts.Get(line);
-        return Strs::ToChars(this.chars.Arr() + start, end - start);
+        return Str::ToChars(this.chars.Arr() + start, end - start);
     }
 
     // Slice answers the text from character offset from up to to
     public fun str(uint, uint) Slice = (from, to) {
-        return Strs::ToChars(this.chars.Arr() + from, to - from);
+        return Str::ToChars(this.chars.Arr() + from, to - from);
     }
 
     // LineStart answers the character offset a line, counted from 0, begins at

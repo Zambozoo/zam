@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "DeclParser.zam";
     "Parser.zam";
@@ -29,7 +29,7 @@ public namespace DeclParserTest {
     private fun void(str, str) fails = (source, want) {
         var Decl* _, Err* err = DeclParser::Parse(Parser::New(source));
         if(Assert::True(err != null, source + " parses")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -44,15 +44,15 @@ public namespace DeclParserTest {
         Assert::[str]Equal(want, d.Str());
         if(Assert::[uint]Equal(1, p.diagnostics.Len())) {
             var str got = p.diagnostics.Get(0).err.Err();
-            Assert::True(Strs::Contains(got, message), got + " does not contain " + message);
+            Assert::True(Str::Contains(got, message), got + " does not contain " + message);
         }
     }
 
     public fun void(uint, str...) Objects = (argC, argV) {
         DeclParserTest::parses("public class Box[T <: Obj*] <: Base* { var T value; public static fun Box[T]*(T) New = (v) null; }",
             "(class public Box [(<: T (* Obj))] <: (* Base) (var T value) (fun public static (fun (* (generic Box T)) T) New (v) null))");
-        DeclParserTest::parses("class Chars~ { var char[~] chars; }", "(class Chars~ (var ([~] char) chars))");
-        DeclParserTest::parses("class Text~ <: Chars~* { fun int() Len = () 0; }", "(class Text~ <: (* (~ Chars)) (fun (fun int) Len () 0))");
+        DeclParserTest::parses("class Char~ { var char[~] chars; }", "(class Char~ (var ([~] char) chars))");
+        DeclParserTest::parses("class Text~ <: Char~* { fun int() Len = () 0; }", "(class Text~ <: (* (~ Char)) (fun (fun int) Len () 0))");
         DeclParserTest::parses("abstract Shape { virtual fun int() Area; class Square <: Shape* { fun int() Area = () 4; } }",
             "(abstract Shape (fun virtual (fun int) Area) (class static Square <: (* Shape) (fun (fun int) Area () 4)))");
         DeclParserTest::parses("struct Pair[A, B] { var A a; var B b; }", "(struct Pair [A B] (var A a) (var B b))");
@@ -100,9 +100,9 @@ public namespace DeclParserTest {
         DeclParserTest::reports("struct TaillessStruct~ {}", "(struct TaillessStruct~)", "missing tailed field");
         DeclParserTest::reports("union Tailed~ { var byte[~] data; }", "(union Tailed~ (var ([~] byte) data))", "a union cannot be tailed");
         DeclParserTest::reports("class NotLast~ { var int[~] a; var int b; }", "(class NotLast~ (var ([~] int) a))", "tailed field \"a\" is not the last instance member");
-        DeclParserTest::reports("class Untailed <: Chars~* {}", "(class Untailed <: (* (~ Chars)))", "\"Untailed\" extends the tailed type \"Chars~\", so it must be tailed itself");
-        DeclParserTest::reports("class Member~ <: Chars~* { var int m; }", "(class Member~ <: (* (~ Chars)) (var int m))",
-            "\"Member\" extends the tailed type \"Chars~\", so instance member \"m\" has nowhere to lie: nothing follows an unsized tail");
+        DeclParserTest::reports("class Untailed <: Char~* {}", "(class Untailed <: (* (~ Char)))", "\"Untailed\" extends the tailed type \"Char~\", so it must be tailed itself");
+        DeclParserTest::reports("class Member~ <: Char~* { var int m; }", "(class Member~ <: (* (~ Char)) (var int m))",
+            "\"Member\" extends the tailed type \"Char~\", so instance member \"m\" has nowhere to lie: nothing follows an unsized tail");
         DeclParserTest::reports("class V { virtual fun void() V; }", "(class V)", "virtual field \"V\" is not allowed in class");
         DeclParserTest::reports("struct S { virtual fun void() V; }", "(struct S)", "virtual field \"V\" is not allowed in struct");
         DeclParserTest::reports("enum E { A; virtual fun void() V; }", "(enum E (value A))", "virtual field \"V\" is not allowed in enum");

@@ -2,7 +2,7 @@ import {
     std("data/list/ArrList.zam");
     std("test/Assert.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/MapSources.test.zam";
     "../syntax/ProjectParser.zam";
     "../semantic/Model.zam";
@@ -27,11 +27,11 @@ public namespace CodegenTest {
     public fun void(uint, str...) Main = (argC, argV) {
         var Err* missing = CodegenTest::mainErr("    fun void() Other = () {}\n");
         if(Assert::True(missing != null, "a program without main is accepted")) {
-            Assert::True(Strs::HasPrefix(missing.Err(), "main method not found in main code declaration Main ("), missing.Err());
+            Assert::True(Str::HasPrefix(missing.Err(), "main method not found in main code declaration Main ("), missing.Err());
         }
         var Err* wrong = CodegenTest::mainErr("    fun int() main = () { return 0; }\n");
         if(Assert::True(wrong != null, "a main of the wrong type is accepted")) {
-            Assert::True(Strs::HasPrefix(wrong.Err(), "main method Main::main is of type \"int()\", not \"void(uint, str...)\" ("), wrong.Err());
+            Assert::True(Str::HasPrefix(wrong.Err(), "main method Main::main is of type \"int()\", not \"void(uint, str...)\" ("), wrong.Err());
         }
         Assert::True(CodegenTest::mainErr("    fun void(uint, str...) main = (argC, argV) {}\n") == null, "a valid main is refused");
     }

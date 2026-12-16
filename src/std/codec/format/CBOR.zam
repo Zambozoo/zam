@@ -3,7 +3,7 @@ import {
     "../../lang/Err.zam";
     "../../lang/Obj.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // CBOR (RFC 8949) value over libcbor, which owns the tree. A value reached
@@ -239,7 +239,7 @@ public class CBOR {
         if(this.Len() == 0) {
             return Arr::[str]New(0, new(str, 0)...);
         }
-        return Strs::Split(joined, 0{byte});
+        return Str::Split(joined, 0{byte});
     }
 
     // Tag returns a tag's number and the item it tags.

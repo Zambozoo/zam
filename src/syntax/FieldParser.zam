@@ -5,7 +5,7 @@ import {
     std("lang/Enums.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "DeclParser.zam";
     "ExprParser.zam";
     "GenericParser.zam";
@@ -35,11 +35,11 @@ public namespace FieldParser {
         public var Err*$ RedundantStatic = StrErr::New("redundant static modifier for declaration field");
 
         public fun Err*(Modifier) DuplicateModifier = (m) {
-            return StrErr::New("duplicate modifier " + Strs::Quote(m{str}));
+            return StrErr::New("duplicate modifier " + Str::Quote(m{str}));
         }
 
         public fun Err*(Modifier, Modifier) ModifierCollision = (m, other) {
-            return StrErr::New("modifier " + Strs::Quote(m{str}) + " cannot be used with " + Strs::Quote(other{str}));
+            return StrErr::New("modifier " + Str::Quote(m{str}) + " cannot be used with " + Str::Quote(other{str}));
         }
 
         public fun Err*(uint, uint) MethodArity = (expected, got) {

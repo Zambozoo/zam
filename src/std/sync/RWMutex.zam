@@ -1,4 +1,4 @@
-import "../lang/Objs.zam";
+import "../lang/Obj.zam";
 
 // Reader writer lock, held by any number of readers or by one writer.
 public class RWMutex {
@@ -33,6 +33,6 @@ public class RWMutex {
     public fun void() Delete = () {
         native(STD_RWMUTEX_DELETE){void(uint)}(this.handle);
         this.handle = 0;
-        Objs::Delete(this);
+        Obj::DeleteOnly(this);
     }
 }

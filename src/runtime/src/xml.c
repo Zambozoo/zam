@@ -176,6 +176,54 @@ static void stdXmlChild(ZamThread *thread) {
     zam_native_return_void(thread);
 }
 
+// stdXmlParent answers the element an element lies within, if any.
+static void stdXmlParent(ZamThread *thread) {
+    xmlNodePtr parent = nodeArgument(thread, 0)->parent;
+    if (parent != NULL && parent->type != XML_ELEMENT_NODE)
+        parent = NULL;
+    writeNode(thread, 1, parent);
+    codec_write_bool(thread, 2, parent != NULL);
+    zam_native_return_void(thread);
+}
+
+static bool contentNode(xmlNodePtr n) {
+    return n->type == XML_ELEMENT_NODE || n->type == XML_TEXT_NODE || n->type == XML_CDATA_SECTION_NODE;
+}
+
+static void stdXmlNodeCount(ZamThread *thread) {
+    ZamInt count = 0;
+    for (xmlNodePtr c = nodeArgument(thread, 0)->children; c != NULL; c = c->next)
+        if (contentNode(c))
+            count++;
+    *(ZamInt *)zam_native_argument_pointer(thread, 1) = count;
+    zam_native_return_void(thread);
+}
+
+// stdXmlNodeAt answers child i, counting elements and text: an element, or
+// no element and the text.
+static void stdXmlNodeAt(ZamThread *thread) {
+    xmlNodePtr n = nodeArgument(thread, 0);
+    ZamInt i = (ZamInt)zam_native_argument(thread, 1);
+    xmlNodePtr c = n->children;
+    for (; c != NULL; c = c->next) {
+        if (!contentNode(c))
+            continue;
+        if (i == 0)
+            break;
+        i--;
+    }
+    if (c == NULL || i < 0)
+        zam_native_panic(thread, "XML.NodeAt index out of range");
+    if (c->type == XML_ELEMENT_NODE) {
+        writeNode(thread, 2, c);
+        codec_write_string(thread, 3, "", 0);
+    } else {
+        codec_write_word(thread, 2, 0);
+        writeXmlString(thread, 3, xmlNodeGetContent(c));
+    }
+    zam_native_return_void(thread);
+}
+
 static void stdXmlNew(ZamThread *thread) {
     xmlChar *name = nameArgument(thread, 0);
     xmlDocPtr doc = xmlNewDoc((const xmlChar *)"1.0");
@@ -239,6 +287,9 @@ const ZamNativeEntry zamXmlNativeTable[] = {
     {"STD_XML_CHILD_AT", stdXmlChildAt},
     {"STD_XML_CHILD", stdXmlChild},
     {"STD_XML_NEW", stdXmlNew},
+    {"STD_XML_PARENT", stdXmlParent},
+    {"STD_XML_NODE_COUNT", stdXmlNodeCount},
+    {"STD_XML_NODE_AT", stdXmlNodeAt},
     {"STD_XML_ADD_CHILD", stdXmlAddChild},
     {"STD_XML_APPEND", stdXmlAppend},
     {"STD_XML_SET_TEXT", stdXmlSetText},

@@ -3,7 +3,7 @@ import {
     "../../lang/Enums.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/System.zam";
     "File.zam";
 }
@@ -172,7 +172,7 @@ public namespace Process {
     // joined answers strs separated by NUL bytes.
     private static fun str(Arr[str]*) joined = (strs) {
         var byte zero = 0{byte};
-        var str separator = Strs::FromBytes(&zero, 1);
+        var str separator = Str::FromBytes(&zero, 1);
         var str out = "";
         for(var uint i = 0; i < strs.Len(); i++) {
             if(i > 0) {

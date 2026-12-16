@@ -4,7 +4,7 @@ import {
     "Enums.zam";
     "Err.zam";
     "StrErr.zam";
-    "Strs.zam";
+    "Str.zam";
 }
 
 public namespace System {
@@ -25,7 +25,7 @@ public namespace System {
     }
 
     public fun void(str, any...) Panicf = (fmt, args) {
-        var str s = Strs::Sprintf(fmt, args);
+        var str s = Str::Sprintf(fmt, args);
         native(STD_SYSTEM_FAILED){void(str)}(s);
         native(STD_SYSTEM_PANIC){void(str)}(s);
         File::StdErr.WriteStr(s);

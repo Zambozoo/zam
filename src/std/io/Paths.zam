@@ -2,7 +2,7 @@ import {
     "../data/list/ArrList.zam";
     "../lang/Arr.zam";
     "../lang/Iter.zam";
-    "../lang/Strs.zam";
+    "../lang/Str.zam";
 }
 
 // Paths works with slash-separated paths as strings, without touching any
@@ -16,10 +16,10 @@ public namespace Paths {
     public static fun str(str) Clean = (p) {
         var str volume = Paths::Volume(p);
         if(volume != "") {
-            return volume + Paths::Clean(Strs::Slice(p, 2, Strs::ByteLen(p)));
+            return volume + Paths::Clean(Str::Slice(p, 2, Str::ByteLen(p)));
         }
-        var bool rooted = Strs::HasPrefix(p, "/");
-        var Iter[str]* parts = Strs::Splits(p, '/'{byte});
+        var bool rooted = Str::HasPrefix(p, "/");
+        var Iter[str]* parts = Str::Splits(p, '/'{byte});
         var ArrList[str]* kept = ArrList::[str]New(0);
         for(var (str, bool) next = parts.Next(); next.1; next = parts.Next()) {
             var str part = next.0;
@@ -70,7 +70,7 @@ public namespace Paths {
         if(!slash.1) {
             return ".";
         }
-        return Paths::Clean(Strs::Slice(p, 0, slash.0 + 1));
+        return Paths::Clean(Str::Slice(p, 0, slash.0 + 1));
     }
 
     // Base returns the last element of p, ignoring trailing slashes: "." for
@@ -79,8 +79,8 @@ public namespace Paths {
         if(p == "") {
             return ".";
         }
-        var uint end = Strs::ByteLen(p);
-        var (byte*, uint) bytes = Strs::ToBytes(p);
+        var uint end = Str::ByteLen(p);
+        var (byte*, uint) bytes = Str::ToBytes(p);
         for {
             if(end == 0 || bytes.0[end - 1] != '/'{byte}) {
                 break;
@@ -90,30 +90,30 @@ public namespace Paths {
         if(end == 0) {
             return "/";
         }
-        var str trimmed = Strs::Slice(p, 0, end);
+        var str trimmed = Str::Slice(p, 0, end);
         var (uint, bool) slash = Paths::lastSlash(trimmed);
         if(!slash.1) {
             return trimmed;
         }
-        return Strs::Slice(trimmed, slash.0 + 1, end);
+        return Str::Slice(trimmed, slash.0 + 1, end);
     }
 
     // IsAbs reports whether p is rooted, after its volume if it has one.
     public static fun bool(str) IsAbs = (p) {
         var str volume = Paths::Volume(p);
-        return Strs::HasPrefix(Strs::Slice(p, Strs::ByteLen(volume), Strs::ByteLen(p)), "/");
+        return Str::HasPrefix(Str::Slice(p, Str::ByteLen(volume), Str::ByteLen(p)), "/");
     }
 
     // Volume returns the Windows volume p begins with, a letter and a colon, or
     // "" for none.
     public static fun str(str) Volume = (p) {
-        var (byte*, uint) bytes = Strs::ToBytes(p);
+        var (byte*, uint) bytes = Str::ToBytes(p);
         if(bytes.1 < 2 || bytes.0[1] != ':'{byte}) {
             return "";
         }
         var byte letter = bytes.0[0];
         if((letter >= 'a'{byte} && letter <= 'z'{byte}) || (letter >= 'A'{byte} && letter <= 'Z'{byte})) {
-            return Strs::Slice(p, 0, 2);
+            return Str::Slice(p, 0, 2);
         }
         return "";
     }
@@ -126,17 +126,17 @@ public namespace Paths {
         if(Paths::IsAbs(d) != Paths::IsAbs(q)) {
             return false;
         } else if(d == "." || d == q) {
-            return q != ".." && !Strs::HasPrefix(q, "../");
+            return q != ".." && !Str::HasPrefix(q, "../");
         } else if(d == "/") {
             return true;
         }
-        return Strs::HasPrefix(q, d + "/");
+        return Str::HasPrefix(q, d + "/");
     }
 
     // lastSlash answers the byte offset of the last slash in p, and whether
     // there is one.
     private static fun (uint, bool)(str) lastSlash = (p) {
-        var (byte*, uint) bytes = Strs::ToBytes(p);
+        var (byte*, uint) bytes = Str::ToBytes(p);
         for(var uint i = bytes.1; i > 0; i--) {
             if(bytes.0[i - 1] == '/'{byte}) {
                 return (i - 1, true);

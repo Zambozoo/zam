@@ -3,7 +3,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Enums.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "RuneReader.zam";
     "TokenKind.zam";
 }
@@ -51,7 +51,7 @@ public class Trie {
             rr.Advance(1);
             n++;
         }
-        return (this.kinds.Get(n, path).0, Strs::ToChars(path, n), null);
+        return (this.kinds.Get(n, path).0, Str::ToChars(path, n), null);
     }
 
     // of answers the trie of every kind in group
@@ -77,7 +77,7 @@ public class Trie {
 
     // add keys text to kind
     private fun void(str, TokenKind) add = (text, kind) {
-        var Arr[char]* chars = Strs::Chars(text);
+        var Arr[char]* chars = Str::Char(text);
         this.kinds.Put(chars.Len(), chars.Arr(), Enums::[TokenKind]Address(kind));
         if(chars.Len() > this.longest) {
             this.longest = chars.Len();

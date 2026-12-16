@@ -1,5 +1,5 @@
 import {
-    "../lang/Objs.zam";
+    "../lang/Obj.zam";
     "Mutex.zam";
 }
 
@@ -37,6 +37,6 @@ public class Cond {
     public fun void() Delete = () {
         native(STD_COND_DELETE){void(uint)}(this.handle);
         this.handle = 0;
-        Objs::Delete(this);
+        Obj::DeleteOnly(this);
     }
 }

@@ -4,7 +4,7 @@ import {
     std("io/local/FS.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("codec/text/Regex.zam");
     std("test/Assert.zam");
     "../syntax/MapSources.test.zam";
@@ -35,7 +35,7 @@ public namespace TestFilesTest {
             if(i > 0) {
                 out = out + " ";
             }
-            out = out + Strs::Slice(files.Get(i), Strs::ByteLen(dir) + 1, Strs::ByteLen(files.Get(i)));
+            out = out + Str::Slice(files.Get(i), Str::ByteLen(dir) + 1, Str::ByteLen(files.Get(i)));
         }
         return out;
     }
@@ -83,7 +83,7 @@ public namespace TestFilesTest {
                 out = out + " " + f.path + ":" + f.decl + "." + f.tests.Get(j);
             }
         }
-        return Strs::TrimSpace(out);
+        return Str::TrimSpace(out);
     }
 
     public fun void(uint, str...) Discover = (argC, argV) {

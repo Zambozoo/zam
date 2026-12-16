@@ -10,7 +10,7 @@ namespace Main {
     
     static fun void(uint, str...) main = (argC, argV) {
         var Stringed ss;
-        var str s = Strs::Sprintf("%v%d", &ss, 5);
+        var str s = Str::Sprintf("%v%d", &ss, 5);
         File::StdOut.WriteStr(s);
     }
 }

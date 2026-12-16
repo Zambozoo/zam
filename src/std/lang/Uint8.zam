@@ -1,0 +1,71 @@
+import {
+    "Uint64.zam";
+}
+
+// Limits of byte and operations on its bits, through those of uint
+public namespace Uint8 {
+    public var byte$ Max = 255;
+    // bits is how many bits a byte holds, and above how many of a uint's lie above them.
+    static var uint$ bits = 8;
+    static var uint$ above = 56;
+
+    // Ones counts the set bits of x.
+    public static fun uint(byte) Ones = (x) {
+        return Uint64::Ones(x);
+    }
+
+    // LeadingZeros counts the zero bits above the highest set bit of x, 8
+    // for zero.
+    public static fun uint(byte) LeadingZeros = (x) {
+        return Uint64::LeadingZeros(x) - Uint8::above;
+    }
+
+    // TrailingZeros counts the zero bits below the lowest set bit of x, 8
+    // for zero.
+    public static fun uint(byte) TrailingZeros = (x) {
+        if(x == 0) {
+            return Uint8::bits;
+        }
+        return Uint64::TrailingZeros(x);
+    }
+
+    // Len is the number of bits needed to hold x, 0 for zero.
+    public static fun uint(byte) Len = (x) {
+        return Uint64::Len(x);
+    }
+
+    public static fun byte(byte, uint) RotateLeft = (x, k) {
+        k = k % Uint8::bits;
+        if(k == 0) {
+            return x;
+        }
+        return (x << k) | (x >> (Uint8::bits - k));
+    }
+
+    public static fun byte(byte, uint) RotateRight = (x, k) {
+        return Uint8::RotateLeft(x, Uint8::bits - k % Uint8::bits);
+    }
+
+    // Reverse returns x with its bits in reverse order.
+    public static fun byte(byte) Reverse = (x) {
+        return (Uint64::Reverse(x) >> Uint8::above){byte};
+    }
+
+    public static fun bool(byte) IsPowerOfTwo = (x) {
+        return x != 0 && (x & (x - 1)) == 0;
+    }
+
+    // NextPowerOfTwo returns the least power of two not below x, 1 for zero
+    // and 0 when it does not fit.
+    public static fun byte(byte) NextPowerOfTwo = (x) {
+        var byte one = 1;
+        if(x <= 1) {
+            return one;
+        }
+        var uint n = Uint64::Len(x - 1);
+        if(n == Uint8::bits) {
+            return 0;
+        }
+        return one << n;
+    }
+}

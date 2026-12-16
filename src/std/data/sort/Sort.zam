@@ -1,6 +1,5 @@
 import {
     "../../lang/Arr.zam";
-    "../../lang/Arrs.zam";
     "../list/ArrList.zam";
 }
 
@@ -84,7 +83,7 @@ public namespace Sort {
 
     // Merge when len1 <= len2
     fun[A] void(A*, A*, uint, uint, uint, uint) mergeLo = (arr, tmp, base1, len1, base2, len2) {
-        Arrs::[A]Copy(len1, arr + base1, tmp);
+        Arr::[A]Copy(len1, arr + base1, tmp);
 
         var uint cursorT = 0;
         var uint cursor2 = base2;
@@ -104,13 +103,13 @@ public namespace Sort {
         }
 
         if (len1 > 0) {
-            Arrs::[A]Copy(len1, tmp + cursorT, arr + dest);
+            Arr::[A]Copy(len1, tmp + cursorT, arr + dest);
         }
     }
 
     // Merge when len1 > len2
     fun[A] void(A*, A*, uint, uint, uint, uint) mergeHi = (arr, tmp, base1, len1, base2, len2) {
-        Arrs::[A]Copy(len2, arr + base2, tmp);
+        Arr::[A]Copy(len2, arr + base2, tmp);
 
         var uint endLeft = base1 + len1;
         var uint endT = len2;
@@ -130,7 +129,7 @@ public namespace Sort {
         }
 
         if (len2 > 0) {
-            Arrs::[A]Copy(endT, tmp, arr + base1);
+            Arr::[A]Copy(endT, tmp, arr + base1);
         }
     }
 

@@ -3,7 +3,7 @@ import {
     std("data/list/ArrList.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // RuneReader decodes the UTF-8 of a source one char at a time
@@ -25,7 +25,7 @@ public class RuneReader {
 
     public static fun RuneReader*(str) New = (source) {
         var RuneReader* rr = new(RuneReader);
-        var (byte*, uint) b = Strs::ToBytes(source);
+        var (byte*, uint) b = Str::ToBytes(source);
         rr.bytes = b.0;
         rr.len = b.1;
         rr.buf = ArrList::[char]New(0);

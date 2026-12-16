@@ -1,24 +1,24 @@
 import {
-    bits = std("lang/Flts.zam");
-    std("math/Flts.zam");
+    bits = std("lang/Flt64.zam");
+    std("math/Flt64.zam");
     std("test/Assert.zam");
 }
 
 public namespace FltsTest {
     public fun void(uint, str...) Fixed = (argC, argV) {
-        Assert::[str]Equal("6.2", Flts::Fixed(6.25, 1));
-        Assert::[str]Equal("0.1", Flts::Fixed(0.15, 1));
-        Assert::[str]Equal("2", Flts::Fixed(2.5, 0));
-        Assert::[str]Equal("4", Flts::Fixed(3.5, 0));
-        Assert::[str]Equal("-0.0", Flts::Fixed(bits.Flts::FromBits(9223372036854775808U), 1));
-        Assert::[str]Equal("-0.0", Flts::Fixed(-0.04, 1));
-        Assert::[str]Equal("1000000000000000000000", Flts::Fixed(1e21, 0));
-        Assert::[str]Equal("NaN", Flts::Fixed(bits.Flts::NaN, 2));
-        Assert::[str]Equal("+Inf", Flts::Fixed(bits.Flts::Inf, 1));
-        Assert::[str]Equal("-Inf", Flts::Fixed(bits.Flts::NegInf, 0));
-        Assert::[str]Equal("0.10000000000000000555", Flts::Fixed(0.1, 20));
-        Assert::[str]Equal("0.000", Flts::Fixed(5e-324, 3));
-        Assert::[str]Equal("123.46", Flts::Fixed(123.456, 2));
-        Assert::[str]Equal("0.1", Flts::Fixed(100.0 * 3.0 / 2000.0, 1));
+        Assert::[str]Equal("6.2", Flt64::Fixed(6.25, 1));
+        Assert::[str]Equal("0.1", Flt64::Fixed(0.15, 1));
+        Assert::[str]Equal("2", Flt64::Fixed(2.5, 0));
+        Assert::[str]Equal("4", Flt64::Fixed(3.5, 0));
+        Assert::[str]Equal("-0.0", Flt64::Fixed(bits.Flt64::FromBits(9223372036854775808U), 1));
+        Assert::[str]Equal("-0.0", Flt64::Fixed(-0.04, 1));
+        Assert::[str]Equal("1000000000000000000000", Flt64::Fixed(1e21, 0));
+        Assert::[str]Equal("NaN", Flt64::Fixed(bits.Flt64::NaN, 2));
+        Assert::[str]Equal("+Inf", Flt64::Fixed(bits.Flt64::Inf, 1));
+        Assert::[str]Equal("-Inf", Flt64::Fixed(bits.Flt64::NegInf, 0));
+        Assert::[str]Equal("0.10000000000000000555", Flt64::Fixed(0.1, 20));
+        Assert::[str]Equal("0.000", Flt64::Fixed(5e-324, 3));
+        Assert::[str]Equal("123.46", Flt64::Fixed(123.456, 2));
+        Assert::[str]Equal("0.1", Flt64::Fixed(100.0 * 3.0 / 2000.0, 1));
     }
 }

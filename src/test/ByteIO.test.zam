@@ -1,0 +1,70 @@
+import {
+    std("io/local/Buffer.zam");
+    std("io/local/ByteReader.zam");
+    std("io/local/ByteWriter.zam");
+    std("lang/Arr.zam");
+    std("test/Assert.zam");
+}
+
+// ByteIOTest writes integers in both byte orders and reads them back, and
+// checks a reader answers zero and records it past the end
+public namespace ByteIOTest {
+    public fun void(uint, str...) RoundTrip = (argC, argV) {
+        var ByteWriter* w = ByteWriter::New();
+        w.U8(255);
+        w.Le16(4660);
+        w.Be16(4660);
+        w.Le32(305419896);
+        w.Be32(305419896);
+        w.Le64(1311768467463790320);
+        w.Be64(1311768467463790320);
+        w.Tag("zam");
+        Assert::[uint]Equal(32, w.Len());
+        var Arr[byte]* data = w.Done();
+        Assert::[uint]Equal(0, w.Len());
+        Assert::[uint]Equal(32, data.Len());
+        Assert::[uint]Equal(52, data.Get(1));
+        Assert::[uint]Equal(18, data.Get(3));
+        var ByteReader* r = ByteReader::New(data);
+        Assert::[uint]Equal(255, r.U8());
+        Assert::[uint]Equal(4660, r.Le16());
+        Assert::[uint]Equal(4660, r.Be16());
+        Assert::[uint]Equal(305419896, r.Le32());
+        Assert::[uint]Equal(305419896, r.Be32());
+        Assert::[uint]Equal(1311768467463790320, r.Le64());
+        Assert::[uint]Equal(1311768467463790320, r.Be64());
+        Assert::[str]Equal("zam", r.Tag(3));
+        Assert::False(r.Short(), "a reader within its data is short");
+    }
+
+    public fun void(uint, str...) Seeking = (argC, argV) {
+        var ByteWriter* w = ByteWriter::New();
+        for(var uint i = 0; i < 10; i++) {
+            w.U8(i);
+        }
+        var ByteReader* r = ByteReader::New(w.Done());
+        r.Seek(7);
+        Assert::[uint]Equal(7, r.U8());
+        Assert::True(r.Has(2) && !r.Has(3), "Has miscounts what lies ahead");
+        var Arr[byte]* rest = r.Take(2);
+        Assert::[uint]Equal(9, rest.Get(1));
+        Assert::True(r.Take(1) == null && r.Short(), "Take past the end answers bytes");
+        r.Seek(8);
+        Assert::[uint]Equal(134807552, r.Be32());
+        Assert::True(r.Short(), "a read past the end is not recorded");
+    }
+
+    public fun void(uint, str...) Buffers = (argC, argV) {
+        var Buffer* b = Buffer::New();
+        b.WriteStr("ab");
+        var ByteWriter* w = ByteWriter::On(b);
+        w.Be16(25444);
+        var (byte, bool) first = b.ReadByte();
+        Assert::[uint]Equal(97, first.0);
+        var Arr[byte]* left = w.Done();
+        Assert::[uint]Equal(3, left.Len());
+        Assert::[uint]Equal(98, left.Get(0));
+        Assert::[uint]Equal(99, left.Get(1));
+        Assert::[uint]Equal(0, b.Len());
+    }
+}

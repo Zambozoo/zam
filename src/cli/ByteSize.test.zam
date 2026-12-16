@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "ByteSize.zam";
 }
@@ -15,7 +15,7 @@ public namespace ByteSizeTest {
     private fun void(str, str) rejects = (s, want) {
         var int _, Err* err = ByteSize::Parse(s);
         if(Assert::True(err != null, "parsing " + s + " succeeded")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

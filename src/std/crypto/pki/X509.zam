@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/time/Duration.zam";
     "../../lang/time/Time.zam";
     "../asymmetric/Key.zam";
@@ -62,7 +62,7 @@ public class X509 {
         if(names == "") {
             c.dnsNames = Arr::[str]New(0, new(str, 1)...);
         } else {
-            c.dnsNames = Strs::Split(names, '\n'{byte});
+            c.dnsNames = Str::Split(names, '\n'{byte});
         }
         return c;
     }
@@ -147,7 +147,7 @@ public class X509 {
 
     // ParsePEMChain reads every certificate in PEM, in order.
     public static fun (Arr[X509*]*, Err*)(str) ParsePEMChain = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return X509::decode(p.0, p.1, true);
     }
 
@@ -241,7 +241,7 @@ public class X509 {
 
     public fun str() PEM = () {
         var Arr[byte]* b = this.encode(true).0;
-        return Strs::FromBytes(b.Arr(), b.Len());
+        return Str::FromBytes(b.Arr(), b.Len());
     }
 
     public fun Arr[byte]*() DER = () {

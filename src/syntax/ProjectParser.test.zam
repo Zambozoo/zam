@@ -6,7 +6,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "MapSources.test.zam";
     "Path.zam";
@@ -23,7 +23,7 @@ public namespace ProjectParserTest {
 
     // quoted answers path as an error quotes it
     private fun str(str) quoted = (path) {
-        return Strs::Quote(Path::Display(path));
+        return Str::Quote(Path::Display(path));
     }
 
     // parse parses the program entered at /p/Main.zam on threads threads,
@@ -83,7 +83,7 @@ public namespace ProjectParserTest {
             Assert::True((out.0 != null) == whole, "the program is not as whole as wanted");
             if(Assert::[uint]Equal(1, out.1.Len())) {
                 var str got = out.1.Get(0).Err();
-                Assert::True(Strs::Contains(got, want), got + " does not contain " + want);
+                Assert::True(Str::Contains(got, want), got + " does not contain " + want);
             }
         }
     }
@@ -295,7 +295,7 @@ public namespace ProjectParserTest {
 
         var Err* named = ProjectParserTest::parser(files, packages).Get("/p/zam.yml", Arr::[str]New(1, "example.com/dep@v1"), "lib");
         Assert::True(named == null, "the dependency is not added under a name");
-        Assert::True(Strs::Contains(files.Get("/p/zam.yml").0, "  lib:\n    repo: example.com/dep@v1\n    hash: h1\n"), files.Get("/p/zam.yml").0);
+        Assert::True(Str::Contains(files.Get("/p/zam.yml").0, "  lib:\n    repo: example.com/dep@v1\n    hash: h1\n"), files.Get("/p/zam.yml").0);
     }
 
     public fun void(uint, str...) GetErrors = (argC, argV) {

@@ -4,7 +4,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Parser.zam";
     "Path.zam";
     "Project.zam";
@@ -20,15 +20,15 @@ import {
 public namespace Resolver {
     namespace Errs {
         public fun Err*(str, str) NoDependency = (pkg, project) {
-            return StrErr::New("no dependency " + Strs::Quote(pkg) + " declared by project " + Strs::Quote(project));
+            return StrErr::New("no dependency " + Str::Quote(pkg) + " declared by project " + Str::Quote(project));
         }
 
         public fun Err*(str) NoMatches = (path) {
-            return StrErr::New("import " + Strs::Quote(path) + " matched no " + Path::Extension + " files");
+            return StrErr::New("import " + Str::Quote(path) + " matched no " + Path::Extension + " files");
         }
 
         public fun Err*(str, str) Leaves = (path, archive) {
-            return StrErr::New("import " + Strs::Quote(path) + " leaves " + archive);
+            return StrErr::New("import " + Str::Quote(path) + " leaves " + archive);
         }
 
         public fun Err*(str) TestOnly = (path) {
@@ -36,11 +36,11 @@ public namespace Resolver {
         }
 
         public fun Err*(str, str) Duplicate = (bound, path) {
-            return StrErr::New("duplicate import " + Strs::Quote(bound) + " of " + Strs::Quote(Path::Display(path)));
+            return StrErr::New("duplicate import " + Str::Quote(bound) + " of " + Str::Quote(Path::Display(path)));
         }
 
         public fun Err*(str, str, str) Collides = (bound, path, other) {
-            return StrErr::New("duplicate import " + Strs::Quote(bound) + ": " + Strs::Quote(Path::Display(path)) + " collides with " + Strs::Quote(Path::Display(other)));
+            return StrErr::New("duplicate import " + Str::Quote(bound) + ": " + Str::Quote(Path::Display(path)) + " collides with " + Str::Quote(Path::Display(other)));
         }
     }
 
@@ -120,7 +120,7 @@ public namespace Resolver {
 
         var str dir = ".";
         if(written != "*") {
-            dir = Strs::Slice(written, 0, Strs::ByteLen(written) - 2);
+            dir = Str::Slice(written, 0, Str::ByteLen(written) - 2);
         }
         if(dir == "") {
             dir = ".";

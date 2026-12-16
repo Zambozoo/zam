@@ -16,7 +16,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // PackageArchive keeps a dependency as a zstd-compressed tar of its files
@@ -27,15 +27,15 @@ public namespace PackageArchive {
         }
 
         public fun Err*(str) EntryNotRegular = (name) {
-            return StrErr::New("entry " + Strs::Quote(name) + " is not a regular file");
+            return StrErr::New("entry " + Str::Quote(name) + " is not a regular file");
         }
 
         public fun Err*(str) EntryLeaves = (name) {
-            return StrErr::New("entry " + Strs::Quote(name) + " leaves the archive");
+            return StrErr::New("entry " + Str::Quote(name) + " leaves the archive");
         }
 
         public fun Err*(str) EntryTwice = (name) {
-            return StrErr::New("entry " + Strs::Quote(name) + " appears twice");
+            return StrErr::New("entry " + Str::Quote(name) + " appears twice");
         }
     }
 
@@ -86,7 +86,7 @@ public namespace PackageArchive {
         if(err != null) {
             return (null, err);
         }
-        var (byte*, uint) b = Strs::ToBytes(text);
+        var (byte*, uint) b = Str::ToBytes(text);
         var Arr[Archive.Entry*]* entries;
         entries, err = TAR::Read(b.0, b.1);
         if(err != null) {
@@ -97,7 +97,7 @@ public namespace PackageArchive {
             var str name = entries.Get(i).name;
             if(!entries.Get(i).isFile) {
                 return (null, Errs::EntryNotRegular(name));
-            } else if(Paths::Clean(name) != name || Paths::IsAbs(name) || name == ".." || Strs::HasPrefix(name, "../")) {
+            } else if(Paths::Clean(name) != name || Paths::IsAbs(name) || name == ".." || Str::HasPrefix(name, "../")) {
                 return (null, Errs::EntryLeaves(name));
             } else if(!seen.Add(name)) {
                 return (null, Errs::EntryTwice(name));
@@ -123,7 +123,7 @@ public namespace PackageArchive {
         for(var ((str, str), bool) next = sorted.Next(); next.1; next = sorted.Next()) {
             lines = lines + next.0.1 + "  " + next.0.0 + "\n";
         }
-        var (byte*, uint) b = Strs::ToBytes(lines);
+        var (byte*, uint) b = Str::ToBytes(lines);
         var Arr[byte]* total = SHA256::Sum(b.0, b.1);
         return (PackageArchive::HashPrefix + Base64::Encode(total.Arr(), total.Len()), null);
     }
@@ -245,7 +245,7 @@ public namespace PackageArchive {
 
     // bytes answers the bytes of s
     fun Arr[byte]*(str) bytes = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         var byte* b = new(byte, p.1);
         for(var uint i = 0; i < p.1; i++) {
             b[i] = p.0[i];

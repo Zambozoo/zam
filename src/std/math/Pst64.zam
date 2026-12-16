@@ -1,8 +1,8 @@
 import {
-    bits = "../lang/Psts.zam";
+    bits = "../lang/Pst64.zam";
     "../lang/Err.zam";
     "../lang/StrErr.zam";
-    "../lang/Strs.zam";
+    "../lang/Str.zam";
     "BigFlt.zam";
 }
 
@@ -11,7 +11,7 @@ import {
 // whole numbers are exact before that rounding; the rest are wrong only
 // within about 2^-110 of a tie. Each answers NaR for NaR and wherever its
 // real result does not exist.
-public namespace Psts {
+public namespace Pst64 {
     // parsePrecision is how many bits Parse reads a decimal to before it
     // rounds it to a pst.
     var uint$ parsePrecision = 512;
@@ -41,28 +41,28 @@ public namespace Psts {
     // to the nearest pst, ties to even. A nonzero value never rounds to zero,
     // and one past either end of the psts, however far, saturates there.
     public static fun (pst, Err*)(str) Parse = (s) {
-        var (int, bool, bool, bool) m = Psts::magnitude(s);
+        var (int, bool, bool, bool) m = Pst64::magnitude(s);
         if(!m.3) {
-            return (bits.Psts::FromBits(0), StrErr::New("invalid pst " + Strs::Quote(s)));
+            return (bits.Pst64::FromBits(0), StrErr::New("invalid pst " + Str::Quote(s)));
         } else if(!m.2) {
-            return (bits.Psts::FromBits(0), null);
+            return (bits.Pst64::FromBits(0), null);
         }
         var uint b = 0;
-        if(m.0 >= Psts::parseMaxMagnitude) {
-            b = bits.Psts::ToBits(bits.Psts::Max);
-        } else if(m.0 <= Psts::parseMinMagnitude) {
-            b = bits.Psts::ToBits(bits.Psts::MinPos);
+        if(m.0 >= Pst64::parseMaxMagnitude) {
+            b = bits.Pst64::ToBits(bits.Pst64::Max);
+        } else if(m.0 <= Pst64::parseMinMagnitude) {
+            b = bits.Pst64::ToBits(bits.Pst64::MinPos);
         } else {
-            var (BigFlt*, bool) f = BigFlt::Parse(s, Psts::parsePrecision);
+            var (BigFlt*, bool) f = BigFlt::Parse(s, Pst64::parsePrecision);
             if(!f.1) {
-                return (bits.Psts::FromBits(0), StrErr::New("invalid pst " + Strs::Quote(s)));
+                return (bits.Pst64::FromBits(0), StrErr::New("invalid pst " + Str::Quote(s)));
             }
             return (f.0.ToPst(), null);
         }
         if(m.1) {
             b = 0 - b;
         }
-        return (bits.Psts::FromBits(b), null);
+        return (bits.Pst64::FromBits(b), null);
     }
 
     // magnitude reads s as Parse does, answering the power of ten of its
@@ -70,7 +70,7 @@ public namespace Psts {
     // digit at all, and whether it is a decimal.
     private static fun (int, bool, bool, bool)(str) magnitude = (s) {
         var (int, bool, bool, bool) out;
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         var uint i = 0;
         if(i < p.1 && (p.0[i] == '-'{byte} || p.0[i] == '+'{byte})) {
             out.1 = p.0[i] == '-'{byte};
@@ -117,7 +117,7 @@ public namespace Psts {
                 if(c < '0'{byte} || c > '9'{byte}) {
                     return out;
                 }
-                if(exponent < Psts::parseMaxExponent) {
+                if(exponent < Pst64::parseMaxExponent) {
                     exponent = exponent * 10 + (c - '0'{byte}){int};
                 }
             }
@@ -333,7 +333,7 @@ public namespace Psts {
     }
 
     public static fun bool(pst) IsNaR = (x) {
-        return x == bits.Psts::NaR;
+        return x == bits.Pst64::NaR;
     }
 
     public static fun pst(pst) Abs = (x) {
@@ -348,7 +348,7 @@ public namespace Psts {
         if(x > 0P) {
             return 1;
         }
-        if(x < 0P && x != bits.Psts::NaR) {
+        if(x < 0P && x != bits.Pst64::NaR) {
             return -1;
         }
         return 0;
@@ -365,8 +365,8 @@ public namespace Psts {
 
     // Max returns the greater of x and y, or NaR if either is.
     public static fun pst(pst, pst) Max = (x, y) {
-        if(x == bits.Psts::NaR || y == bits.Psts::NaR) {
-            return bits.Psts::NaR;
+        if(x == bits.Pst64::NaR || y == bits.Pst64::NaR) {
+            return bits.Pst64::NaR;
         }
         if(x > y) {
             return x;
@@ -376,7 +376,7 @@ public namespace Psts {
 
     // Clamp returns x held within [lo, hi].
     public static fun pst(pst, pst, pst) Clamp = (x, lo, hi) {
-        return Psts::Min(Psts::Max(x, lo), hi);
+        return Pst64::Min(Pst64::Max(x, lo), hi);
     }
 
     // Lerp returns the point t of the way from a to b.
@@ -385,10 +385,10 @@ public namespace Psts {
     }
 
     public static fun pst(pst) ToRadians = (degrees) {
-        return degrees * Psts::Pi / 180P;
+        return degrees * Pst64::Pi / 180P;
     }
 
     public static fun pst(pst) ToDegrees = (radians) {
-        return radians * 180P / Psts::Pi;
+        return radians * 180P / Pst64::Pi;
     }
 }

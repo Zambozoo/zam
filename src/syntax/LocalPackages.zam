@@ -7,7 +7,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("sync/SingleFlight.zam");
     "PackageArchive.zam";
 }
@@ -16,19 +16,19 @@ import {
 public class LocalPackages {
     namespace Errs {
         public fun Err*(str) NoVersion = (ref) {
-            return StrErr::New("dependency " + Strs::Quote(ref) + " has no version: write repo@version");
+            return StrErr::New("dependency " + Str::Quote(ref) + " has no version: write repo@version");
         }
 
         public fun Err*(str, str) BadRepo = (ref, repo) {
-            return StrErr::New("dependency " + Strs::Quote(ref) + " has an invalid repository " + Strs::Quote(repo));
+            return StrErr::New("dependency " + Str::Quote(ref) + " has an invalid repository " + Str::Quote(repo));
         }
 
         public fun Err*(str, str) BadVersion = (ref, version) {
-            return StrErr::New("dependency " + Strs::Quote(ref) + " has an invalid version " + Strs::Quote(version));
+            return StrErr::New("dependency " + Str::Quote(ref) + " has an invalid version " + Str::Quote(version));
         }
 
         public fun Err*(str) ShortCommit = (ref) {
-            return StrErr::New("dependency " + Strs::Quote(ref) + " names an abbreviated commit: use a tag or the full commit");
+            return StrErr::New("dependency " + Str::Quote(ref) + " names an abbreviated commit: use a tag or the full commit");
         }
 
         public fun Err*(str, str, Err*) Wrapped = (what, subject, err) {
@@ -36,7 +36,7 @@ public class LocalPackages {
         }
 
         public fun Err*(str, int, str) Git = (command, code, output) {
-            return StrErr::New("git " + command + ": exit status " + code{str} + ": " + Strs::TrimSpace(output));
+            return StrErr::New("git " + command + ": exit status " + code{str} + ": " + Str::TrimSpace(output));
         }
     }
 
@@ -164,7 +164,7 @@ public class LocalPackages {
 
     // parseRef splits ref into its repository and version
     static fun (str, str, Err*)(str) parseRef = (ref) {
-        var (byte*, uint) b = Strs::ToBytes(ref);
+        var (byte*, uint) b = Str::ToBytes(ref);
         var uint at = b.1;
         for(var uint i = b.1; i > 0; i--) {
             if(b.0[i - 1] == '@'{byte}) {
@@ -175,10 +175,10 @@ public class LocalPackages {
         if(at == b.1) {
             return ("", "", Errs::NoVersion(ref));
         }
-        var str repo = Strs::Slice(ref, 0, at);
-        var str version = Strs::Slice(ref, at + 1, b.1);
+        var str repo = Str::Slice(ref, 0, at);
+        var str version = Str::Slice(ref, at + 1, b.1);
 
-        var Iter[str]* elements = Strs::Splits(repo, '/'{byte});
+        var Iter[str]* elements = Str::Splits(repo, '/'{byte});
         var uint count = 0;
         var bool validRepo = true;
         for(var (str, bool) next = elements.Next(); validRepo && next.1; next = elements.Next()) {
@@ -188,13 +188,13 @@ public class LocalPackages {
         }
         validRepo = validRepo && count >= 2;
         if(validRepo) {
-            validRepo = LocalPackages::alphanumeric(Strs::ToBytes(repo).0[0]);
+            validRepo = LocalPackages::alphanumeric(Str::ToBytes(repo).0[0]);
         }
         if(!validRepo) {
             return ("", "", Errs::BadRepo(ref, repo));
         }
 
-        if(version == "" || !LocalPackages::alphanumeric(Strs::ToBytes(version).0[0]) || !LocalPackages::all(version, "._+-") || Strs::Contains(version, "..")) {
+        if(version == "" || !LocalPackages::alphanumeric(Str::ToBytes(version).0[0]) || !LocalPackages::all(version, "._+-") || Str::Contains(version, "..")) {
             return ("", "", Errs::BadVersion(ref, version));
         } else if(LocalPackages::shortCommit(version)) {
             return ("", "", Errs::ShortCommit(ref));
@@ -204,9 +204,9 @@ public class LocalPackages {
 
     // all reports whether every byte of s is alphanumeric or one of extra
     static fun bool(str, str) all = (s, extra) {
-        var (byte*, uint) b = Strs::ToBytes(s);
+        var (byte*, uint) b = Str::ToBytes(s);
         for(var uint i = 0; i < b.1; i++) {
-            if(!LocalPackages::alphanumeric(b.0[i]) && !Strs::Contains(extra, Strs::FromBytes(&(b.0[i]), 1))) {
+            if(!LocalPackages::alphanumeric(b.0[i]) && !Str::Contains(extra, Str::FromBytes(&(b.0[i]), 1))) {
                 return false;
             }
         }
@@ -220,7 +220,7 @@ public class LocalPackages {
 
     // shortCommit reports whether version reads as an abbreviated commit
     static fun bool(str) shortCommit = (version) {
-        var (byte*, uint) b = Strs::ToBytes(version);
+        var (byte*, uint) b = Str::ToBytes(version);
         if(b.1 < 7 || b.1 > 39) {
             return false;
         }

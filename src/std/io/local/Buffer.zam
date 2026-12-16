@@ -1,7 +1,7 @@
 import {
-    "../../lang/Arrs.zam";
+    "../../lang/Arr.zam";
     "../../lang/Err.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/System.zam";
 }
 
@@ -46,7 +46,7 @@ public class Buffer {
             return;
         }
         if(len + n <= this.cap && this.start >= len) {
-            Arrs::[byte]Copy(len, this.buf + this.start, this.buf);
+            Arr::[byte]Copy(len, this.buf + this.start, this.buf);
         } else {
             var uint grown = this.cap * 2;
             if(grown < len + n) {
@@ -57,7 +57,7 @@ public class Buffer {
             }
             var byte* b = new(byte, grown);
             if(len > 0) {
-                Arrs::[byte]Copy(len, this.buf + this.start, b);
+                Arr::[byte]Copy(len, this.buf + this.start, b);
             }
             free(this.buf);
             this.buf = b;
@@ -76,13 +76,13 @@ public class Buffer {
             return p;
         }
         this.Reserve(n);
-        Arrs::[byte]Copy(n, b, this.buf + this.end);
+        Arr::[byte]Copy(n, b, this.buf + this.end);
         this.end = this.end + n;
         return p;
     }
 
     public fun void(str) WriteStr = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         this.Write(p.0, p.1);
     }
 
@@ -101,7 +101,7 @@ public class Buffer {
             m = this.Len();
         }
         if(m > 0) {
-            Arrs::[byte]Copy(m, this.buf + this.start, b);
+            Arr::[byte]Copy(m, this.buf + this.start, b);
         }
         this.start = this.start + m;
         p.0 = m;
@@ -127,7 +127,7 @@ public class Buffer {
         if(n == 0) {
             return "";
         }
-        var str s = Strs::FromBytes(&(this.buf[this.start]), n);
+        var str s = Str::FromBytes(&(this.buf[this.start]), n);
         this.start = this.start + n;
         return s;
     }
@@ -164,7 +164,7 @@ public class Buffer {
         if(this.Len() == 0) {
             return "";
         }
-        return Strs::FromBytes(&(this.buf[this.start]), this.Len());
+        return Str::FromBytes(&(this.buf[this.start]), this.Len());
     }
 
     // Reset drops every unread byte, keeping the room they took.
