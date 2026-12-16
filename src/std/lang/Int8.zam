@@ -1,0 +1,5 @@
+// Limits of int8
+public namespace Int8 {
+    public var int8$ Max = 127;
+    public var int8$ Min = -128;
+}

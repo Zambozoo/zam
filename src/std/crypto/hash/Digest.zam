@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/System.zam";
 }
 
@@ -77,7 +77,7 @@ public class Digest {
     }
 
     public fun void(str) WriteStr = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         this.Write(p.0, p.1);
     }
 

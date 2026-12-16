@@ -4,7 +4,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Source.zam";
     "../syntax/Token.zam";
     "../syntax/TokenKind.zam";
@@ -115,7 +115,7 @@ public class Static {
                 }
                 seen.AddLast(m.name);
                 if(m.virtualized) {
-                    this.fail(d.start, "class " + name + " does not override virtual method " + Strs::Quote(m.name));
+                    this.fail(d.start, "class " + name + " does not override virtual method " + Str::Quote(m.name));
                 }
             }
         }

@@ -38,7 +38,7 @@
 
 
 // STD_MARK is Object's own Mark: while collecting, everything the receiver's
-// members hold is reachable. STD_MARK_OVERRIDE is Objs.Mark: the receiver is
+// members hold is reachable. STD_MARK_OVERRIDE is Obj.MarkOnly: the receiver is
 // reachable, and nothing it holds is traced.
 static void stdMark(ZamThread *thread) {
     zam_gc_mark_members(thread, zam_native_argument(thread, 0));
@@ -1134,15 +1134,15 @@ static void stdFileRead(ZamThread *thread) {
     zam_native_return_void(thread);
 }
 
-// The std.Strs natives. FromBytes allocates a fresh string and copies, and
-// ByteLen just reads the length word; the rest of Strs is zam.
+// The std.Str natives. FromBytes allocates a fresh string and copies, and
+// ByteLen just reads the length word; the rest of Str is zam.
 static void stdStrsFromBytes(ZamThread *thread) {
     const char *bytes =
         (const char *)zam_native_argument_pointer(thread, 0);
     ZamUint length = (ZamUint)zam_native_argument(thread, 1);
    ZamWord *strOut = (ZamWord *)zam_native_argument_pointer(thread, 2);
     if (bytes == NULL && length > 0)
-        zam_native_panic(thread, "Strs.FromBytes: null bytes");
+        zam_native_panic(thread, "Str.FromBytes: null bytes");
     *strOut = zam_native_new_string(thread, bytes, length);
     zam_native_return_void(thread);
 }
@@ -1199,11 +1199,11 @@ static void stdArrsCopy(ZamThread *thread) {
     uint64_t stride = zam_type_bytes(&thread->vm->image, type);
     uint64_t bytes;
     if (len > INT64_MAX)
-        zam_native_panic(thread, "Arrs.Copy: negative length");
+        zam_native_panic(thread, "Arr.Copy: negative length");
     if (__builtin_mul_overflow(len, stride, &bytes))
-        zam_native_panic(thread, "Arrs.Copy: length too large");
+        zam_native_panic(thread, "Arr.Copy: length too large");
     if (bytes > 0 && (src == NULL || dst == NULL))
-        zam_native_panic(thread, "Arrs.Copy: null run");
+        zam_native_panic(thread, "Arr.Copy: null run");
     memmove(dst, src, bytes);
     zam_native_write_barrier(thread, dst, bytes);
     zam_native_return_void(thread);
@@ -1220,7 +1220,7 @@ static void stdArrsMarkAll(ZamThread *thread) {
     };
    ZamTypeID type = zam_type_id_read(typeWords);
    ZamUint len = (ZamUint)zam_native_argument(thread, 3);
-    // Resolve through zam_native_argument_pointer the same way Arrs.Copy does:
+    // Resolve through zam_native_argument_pointer the same way Arr.Copy does:
     // the run may arrive as a frame location rather than a raw address.
     void *run = zam_native_argument_pointer(thread, 4);
     if (len != 0 && run != NULL) {

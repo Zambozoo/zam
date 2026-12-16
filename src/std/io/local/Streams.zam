@@ -1,7 +1,7 @@
 import {
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "Buffer.zam";
     "Stream.zam";
 }
@@ -48,7 +48,7 @@ public namespace Streams {
     }
 
     public static fun Err*(Stream*, str) WriteStr = (s, text) {
-        var (byte*, uint) p = Strs::ToBytes(text);
+        var (byte*, uint) p = Str::ToBytes(text);
         return Streams::WriteAll(s, p.0, p.1);
     }
 

@@ -1,7 +1,7 @@
 import {
     io = std("io/Paths.zam");
     std("io/local/FS.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Paths.zam";
 }
@@ -13,6 +13,6 @@ public namespace PathsTest {
         var str cwd = FS::ToSlash(FS::Cwd().0);
         Assert::[str]Equal(io.Paths::Join(cwd, "x/Main.zam"), Paths::Parse("x/./Main.zam").0);
         Assert::True(io.Paths::IsAbs(Paths::Parse("/r/Main.zam").0), "a rooted path is not absolute");
-        Assert::True(Strs::HasSuffix(Paths::Parse("/r/Main.zam").0, "/r/Main.zam"), "a rooted path loses its root");
+        Assert::True(Str::HasSuffix(Paths::Parse("/r/Main.zam").0, "/r/Main.zam"), "a rooted path loses its root");
     }
 }

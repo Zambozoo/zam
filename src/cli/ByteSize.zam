@@ -1,23 +1,23 @@
 import {
     std("lang/Err.zam");
-    std("lang/Ints.zam");
+    std("lang/Int64.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // ByteSize reads, writes bytes with optional suffixes
 public namespace ByteSize {
     namespace Errs {
         public fun Err*(str) InvalidByteSize = (s) {
-            return StrErr::New("invalid size " + Strs::Quote(s));
+            return StrErr::New("invalid size " + Str::Quote(s));
         }
 
         public fun Err*(str) InvalidByteSizePositive = (s) {
-            return StrErr::New("size must be positive: " + Strs::Quote(s));
+            return StrErr::New("size must be positive: " + Str::Quote(s));
         }
 
         public fun Err*(str) InvalidByteSizeOutOfRange = (s) {
-            return StrErr::New("size out of range: " + Strs::Quote(s));
+            return StrErr::New("size out of range: " + Str::Quote(s));
         }
     }
 
@@ -31,31 +31,31 @@ public namespace ByteSize {
     private var str$ suffixGiga = "GB";
 
     public fun (int, Err*)(str) Parse = (s) {
-        var str digits = Strs::ToUpper(Strs::TrimSpace(s));
+        var str digits = Str::ToUpper(Str::TrimSpace(s));
         var int multiplier = 1;
-        var uint len = Strs::ByteLen(digits);
+        var uint len = Str::ByteLen(digits);
 
-        if(Strs::HasSuffix(digits, suffixGiga)) {
-            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixGiga));
+        if(Str::HasSuffix(digits, suffixGiga)) {
+            digits = Str::Slice(digits, 0, len - Str::ByteLen(suffixGiga));
             multiplier = giga;
-        } else if(Strs::HasSuffix(digits, suffixMega)) {
-            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixMega));
+        } else if(Str::HasSuffix(digits, suffixMega)) {
+            digits = Str::Slice(digits, 0, len - Str::ByteLen(suffixMega));
             multiplier = mega;
-        } else if(Strs::HasSuffix(digits, suffixKilo)) {
-            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixKilo));
+        } else if(Str::HasSuffix(digits, suffixKilo)) {
+            digits = Str::Slice(digits, 0, len - Str::ByteLen(suffixKilo));
             multiplier = kilo;
-        } else if(Strs::HasSuffix(digits, suffixByte)) {
-            digits = Strs::Slice(digits, 0, len - Strs::ByteLen(suffixByte));
+        } else if(Str::HasSuffix(digits, suffixByte)) {
+            digits = Str::Slice(digits, 0, len - Str::ByteLen(suffixByte));
         }
 
-        var int count, Err* err = Strs::ParseInt(Strs::TrimSpace(digits));
+        var int count, Err* err = Str::ParseInt(Str::TrimSpace(digits));
         if(err != null) {
             return (0, Errs::InvalidByteSize(s));
         }
         if(count <= 0) {
             return (0, Errs::InvalidByteSizePositive(s));
         }
-        if(count > Ints::Max / multiplier) {
+        if(count > Int64::Max / multiplier) {
             return (0, Errs::InvalidByteSizeOutOfRange(s));
         }
         return (count * multiplier, null);

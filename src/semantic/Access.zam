@@ -1,6 +1,6 @@
 import {
     std("io/Paths.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Path.zam";
     ast = "../syntax/ast/*";
     "Model.zam";
@@ -58,7 +58,7 @@ public namespace Access {
     // dir answers the directory the file at p is in
     fun str(str) dir = (p) {
         if(Path::IsStd(p)) {
-            return Path::Std + Paths::Dir(Strs::Slice(p, Strs::ByteLen(Path::Std), Strs::ByteLen(p)));
+            return Path::Std + Paths::Dir(Str::Slice(p, Str::ByteLen(Path::Std), Str::ByteLen(p)));
         }
         return Paths::Dir(p);
     }

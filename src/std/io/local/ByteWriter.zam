@@ -1,0 +1,100 @@
+import {
+    "../../lang/Arr.zam";
+    "Buffer.zam";
+}
+
+// ByteWriter appends bytes to a Buffer, its integers in either byte order
+public class ByteWriter {
+    // byteBits is how far each byte of an integer lies above the one below it
+    static var uint$ byteBits = 8;
+
+    var Buffer* buffer;
+
+    // New answers a writer to a buffer of its own
+    public static fun ByteWriter*() New = () {
+        return ByteWriter::On(Buffer::New());
+    }
+
+    // On answers a writer appending to b
+    public static fun ByteWriter*(Buffer*) On = (b) {
+        var ByteWriter* w = new(ByteWriter);
+        w.buffer = b;
+        return w;
+    }
+
+    // Buffer answers the buffer written to
+    public fun Buffer*() Buffer = () {
+        return this.buffer;
+    }
+
+    // Len answers how many bytes the buffer holds unread
+    public fun uint() Len = () {
+        return this.buffer.Len();
+    }
+
+    public fun void(uint) U8 = (v) {
+        this.buffer.WriteByte(v{byte});
+    }
+
+    public fun void(uint) Le16 = (v) {
+        this.U8(v);
+        this.U8(v >> ByteWriter::byteBits);
+    }
+
+    public fun void(uint) Le32 = (v) {
+        this.Le16(v);
+        this.Le16(v >> (2 * ByteWriter::byteBits));
+    }
+
+    public fun void(uint) Le64 = (v) {
+        this.Le32(v);
+        this.Le32(v >> (4 * ByteWriter::byteBits));
+    }
+
+    public fun void(uint) Be16 = (v) {
+        this.U8(v >> ByteWriter::byteBits);
+        this.U8(v);
+    }
+
+    public fun void(uint) Be32 = (v) {
+        this.Be16(v >> (2 * ByteWriter::byteBits));
+        this.Be16(v);
+    }
+
+    public fun void(uint) Be64 = (v) {
+        this.Be32(v >> (4 * ByteWriter::byteBits));
+        this.Be32(v);
+    }
+
+    public fun void(byte*, uint) Bytes = (b, n) {
+        this.buffer.Write(b, n);
+    }
+
+    public fun void(Arr[byte]*) All = (data) {
+        this.buffer.Write(data.Arr(), data.Len());
+    }
+
+    // Tag writes s, which is ASCII, a byte a char
+    public fun void(str) Tag = (s) {
+        this.buffer.WriteStr(s);
+    }
+
+    // Done answers the buffer's unread bytes, leaving it empty
+    public fun Arr[byte]*() Done = () {
+        var Buffer* b = this.buffer;
+        var uint n = b.Len();
+        if(n == 0) {
+            b.Init();
+            return Arr::[byte]New(0);
+        } else if(b.start == 0) {
+            var byte* run = b.buf;
+            b.Init();
+            return Arr::[byte]New(n, run...);
+        }
+        var byte* out = new(byte, n);
+        Arr::[byte]Copy(n, b.buf + b.start, out);
+        free(b.buf);
+        b.Init();
+        return Arr::[byte]New(n, out...);
+    }
+}

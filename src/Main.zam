@@ -4,10 +4,9 @@ import {
     std("io/local/File.zam");
     std("io/local/FS.zam");
     std("lang/Arr.zam");
-    std("lang/Arrs.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("lang/time/Duration.zam");
     cli = "cli/Paths.zam";
@@ -62,7 +61,7 @@ namespace Main {
         var str* args = new(str, len);
         var Arr[str]* arr = Arr::[str]New(len, args...);
         args[0] = name;
-        Arrs::[str]Copy(argC, argV, args + 1);
+        Arr::[str]Copy(argC, argV, args + 1);
         return arr;
     }
 
@@ -71,7 +70,7 @@ namespace Main {
         var bool failed = false;
         for(var uint i = 0; i < n; i++) {
             if(errs[i] != null) {
-                File::StdErr.WriteStr(Strs::Sprintf("[%s] %s\n", step, errs[i].Err()));
+                File::StdErr.WriteStr(Str::Sprintf("[%s] %s\n", step, errs[i].Err()));
                 failed = true;
             }
         }

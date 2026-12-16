@@ -1,0 +1,75 @@
+import {
+    "Uint64.zam";
+}
+
+// Limits of uint16 and operations on its bits, through those of uint
+public namespace Uint16 {
+    public var uint16$ Max = 65535;
+    // bits is how many bits a uint16 holds, and above how many of a uint's lie above them.
+    static var uint$ bits = 16;
+    static var uint$ above = 48;
+
+    // Ones counts the set bits of x.
+    public static fun uint(uint16) Ones = (x) {
+        return Uint64::Ones(x);
+    }
+
+    // LeadingZeros counts the zero bits above the highest set bit of x, 16
+    // for zero.
+    public static fun uint(uint16) LeadingZeros = (x) {
+        return Uint64::LeadingZeros(x) - Uint16::above;
+    }
+
+    // TrailingZeros counts the zero bits below the lowest set bit of x, 16
+    // for zero.
+    public static fun uint(uint16) TrailingZeros = (x) {
+        if(x == 0) {
+            return Uint16::bits;
+        }
+        return Uint64::TrailingZeros(x);
+    }
+
+    // Len is the number of bits needed to hold x, 0 for zero.
+    public static fun uint(uint16) Len = (x) {
+        return Uint64::Len(x);
+    }
+
+    public static fun uint16(uint16, uint) RotateLeft = (x, k) {
+        k = k % Uint16::bits;
+        if(k == 0) {
+            return x;
+        }
+        return (x << k) | (x >> (Uint16::bits - k));
+    }
+
+    public static fun uint16(uint16, uint) RotateRight = (x, k) {
+        return Uint16::RotateLeft(x, Uint16::bits - k % Uint16::bits);
+    }
+
+    public static fun uint16(uint16) ReverseBytes = (x) {
+        return (Uint64::ReverseBytes(x) >> Uint16::above){uint16};
+    }
+
+    // Reverse returns x with its bits in reverse order.
+    public static fun uint16(uint16) Reverse = (x) {
+        return (Uint64::Reverse(x) >> Uint16::above){uint16};
+    }
+
+    public static fun bool(uint16) IsPowerOfTwo = (x) {
+        return x != 0 && (x & (x - 1)) == 0;
+    }
+
+    // NextPowerOfTwo returns the least power of two not below x, 1 for zero
+    // and 0 when it does not fit.
+    public static fun uint16(uint16) NextPowerOfTwo = (x) {
+        var uint16 one = 1;
+        if(x <= 1) {
+            return one;
+        }
+        var uint n = Uint64::Len(x - 1);
+        if(n == Uint16::bits) {
+            return 0;
+        }
+        return one << n;
+    }
+}

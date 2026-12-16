@@ -4,7 +4,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Source.zam";
     "../syntax/Token.zam";
     ast = "../syntax/ast/*";
@@ -114,7 +114,7 @@ public class Alias <: ast.Walker* {
                 return;
             }
         }
-        this.fail(d, d.base.start, "base declaration type " + Strs::Quote(base.Text()) + " is not a pointer to a resolvable type");
+        this.fail(d, d.base.start, "base declaration type " + Str::Quote(base.Text()) + " is not a pointer to a resolvable type");
     }
 
     fun void(ast.Type*) VisitType = (t) {

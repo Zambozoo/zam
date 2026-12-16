@@ -6,7 +6,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Path.zam";
     "Project.zam";
@@ -44,7 +44,7 @@ public namespace MapSourcesTest {
             var Iter[(str, str)]* all = this.files.Iter();
             for(var ((str, str), bool) next = all.Next(); next.1; next = all.Next()) {
                 var str path = next.0.0;
-                if(Paths::Dir(path) == Paths::Clean(dir) && Strs::HasSuffix(path, Path::Extension)) {
+                if(Paths::Dir(path) == Paths::Clean(dir) && Str::HasSuffix(path, Path::Extension)) {
                     children.AddLast(path);
                 }
             }

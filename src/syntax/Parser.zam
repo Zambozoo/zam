@@ -5,7 +5,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Lexer.zam";
     "Token.zam";
     "TokenKind.zam";
@@ -18,7 +18,7 @@ public class Parser {
         public var Err*$ Recorded = StrErr::New("parse abandoned after a recorded error");
 
         public fun Err*(TokenKind, str) UnexpectedToken = (got, expected) {
-            return StrErr::New("unexpected token: " + Strs::Quote(got.text) + ", expected " + expected);
+            return StrErr::New("unexpected token: " + Str::Quote(got.text) + ", expected " + expected);
         }
     }
 
@@ -138,7 +138,7 @@ public class Parser {
             } else if(i > 0) {
                 expected = expected + ", ";
             }
-            expected = expected + Strs::Quote(next.0.text);
+            expected = expected + Str::Quote(next.0.text);
             i++;
         }
         return Errs::UnexpectedToken(this.current.kind, expected);

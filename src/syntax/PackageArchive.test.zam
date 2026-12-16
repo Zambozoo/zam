@@ -7,7 +7,7 @@ import {
     std("io/local/FS.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "PackageArchive.zam";
 }

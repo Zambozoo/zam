@@ -1,0 +1,33 @@
+// Limits and special values of flt32, an IEEE 754 single
+public namespace Flt32 {
+    // Max is the largest finite flt32.
+    public var flt32$ Max = 3.4028234663852886e38;
+    // Min is the smallest positive normal flt32.
+    public var flt32$ Min = 1.1754943508222875e-38;
+    // Epsilon is the gap between 1 and the next flt32 above it.
+    public var flt32$ Epsilon = 1.1920928955078125e-7;
+    public var flt32$ Inf = Flt32::FromBits(2139095040);
+    public var flt32$ NegInf = Flt32::FromBits(4286578688);
+    // NaN is a quiet NaN, which compares unequal to everything, itself too.
+    public var flt32$ NaN = Flt32::FromBits(2143289344);
+
+    // Bits is a flt32 and its bits, each read as the other.
+    union Bits {
+        var flt32 f;
+        var uint32 u;
+    }
+
+    // FromBits returns the flt32 whose bits are u.
+    public static fun flt32(uint32) FromBits = (u) {
+        var Flt32.Bits b;
+        b.u = u;
+        return b.f;
+    }
+
+    // ToBits returns the bits of f.
+    public static fun uint32(flt32) ToBits = (f) {
+        var Flt32.Bits b;
+        b.f = f;
+        return b.u;
+    }
+}

@@ -7,7 +7,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("codec/text/Regex.zam");
     ast = "../syntax/ast/*";
     "../cli/Paths.zam";
@@ -29,7 +29,7 @@ public namespace TestFiles {
         }
 
         public fun Err*(str, Err*) Unlistable = (dir, err) {
-            return StrErr::New("cannot list test files in " + Strs::Quote(Path::Display(dir)) + ": " + err.Err());
+            return StrErr::New("cannot list test files in " + Str::Quote(Path::Display(dir)) + ": " + err.Err());
         }
 
         public fun Err*(str) Unparsed = (path) {
@@ -71,7 +71,7 @@ public namespace TestFiles {
             }
             var ast.Decl* d = source.file.decl;
             var str base = io.Paths::Base(paths.Get(i));
-            var str want = Strs::Slice(base, 0, Strs::ByteLen(base) - Strs::ByteLen(Path::TestExtension)) + TestFiles::RootSuffix;
+            var str want = Str::Slice(base, 0, Str::ByteLen(base) - Str::ByteLen(Path::TestExtension)) + TestFiles::RootSuffix;
             var str name = d.name.value{str};
             if(name != want) {
                 return (null, SourceErr::At(Errs::Misnamed(base, want, name), source.path, source.lineStarts, d.start));
@@ -107,9 +107,9 @@ public namespace TestFiles {
         for(var uint i = 0; i < targets.Len(); i++) {
             var str target = targets.Get(i);
             var str dir = FS::ToSlash(target);
-            var bool recursive = Strs::HasSuffix(dir, TestFiles::RecursiveSuffix);
+            var bool recursive = Str::HasSuffix(dir, TestFiles::RecursiveSuffix);
             if(recursive) {
-                dir = Strs::Slice(dir, 0, Strs::ByteLen(dir) - Strs::ByteLen(TestFiles::RecursiveSuffix));
+                dir = Str::Slice(dir, 0, Str::ByteLen(dir) - Str::ByteLen(TestFiles::RecursiveSuffix));
             }
             if(dir == "") {
                 dir = ".";
@@ -169,7 +169,7 @@ public namespace TestFiles {
             var str name = names.Get(i);
             var str path = io.Paths::Join(dir, name);
             if(!FS::IsLink(path) && FS::IsDir(path)) {
-                if(recursive && !Strs::HasPrefix(name, ".")) {
+                if(recursive && !Str::HasPrefix(name, ".")) {
                     var Err* err = TestFiles::walk(path, recursive, files);
                     if(err != null) {
                         return err;

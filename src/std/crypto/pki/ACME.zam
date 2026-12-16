@@ -5,7 +5,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/time/Duration.zam";
     "../../lang/time/Timer.zam";
     "../asymmetric/ECDSA.zam";
@@ -71,7 +71,7 @@ public class ACME {
     }
 
     static fun str(str) b64 = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return Base64::EncodeURL(p.0, p.1);
     }
 
@@ -124,7 +124,7 @@ public class ACME {
         var Arr[byte]* der = accountKey.Public().DER().0;
         var byte* point = der.Arr() + (der.Len() - 64);
         a.jwk = "{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"" + Base64::EncodeURL(point, 32) + "\",\"y\":\"" + Base64::EncodeURL(point + 32, 32) + "\"}";
-        var (byte*, uint) j = Strs::ToBytes(a.jwk);
+        var (byte*, uint) j = Str::ToBytes(a.jwk);
         var Arr[byte]* sum = SHA256::Sum(j.0, j.1);
         a.thumbprint = Base64::EncodeURL(sum.Arr(), sum.Len());
         if(a.newNonce == "" || a.newAccount == "" || a.newOrder == "") {
@@ -192,7 +192,7 @@ public class ACME {
             if(payload != "") {
                 body = ACME::b64(payload);
             }
-            var (byte*, uint) input = Strs::ToBytes(header + "." + body);
+            var (byte*, uint) input = Str::ToBytes(header + "." + body);
             var (Arr[byte]*, Err*) sig = ECDSA::Sign(this.key, Digest.Kind::SHA256, input.0, input.1);
             if(sig.1 != null) {
                 out.1 = sig.1;
@@ -359,7 +359,7 @@ public class ACME {
                     found.token = ACME::field(c, "token");
                     found.url = ACME::field(c, "url");
                     found.keyAuthorization = found.token + "." + this.thumbprint;
-                    var (byte*, uint) ka = Strs::ToBytes(found.keyAuthorization);
+                    var (byte*, uint) ka = Str::ToBytes(found.keyAuthorization);
                     var Arr[byte]* sum = SHA256::Sum(ka.0, ka.1);
                     found.dnsValue = Base64::EncodeURL(sum.Arr(), sum.Len());
                 }

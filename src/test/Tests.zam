@@ -8,11 +8,11 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("lang/time/Duration.zam");
     std("lang/time/Time.zam");
-    std("math/Flts.zam");
+    std("math/Flt64.zam");
     "../build/Build.zam";
     "../cli/Command.zam";
     "../codegen/Codegen.zam";
@@ -186,7 +186,7 @@ public namespace Tests {
             if(err != null) {
                 return StrErr::New("cannot read coverage: " + err.Err());
             }
-            var (byte*, uint) bytes = Strs::ToBytes(counters);
+            var (byte*, uint) bytes = Str::ToBytes(counters);
             if(bytes.1 != statements.Len()) {
                 return StrErr::New("coverage of " + bytes.1{str} + " statements recorded for " + statements.Len(){str});
             }
@@ -228,7 +228,7 @@ public namespace Tests {
         if(statements.Len() == 0) {
             File::StdOut.WriteStr("coverage: [no statements]\n");
         } else {
-            File::StdOut.WriteStr("coverage: " + Flts::Fixed(100.0 * covered{flt} / statements.Len(){flt}, 1) + "% of statements\n");
+            File::StdOut.WriteStr("coverage: " + Flt64::Fixed(100.0 * covered{flt} / statements.Len(){flt}, 1) + "% of statements\n");
         }
         return null;
     }
@@ -284,7 +284,7 @@ public namespace Tests {
             var str hex = "";
             for(var uint i = 0; i < 8; i++) {
                 var uint digit = (c >> ((7 - i) * 4)) & 15;
-                hex = hex + Strs::Slice(digits, digit, digit + 1);
+                hex = hex + Str::Slice(digits, digit, digit + 1);
             }
             return (-1, "exception 0x" + hex);
         }
@@ -321,10 +321,10 @@ public namespace Tests {
     // parts answers the names a clean path is made of, after its volume
     fun Arr[str]*(str) parts = (path) {
         var str clean = io.Paths::Clean(path);
-        clean = Strs::Slice(clean, Strs::ByteLen(io.Paths::Volume(clean)), Strs::ByteLen(clean));
+        clean = Str::Slice(clean, Str::ByteLen(io.Paths::Volume(clean)), Str::ByteLen(clean));
         var ArrList[str]* names = ArrList::[str]New(0);
         var str name = "";
-        var (byte*, uint) bytes = Strs::ToBytes(clean);
+        var (byte*, uint) bytes = Str::ToBytes(clean);
         for(var uint i = 0; i <= bytes.1; i++) {
             if(i == bytes.1 || bytes.0[i] == '/'{byte}) {
                 if(name != "") {
@@ -332,7 +332,7 @@ public namespace Tests {
                 }
                 name = "";
             } else {
-                name = name + Strs::Slice(clean, i, i + 1);
+                name = name + Str::Slice(clean, i, i + 1);
             }
         }
         return names.Arr();

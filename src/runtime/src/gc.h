@@ -87,5 +87,5 @@ void zam_gc_mark_run(ZamThread *thread, void *run, ZamTypeID type);
 void zam_gc_mark_members(ZamThread *thread, ZamWord instance);
 
 // zam_gc_mark_only says the instance a pointer names is reachable without
-// tracing anything it holds, which is what Objs.Mark does.
+// tracing anything it holds, which is what Obj.MarkOnly does.
 void zam_gc_mark_only(ZamThread *thread, ZamWord instance);

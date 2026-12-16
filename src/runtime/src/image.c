@@ -38,8 +38,7 @@ static void parseAndValidate(ZamImage *image, const char *label) {
 
     if (image->header[ZAMHEADER_MAGIC] != magicWord())
         zam_die(ZAMEXIT_IMAGE, "%s is not a Zamylene image\n", label);
-    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD &&
-        image->header[ZAMHEADER_VERSION] != ZAMVERSION_PREVIOUS_WORD) {
+    if (image->header[ZAMHEADER_VERSION] != ZAMVERSION_WORD) {
        ZamWord version = image->header[ZAMHEADER_VERSION];
         zam_die(ZAMEXIT_IMAGE,
                 "%s is image version %llu.%llu.%llu; this runtime reads "

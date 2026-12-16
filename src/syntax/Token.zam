@@ -1,5 +1,5 @@
 import {
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "TokenKind.zam";
 }
 
@@ -35,7 +35,7 @@ public class Token {
         if(!this.hasValue) {
             return out;
         } else if(this.kind == TokenKind::Identifier || this.kind == TokenKind::StringLiteral) {
-            return out + " " + Strs::Quote(this.value{str});
+            return out + " " + Str::Quote(this.value{str});
         }
         return out + " " + this.value{str};
     }

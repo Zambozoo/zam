@@ -1,0 +1,75 @@
+import {
+    "Uint64.zam";
+}
+
+// Limits of uint32 and operations on its bits, through those of uint
+public namespace Uint32 {
+    public var uint32$ Max = 4294967295;
+    // bits is how many bits a uint32 holds, and above how many of a uint's lie above them.
+    static var uint$ bits = 32;
+    static var uint$ above = 32;
+
+    // Ones counts the set bits of x.
+    public static fun uint(uint32) Ones = (x) {
+        return Uint64::Ones(x);
+    }
+
+    // LeadingZeros counts the zero bits above the highest set bit of x, 32
+    // for zero.
+    public static fun uint(uint32) LeadingZeros = (x) {
+        return Uint64::LeadingZeros(x) - Uint32::above;
+    }
+
+    // TrailingZeros counts the zero bits below the lowest set bit of x, 32
+    // for zero.
+    public static fun uint(uint32) TrailingZeros = (x) {
+        if(x == 0) {
+            return Uint32::bits;
+        }
+        return Uint64::TrailingZeros(x);
+    }
+
+    // Len is the number of bits needed to hold x, 0 for zero.
+    public static fun uint(uint32) Len = (x) {
+        return Uint64::Len(x);
+    }
+
+    public static fun uint32(uint32, uint) RotateLeft = (x, k) {
+        k = k % Uint32::bits;
+        if(k == 0) {
+            return x;
+        }
+        return (x << k) | (x >> (Uint32::bits - k));
+    }
+
+    public static fun uint32(uint32, uint) RotateRight = (x, k) {
+        return Uint32::RotateLeft(x, Uint32::bits - k % Uint32::bits);
+    }
+
+    public static fun uint32(uint32) ReverseBytes = (x) {
+        return (Uint64::ReverseBytes(x) >> Uint32::above){uint32};
+    }
+
+    // Reverse returns x with its bits in reverse order.
+    public static fun uint32(uint32) Reverse = (x) {
+        return (Uint64::Reverse(x) >> Uint32::above){uint32};
+    }
+
+    public static fun bool(uint32) IsPowerOfTwo = (x) {
+        return x != 0 && (x & (x - 1)) == 0;
+    }
+
+    // NextPowerOfTwo returns the least power of two not below x, 1 for zero
+    // and 0 when it does not fit.
+    public static fun uint32(uint32) NextPowerOfTwo = (x) {
+        var uint32 one = 1;
+        if(x <= 1) {
+            return one;
+        }
+        var uint n = Uint64::Len(x - 1);
+        if(n == Uint32::bits) {
+            return 0;
+        }
+        return one << n;
+    }
+}

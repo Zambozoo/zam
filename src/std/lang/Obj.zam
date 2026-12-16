@@ -26,4 +26,14 @@ public abstract Obj {
     public fun void() Delete = () {
         native(STD_DELETE){void(Obj*)}(this);
     }
+
+    // MarkOnly marks o reachable without tracing what it holds, ignoring o.Mark
+    public static fun void(Obj*) MarkOnly = (o) {
+        native(STD_MARK_OVERRIDE){void(Obj*)}(o);
+    }
+
+    // DeleteOnly removes o from the collector's chain, ignoring o.Delete
+    public static fun void(Obj*) DeleteOnly = (o) {
+        native(STD_DELETE_OVERRIDE){void(Obj*)}(o);
+    }
 }

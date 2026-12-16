@@ -1,6 +1,6 @@
 import {
     "../../lang/Arr.zam";
-    "../../lang/Uints.zam";
+    "../../lang/Uint64.zam";
 }
 
 public namespace InsertionSort {
@@ -9,7 +9,7 @@ public namespace InsertionSort {
             var A key = arr[i];
             var uint j = i - 1;
 
-            for (;j != Uints::Max && arr[j] > key;) {
+            for (;j != Uint64::Max && arr[j] > key;) {
                 arr[j + 1] = arr[j];
                 j = j - 1;
             }

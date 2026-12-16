@@ -6,7 +6,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Path.zam";
     "Project.zam";
 }
@@ -19,7 +19,7 @@ public class LocalSources {
         }
 
         public fun Err*(str, Err*) Unlistable = (dir, err) {
-            return StrErr::New("cannot list directory " + Strs::Quote(Path::Display(dir)) + ": " + err.Err());
+            return StrErr::New("cannot list directory " + Str::Quote(Path::Display(dir)) + ": " + err.Err());
         }
     }
 
@@ -50,7 +50,7 @@ public class LocalSources {
         var ArrList[str]* children = ArrList::[str]New(0);
         for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
-            if(Strs::HasSuffix(name, Path::Extension) && !FS::IsDir(Paths::Join(local, name))) {
+            if(Str::HasSuffix(name, Path::Extension) && !FS::IsDir(Paths::Join(local, name))) {
                 children.AddLast(Path::Child(dir, name));
             }
         }

@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "RuneReader.zam";
 }
@@ -12,7 +12,7 @@ public namespace RuneReaderTest {
         for(var uint i = 0; i < n; i++) {
             b[i] = bs[i]{byte};
         }
-        return Strs::FromBytes(b, n);
+        return Str::FromBytes(b, n);
     }
 
     // fails checks that peeking at the first char of source fails with want,

@@ -9,7 +9,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../cli/Target.zam";
     "../codegen/Zig.zam";
     "Pack.zam";
@@ -101,7 +101,7 @@ public namespace RuntimeArchive {
         }
         var Err* made = FS::MakeDirs(cache);
         if(made != null) {
-            return ("", StrErr::New("cannot create runtime cache " + Strs::Quote(cache) + ": " + made.Err()));
+            return ("", StrErr::New("cannot create runtime cache " + Str::Quote(cache) + ": " + made.Err()));
         }
         var str staging;
         staging, err = FS::MakeTempDir(cache, key + ".tmp-");
@@ -126,7 +126,7 @@ public namespace RuntimeArchive {
 
     // output answers the file the source named name compiles to, as bitcode or an object
     fun str(str, bool) output = (name, bitcode) {
-        return Strs::Slice(name, 0U, Strs::ByteLen(name) - 2U) + (bitcode ? ".bc" : ".o");
+        return Str::Slice(name, 0, Str::ByteLen(name) - 2) + (bitcode ? ".bc" : ".o");
     }
 
     // compile compiles each of the runtime's sources into dir with flags, as bitcode or objects, each on a thread of its own
@@ -141,7 +141,7 @@ public namespace RuntimeArchive {
         var uint waited = 0;
         for(var uint i = 0; i < names.Len(); i++) {
             var str name = names.Get(i);
-            if(!Strs::HasSuffix(name, ".c")) {
+            if(!Str::HasSuffix(name, ".c")) {
                 continue;
             }
             if(compiling.Len() - waited >= RuntimeArchive::parallel) {
@@ -234,11 +234,11 @@ public namespace RuntimeArchive {
             if(err != null) {
                 return ("", err);
             }
-            hash.WriteStr(paths.Get(i) + "\0" + Strs::ByteLen(bytes){str} + "\0");
+            hash.WriteStr(paths.Get(i) + "\0" + Str::ByteLen(bytes){str} + "\0");
             hash.WriteStr(bytes);
         }
         var Arr[byte]* sum = hash.Sum();
-        return (Strs::Slice(Hex::Encode(sum.Arr(), sum.Len()), 0, 16), null);
+        return (Str::Slice(Hex::Encode(sum.Arr(), sum.Len()), 0, 16), null);
     }
 
     // list adds to paths, in order, the files of the runtime's directory dir ending in suffix, by their paths beneath the runtime
@@ -248,7 +248,7 @@ public namespace RuntimeArchive {
             return err;
         }
         for(var uint i = 0; i < names.Len(); i++) {
-            if(Strs::HasSuffix(names.Get(i), suffix)) {
+            if(Str::HasSuffix(names.Get(i), suffix)) {
                 var str path = dir + "/" + names.Get(i);
                 var uint at = paths.Len();
                 for(; at > 0 && paths.Get(at - 1) > path; at--) {}

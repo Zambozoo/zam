@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../data/list/ArrList.zam";
 }
 
@@ -55,16 +55,16 @@ public class URL {
     // as a space. A pair with no = has an empty value.
     public static fun Arr[(str, str)]*(str) ParseQuery = (q) {
         var ArrList[(str, str)]* pairs = ArrList::[(str, str)]New(0);
-        if(Strs::ByteLen(q) == 0) {
+        if(Str::ByteLen(q) == 0) {
             return pairs.Arr();
         }
-        var Arr[str]* parts = Strs::Split(q, '&'{int}{byte});
+        var Arr[str]* parts = Str::Split(q, '&'{int}{byte});
         for(var uint i = 0; i < parts.Len(); i++) {
             var str part = parts.Get(i);
-            if(Strs::ByteLen(part) == 0) {
+            if(Str::ByteLen(part) == 0) {
                 continue;
             }
-            var Arr[str]* kv = Strs::Split(part, '='{int}{byte});
+            var Arr[str]* kv = Str::Split(part, '='{int}{byte});
             var str value = "";
             for(var uint j = 1; j < kv.Len(); j++) {
                 if(j > 1) {
@@ -81,7 +81,7 @@ public class URL {
     }
 
     private static fun str(str) plusToSpace = (s) {
-        var Arr[str]* parts = Strs::Split(s, '+'{int}{byte});
+        var Arr[str]* parts = Str::Split(s, '+'{int}{byte});
         var str out = parts.Get(0);
         for(var uint i = 1; i < parts.Len(); i++) {
             out = out + " " + parts.Get(i);

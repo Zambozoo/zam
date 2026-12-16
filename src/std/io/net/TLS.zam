@@ -1,7 +1,7 @@
 import {
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../local/Streams.zam";
     "Socket.zam";
 }
@@ -115,7 +115,7 @@ public class TLS {
     }
 
     public fun (uint, Err*)(str) WriteStr = (s) {
-        var (byte*, uint) bytes = Strs::ToBytes(s);
+        var (byte*, uint) bytes = Str::ToBytes(s);
         return this.Write(bytes.0, bytes.1);
     }
 

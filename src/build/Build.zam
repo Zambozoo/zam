@@ -7,7 +7,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     "../cli/Command.zam";
     "../cli/Target.zam";
@@ -56,7 +56,7 @@ public namespace Build {
         var str absolute;
         absolute, err = Build::abs(output);
         if(err != null) {
-            return ("", StrErr::New("cannot resolve output path " + Strs::Quote(output) + ": " + err.Err()));
+            return ("", StrErr::New("cannot resolve output path " + Str::Quote(output) + ": " + err.Err()));
         }
         var str executable = Build::Executable(t, absolute);
 
@@ -143,7 +143,7 @@ public namespace Build {
 
     // Executable answers path as the name of an executable for t
     public fun str(Target, str) Executable = (t, path) {
-        if(t.os == "windows" && !Strs::HasSuffix(path, ".exe")) {
+        if(t.os == "windows" && !Str::HasSuffix(path, ".exe")) {
             return path + ".exe";
         }
         return path;
@@ -213,8 +213,8 @@ public namespace Build {
             }
             for(var uint i = 0; i < names.Len(); i++) {
                 var str name = names.Get(i);
-                if(Strs::HasSuffix(name, ".lib") && !Strs::HasPrefix(name, "api-ms-win-crt") && name != "compiler_rt.lib" && !Strs::HasPrefix(name, "libmingw")) {
-                    argv.AddLast("-l" + Strs::Slice(name, 0, Strs::ByteLen(name) - 4));
+                if(Str::HasSuffix(name, ".lib") && !Str::HasPrefix(name, "api-ms-win-crt") && name != "compiler_rt.lib" && !Str::HasPrefix(name, "libmingw")) {
+                    argv.AddLast("-l" + Str::Slice(name, 0, Str::ByteLen(name) - 4));
                 }
             }
         }

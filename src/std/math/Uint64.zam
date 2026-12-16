@@ -1,4 +1,4 @@
-public namespace Uints {
+public namespace Uint64 {
     public static fun uint(uint, uint) Min = (x, y) {
         if(x < y) {
             return x;
@@ -41,11 +41,11 @@ public namespace Uints {
         if(a == 0 || b == 0) {
             return 0;
         }
-        return a / Uints::Gcd(a, b) * b;
+        return a / Uint64::Gcd(a, b) * b;
     }
 
     // Clamp returns x held within [lo, hi].
     public static fun uint(uint, uint, uint) Clamp = (x, lo, hi) {
-        return Uints::Min(Uints::Max(x, lo), hi);
+        return Uint64::Min(Uint64::Max(x, lo), hi);
     }
 }

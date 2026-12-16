@@ -1,0 +1,33 @@
+// Limits and special values of flt, an IEEE 754 double
+public namespace Flt64 {
+    // Max is the largest finite flt.
+    public var flt$ Max = 1.7976931348623157e308;
+    // Min is the smallest positive normal flt.
+    public var flt$ Min = 2.2250738585072014e-308;
+    // Epsilon is the gap between 1 and the next flt above it.
+    public var flt$ Epsilon = 2.220446049250313e-16;
+    public var flt$ Inf = Flt64::FromBits(9218868437227405312);
+    public var flt$ NegInf = Flt64::FromBits(18442240474082181120U);
+    // NaN is a quiet NaN, which compares unequal to everything, itself too.
+    public var flt$ NaN = Flt64::FromBits(9221120237041090560);
+
+    // Bits is a flt and its IEEE 754 bits, each read as the other.
+    union Bits {
+        var flt f;
+        var uint u;
+    }
+
+    // FromBits returns the flt whose IEEE 754 bits are u.
+    public static fun flt(uint) FromBits = (u) {
+        var Flt64.Bits b;
+        b.u = u;
+        return b.f;
+    }
+
+    // ToBits returns the IEEE 754 bits of f.
+    public static fun uint(flt) ToBits = (f) {
+        var Flt64.Bits b;
+        b.f = f;
+        return b.u;
+    }
+}

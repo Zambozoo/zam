@@ -1,4 +1,4 @@
-import "../lang/Objs.zam";
+import "../lang/Obj.zam";
 
 // Mutual exclusion lock. Only the thread holding it may unlock it, and a
 // thread locking it while holding it panics.
@@ -33,6 +33,6 @@ public class Mutex {
     public fun void() Delete = () {
         native(STD_MUTEX_DELETE){void(uint)}(this.handle);
         this.handle = 0;
-        Objs::Delete(this);
+        Obj::DeleteOnly(this);
     }
 }

@@ -1,0 +1,119 @@
+import {
+    "../../lang/Arr.zam";
+}
+
+// ByteReader reads a run of bytes held in memory, from any offset, its
+// integers in either byte order. Reading past the end answers zero and
+// remembers that it was asked for, so a decoder may read a whole header and
+// check once.
+public class ByteReader {
+    // byteBits is how far each byte of an integer lies above the one below it
+    static var uint$ byteBits = 8;
+
+    var Arr[byte]* data;
+    var uint at;
+    var bool short;
+
+    // New answers a reader at the start of data, which it reads but does not own
+    public static fun ByteReader*(Arr[byte]*) New = (data) {
+        var ByteReader* r = new(ByteReader);
+        r.data = data;
+        return r;
+    }
+
+    // Short reports whether anything was read past the end
+    public fun bool() Short = () {
+        return this.short;
+    }
+
+    // At answers the offset the next read begins at
+    public fun uint() At = () {
+        return this.at;
+    }
+
+    public fun uint() Len = () {
+        return this.data.Len();
+    }
+
+    // Seek moves the next read to offset at, which may lie past the end
+    public fun void(uint) Seek = (at) {
+        this.at = at;
+    }
+
+    // Has reports whether k more bytes lie ahead
+    public fun bool(uint) Has = (k) {
+        var uint n = this.data.Len();
+        return this.at <= n && k <= n - this.at;
+    }
+
+    public fun void(uint) Skip = (k) {
+        if(!this.Has(k)) {
+            this.short = true;
+            this.at = this.data.Len();
+            return;
+        }
+        this.at = this.at + k;
+    }
+
+    public fun uint() U8 = () {
+        if(this.at >= this.data.Len()) {
+            this.short = true;
+            return 0;
+        }
+        var uint v = this.data.Arr()[this.at]{uint};
+        this.at++;
+        return v;
+    }
+
+    public fun uint() Le16 = () {
+        var uint lo = this.U8();
+        return lo | this.U8() << ByteReader::byteBits;
+    }
+
+    public fun uint() Le32 = () {
+        var uint lo = this.Le16();
+        return lo | this.Le16() << (2 * ByteReader::byteBits);
+    }
+
+    public fun uint() Le64 = () {
+        var uint lo = this.Le32();
+        return lo | this.Le32() << (4 * ByteReader::byteBits);
+    }
+
+    public fun uint() Be16 = () {
+        var uint hi = this.U8();
+        return hi << ByteReader::byteBits | this.U8();
+    }
+
+    public fun uint() Be32 = () {
+        var uint hi = this.Be16();
+        return hi << (2 * ByteReader::byteBits) | this.Be16();
+    }
+
+    public fun uint() Be64 = () {
+        var uint hi = this.Be32();
+        return hi << (4 * ByteReader::byteBits) | this.Be32();
+    }
+
+    // Take answers a copy of the next k bytes, or null when fewer lie ahead
+    public fun Arr[byte]*(uint) Take = (k) {
+        if(!this.Has(k)) {
+            this.short = true;
+            this.at = this.data.Len();
+            return null;
+        }
+        var byte* out = new(byte, k);
+        Arr::[byte]Copy(k, this.data.Arr() + this.at, out);
+        this.at = this.at + k;
+        return Arr::[byte]New(k, out...);
+    }
+
+    // Tag answers the next k bytes as text, a char a byte
+    public fun str(uint) Tag = (k) {
+        var str out = "";
+        for(var uint i = 0; i < k; i++) {
+            out = out + this.U8(){char};
+        }
+        return out;
+    }
+}

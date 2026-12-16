@@ -4,7 +4,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Path.zam";
     "../syntax/SourceProvider.zam";
     "TestFiles.zam";
@@ -65,7 +65,7 @@ public namespace Runner {
         var ArrList[str]* lines = ArrList::[str]New(1, "import std(\"test/Test.zam\");");
         for(var uint i = 0; i < files.Len(); i++) {
             var str path = files.Get(i).path;
-            if(Strs::Contains(path, "\"") || Strs::Contains(path, "\\")) {
+            if(Str::Contains(path, "\"") || Str::Contains(path, "\\")) {
                 return ("", Errs::Unimportable(path));
             }
             lines.AddLast("import t" + i{str} + " = \"" + path + "\";");
@@ -80,7 +80,7 @@ public namespace Runner {
         lines.AddLast("        }");
         for(var uint i = 0; i < files.Len(); i++) {
             var TestFiles.File* file = files.Get(i);
-            var str keyword = i == 0U ? "if" : "} else if";
+            var str keyword = i == 0 ? "if" : "} else if";
             lines.AddLast("        " + keyword + " (argV[0] == \"" + i{str} + "\") {");
             for(var uint j = 0; j < file.tests.Len(); j++) {
                 var str test = file.tests.Get(j);

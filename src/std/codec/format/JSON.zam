@@ -3,7 +3,7 @@ import {
     "../../lang/Err.zam";
     "../../lang/Obj.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // JSON value over json-c, which owns the tree. A value reached through
@@ -192,7 +192,7 @@ public class JSON {
         if(this.Len() == 0) {
             return Arr::[str]New(0, new(str, 0)...);
         }
-        return Strs::Split(joined, 0{byte});
+        return Str::Split(joined, 0{byte});
     }
 
     // Set adds or replaces an object's member, a null value standing for

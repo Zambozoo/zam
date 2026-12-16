@@ -1,7 +1,7 @@
 import {
     std("data/list/ArrList.zam");
-    std("lang/Flts.zam");
-    std("lang/Strs.zam");
+    std("lang/Flt64.zam");
+    std("lang/Str.zam");
     ast = "../syntax/ast/*";
     "../cli/Command.zam";
     "../semantic/Model.zam";
@@ -93,7 +93,7 @@ public class ImageWriter {
         }
 
         var ArrList[byte]* image = ArrList::[byte]New(0);
-        var (byte*, uint) magic = Strs::ToBytes(ImageWriter::magic);
+        var (byte*, uint) magic = Str::ToBytes(ImageWriter::magic);
         for(var uint i = 0; i < magic.1; i++) {
             image.AddLast(magic.0[i]);
         }
@@ -113,7 +113,7 @@ public class ImageWriter {
 
     // configuration writes the runtime's configuration, the collector's settings as cmd gives them
     fun void() configuration = () {
-        ImageWriter::word(this.body, Flts::ToBits(this.cmd.gcTriggerRatio));
+        ImageWriter::word(this.body, Flt64::ToBits(this.cmd.gcTriggerRatio));
         ImageWriter::word(this.body, this.cmd.initialStackSize{uint});
         ImageWriter::word(this.body, this.cmd.initialHeapSize{uint});
         ImageWriter::word(this.body, this.cmd.nurserySize{uint});
@@ -124,7 +124,7 @@ public class ImageWriter {
             concurrent = 1;
         }
         ImageWriter::word(this.body, concurrent);
-        ImageWriter::word(this.body, Flts::ToBits(this.cmd.gcRemarkGrowth));
+        ImageWriter::word(this.body, Flt64::ToBits(this.cmd.gcRemarkGrowth));
         ImageWriter::word(this.body, this.cmd.gcPrecleanPasses{uint});
         ImageWriter::word(this.body, this.cmd.gcReturnAge{uint});
         ImageWriter::word(this.body, this.cmd.gcCardSize{uint});
@@ -134,9 +134,9 @@ public class ImageWriter {
     fun ArrList[byte]*(uint, Type*) interned = (b, t) {
         var ArrList[byte]* d = ArrList::[byte]New(0);
         switch(b) {
-            case (0U, 2U)
+            case (0, 2)
                 this.typeInstance(d, t{Type.Wrapped*}.inner);
-            case (1U) {
+            case (1) {
                 var Type.Function* f = t{Type.Function*};
                 ImageWriter::word(d, f.parameters.Len() + 1);
                 this.typeInstance(d, f.returns);
@@ -144,7 +144,7 @@ public class ImageWriter {
                     this.typeInstance(d, ImageWriter::bound(f.parameters.Get(i)));
                 }
             }
-            case (3U) {
+            case (3) {
                 var Type.Tuple* tuple = t{Type.Tuple*};
                 var (uint, uint, ArrList[uint]*) layout = this.layout.Tuple(tuple);
                 ImageWriter::word(d, layout.0);

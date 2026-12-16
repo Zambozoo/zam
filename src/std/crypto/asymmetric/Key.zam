@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // Key is a public key, or a private key with its public half, of one Kind.
@@ -144,7 +144,7 @@ public class Key {
     // ParsePEM reads a PEM private key (PKCS #8) or public key
     // (SubjectPublicKeyInfo).
     public static fun (Key*, Err*)(str) ParsePEM = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return Key::decode(p.0, p.1, true);
     }
 
@@ -195,7 +195,7 @@ public class Key {
         out.0 = "";
         out.1 = b.1;
         if(b.1 == null) {
-            out.0 = Strs::FromBytes(b.0.Arr(), b.0.Len());
+            out.0 = Str::FromBytes(b.0.Arr(), b.0.Len());
         }
         return out;
     }

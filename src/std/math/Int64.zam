@@ -1,4 +1,4 @@
-public namespace Ints {
+public namespace Int64 {
     public static fun int(int) Abs = (x) {
         if(x < 0) {
             return -x;
@@ -31,7 +31,7 @@ public namespace Ints {
     }
 
     public static fun int(int, int, int) Clamp = (x, lo, hi) {
-        return Ints::Min(Ints::Max(x, lo), hi);
+        return Int64::Min(Int64::Max(x, lo), hi);
     }
 
     // PowInt returns x to the n, wrapping on overflow.

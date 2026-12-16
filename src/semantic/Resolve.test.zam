@@ -197,7 +197,7 @@ public namespace ResolveTest {
     // Broken resolves what a parse recovered from without failing on what it
     // left out
     public fun void(uint, str...) Broken = (argC, argV) {
-        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2U, "/p/Main.zam", "public namespace Main {\n    fun int() Unfinished = () {\n        var int x = ;\n    }\n\n    fun int(int) Falls = (n) {\n        switch (n) {\n            case (0) {\n                var int y = ;\n            }\n        } else {\n            return 1;\n        }\n    }\n}\n"));
+        var (ProjectParser.Program*, ArrList[Err*]*) parsed = MapSourcesTest::Parse(MapSourcesTest::Files(2, "/p/Main.zam", "public namespace Main {\n    fun int() Unfinished = () {\n        var int x = ;\n    }\n\n    fun int(int) Falls = (n) {\n        switch (n) {\n            case (0) {\n                var int y = ;\n            }\n        } else {\n            return 1;\n        }\n    }\n}\n"));
         Assert::True(parsed.1.Len() > 0, "the broken file parses");
         if(!Assert::True(parsed.0 != null, "the parse recovers nothing")) {
             return;

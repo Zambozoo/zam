@@ -1,7 +1,7 @@
 import {
     std("lang/Enums.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "RuneReader.zam";
     "TokenKind.zam";
@@ -16,7 +16,7 @@ public namespace TrieTest {
         var (TokenKind$*, str, Err*) m = trie.Match(rr);
         Assert::True(m.2 == null, source + " fails to match");
         Assert::[str]Equal(path, m.1);
-        Assert::[uint]Equal(rr.Offset(), Strs::CharLen(path));
+        Assert::[uint]Equal(rr.Offset(), Str::CharLen(path));
         Assert::True(m.0 == want, source + " does not match the key it should");
     }
 

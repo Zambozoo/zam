@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Parser.zam";
     "StmtParser.zam";
@@ -27,7 +27,7 @@ public namespace StmtParserTest {
     private fun void(str, str) fails = (source, want) {
         var Stmt* _, Err* err = StmtParser::Parse(Parser::New(source));
         if(Assert::True(err != null, source + " parses")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 

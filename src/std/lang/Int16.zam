@@ -1,0 +1,5 @@
+// Limits of int16
+public namespace Int16 {
+    public var int16$ Max = 32767;
+    public var int16$ Min = -32768;
+}

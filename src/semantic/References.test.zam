@@ -1,7 +1,7 @@
 import {
     std("data/list/ArrList.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "../syntax/MapSources.test.zam";
     "../syntax/ProjectParser.zam";
@@ -19,7 +19,7 @@ public namespace ReferencesTest {
     private fun uint(str, uint) offset = (word, n) {
         var uint from = 0;
         for(;;) {
-            var uint at, bool _ = Strs::Index(Strs::Slice(ReferencesTest::source, from, Strs::ByteLen(ReferencesTest::source)), word);
+            var uint at, bool _ = Str::Index(Str::Slice(ReferencesTest::source, from, Str::ByteLen(ReferencesTest::source)), word);
             if(n == 0) {
                 return from + at;
             }
@@ -35,7 +35,7 @@ public namespace ReferencesTest {
             return;
         }
         var (Model*, ArrList[Err*]*) model = Semantic::Validate(program.0);
-        if(!Assert::True(model.1.Len() == 0U, model.1.Len() == 0U ? "" : model.1.Get(0U).Err())) {
+        if(!Assert::True(model.1.Len() == 0, model.1.Len() == 0 ? "" : model.1.Get(0).Err())) {
             return;
         }
         var References* refs = References::Of(model.0);

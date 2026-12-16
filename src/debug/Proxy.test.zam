@@ -7,7 +7,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "../build/Build.zam";
@@ -84,15 +84,15 @@ public namespace ProxyTest {
         Assert::[int]Equal(2, text.Get("request_seq").0.AsInt());
         Assert::[str]Equal(FS::ReadFile(Paths::Join(std, "lang/Obj.zam")).0, text.Get("body").0.Get("content").0.AsStr());
 
-        var JSON* launched = ProxyTest::exchange(editor, replies, "{\"seq\":3,\"type\":\"request\",\"command\":\"launch\",\"arguments\":{\"program\":" + Strs::Quote(main) + ",\"args\":[\"a\"],\"stopOnEntry\":true,\"cwd\":" + Strs::Quote(dir) + "}}");
+        var JSON* launched = ProxyTest::exchange(editor, replies, "{\"seq\":3,\"type\":\"request\",\"command\":\"launch\",\"arguments\":{\"program\":" + Str::Quote(main) + ",\"args\":[\"a\"],\"stopOnEntry\":true,\"cwd\":" + Str::Quote(dir) + "}}");
         var JSON* launch = launched.Get("arguments").0;
         Assert::True(FS::Exists(launch.Get("program").0.AsStr()), launch.Str());
         Assert::[str]Equal("[\"a\"]", launch.Get("args").0.Str());
         Assert::[str]Equal(dir, launch.Get("cwd").0.AsStr());
         Assert::[str]Equal("breakpoint set --one-shot true --name Main.main", launch.Get("preRunCommands").0.At(0).AsStr());
-        Assert::[str]Equal("command script import " + Strs::Quote(FS::FromSlash(Paths::Join(runtime, "zam_lldb.py"))), launch.Get("initCommands").0.At(0).AsStr());
+        Assert::[str]Equal("command script import " + Str::Quote(FS::FromSlash(Paths::Join(runtime, "zam_lldb.py"))), launch.Get("initCommands").0.At(0).AsStr());
 
-        var JSON* failed = ProxyTest::exchange(editor, replies, "{\"seq\":4,\"type\":\"request\",\"command\":\"launch\",\"arguments\":{\"program\":" + Strs::Quote(broken) + "}}");
+        var JSON* failed = ProxyTest::exchange(editor, replies, "{\"seq\":4,\"type\":\"request\",\"command\":\"launch\",\"arguments\":{\"program\":" + Str::Quote(broken) + "}}");
         Assert::False(failed.Get("success").0.AsBool(), failed.Str());
         Assert::[int]Equal(4, failed.Get("request_seq").0.AsInt());
         Assert::True(failed.Get("message").0.AsStr() != "", failed.Str());

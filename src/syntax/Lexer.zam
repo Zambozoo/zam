@@ -1,12 +1,12 @@
 import {
     std("codec/text/UTF8.zam");
     std("data/list/ArrList.zam");
-    std("lang/Chars.zam");
+    std("lang/Char.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
-    std("lang/Uints.zam");
-    m = std("math/Psts.zam");
+    std("lang/Str.zam");
+    std("lang/Uint64.zam");
+    m = std("math/Pst64.zam");
     "RuneReader.zam";
     "Token.zam";
     "TokenKind.zam";
@@ -109,13 +109,13 @@ public class Lexer {
         }
 
         var char c = this.rr.Peek(0).0;
-        if(Chars::IsDigit(c)) {
+        if(Char::IsDigit(c)) {
             return this.number();
         } else if(c == '"') {
             return this.stringLiteral();
         } else if(c == '\'') {
             return this.charLiteral();
-        } else if(Chars::IsLetter(c) || c == '_') {
+        } else if(Char::IsLetter(c) || c == '_') {
             return this.identifier();
         }
         return this.symbol();
@@ -159,7 +159,7 @@ public class Lexer {
                 }
                 return null;
             }
-            if(Chars::IsSpace(r)) {
+            if(Char::IsSpace(r)) {
                 this.rr.Advance(1);
                 continue;
             }
@@ -228,11 +228,11 @@ public class Lexer {
                 return (text, null);
             } else if(err != null) {
                 return (text, err);
-            } else if(!Chars::IsDigit(c)) {
+            } else if(!Char::IsDigit(c)) {
                 return (text, null);
             }
             var char d = c;
-            text = text + Strs::ToChars(&d, 1);
+            text = text + Str::ToChars(&d, 1);
             this.rr.Advance(1);
         }
         return (text, null);
@@ -256,7 +256,7 @@ public class Lexer {
             kind = TokenKind::FloatLiteral;
             this.rr.Advance(1);
             var char c, Err* err = this.rr.Peek(0);
-            if(err == RuneReader.Errs::EOF || (err == null && !Chars::IsDigit(c))) {
+            if(err == RuneReader.Errs::EOF || (err == null && !Char::IsDigit(c))) {
                 out.1 = Errs::InvalidFloat;
                 return out;
             } else if(err != null) {
@@ -273,7 +273,7 @@ public class Lexer {
             kind = TokenKind::FloatLiteral;
             var char e = this.rr.Peek(0).0;
             this.rr.Advance(1);
-            var str text = lit.0 + Strs::ToChars(&e, 1);
+            var str text = lit.0 + Str::ToChars(&e, 1);
             if(this.peekIs('-', '-')) {
                 this.rr.Advance(1);
                 text = text + "-";
@@ -291,7 +291,7 @@ public class Lexer {
         }
         if(kind != TokenKind::UintLiteral && this.peekIs('p', 'P')) {
             this.rr.Advance(1);
-            var pst p, Err* err = m.Psts::Parse(lit.0);
+            var pst p, Err* err = m.Pst64::Parse(lit.0);
             if(err != null) {
                 out.1 = Errs::InvalidPosit;
             } else {
@@ -301,7 +301,7 @@ public class Lexer {
         }
 
         if(kind == TokenKind::FloatLiteral) {
-            var flt f, Err* err = Strs::ParseFlt(lit.0);
+            var flt f, Err* err = Str::ParseFlt(lit.0);
             if(err != null) {
                 out.1 = Errs::InvalidFloat;
             } else {
@@ -315,11 +315,11 @@ public class Lexer {
     // integer answers a token of kind holding the decimal digits text
     static fun (Token*, Err*)(TokenKind, uint, str) integer = (kind, offset, text) {
         var (Token*, Err*) out;
-        var (byte*, uint) b = Strs::ToBytes(text);
+        var (byte*, uint) b = Str::ToBytes(text);
         var uint value = 0;
         for(var uint i = 0; i < b.1; i++) {
             var uint d = b.0[i]{uint} - '0'{int}{uint};
-            if(value > (Uints::Max - d) / 10) {
+            if(value > (Uint64::Max - d) / 10) {
                 out.1 = Errs::InvalidInt;
                 return out;
             }
@@ -445,7 +445,7 @@ public class Lexer {
             this.rr.Advance(1);
         }
         this.rr.Advance(1);
-        out.0 = Token::New(TokenKind::StringLiteral, offset, Strs::ToChars(value.Arr().Arr(), value.Len()));
+        out.0 = Token::New(TokenKind::StringLiteral, offset, Str::ToChars(value.Arr().Arr(), value.Len()));
         return out;
     }
 
@@ -501,12 +501,12 @@ public class Lexer {
                 out.1 = err;
                 return out;
             }
-            if(err != null || !(Chars::IsLetter(r) || Chars::IsDigit(r) || r == '_')) {
+            if(err != null || !(Char::IsLetter(r) || Char::IsDigit(r) || r == '_')) {
                 break;
             }
             keyword = false;
             var char c = r;
-            text = text + Strs::ToChars(&c, 1);
+            text = text + Str::ToChars(&c, 1);
             this.rr.Advance(1);
         }
 

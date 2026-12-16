@@ -2,7 +2,7 @@ import {
     "../lang/System.zam";
     "../lang/Obj.zam";
     "../lang/Arr.zam";
-    "Flts.zam";
+    "Flt64.zam";
     "Hash.zam";
 }
 
@@ -78,7 +78,7 @@ public class Vector <: Arr[flt]* {
 
     // Norm returns the Euclidean length.
     public fun flt() Norm = () {
-        return Flts::Sqrt(this.Dot(this));
+        return Flt64::Sqrt(this.Dot(this));
     }
 
     // Normalize returns the vector of length one in the same direction.

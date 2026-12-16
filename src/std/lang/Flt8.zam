@@ -1,0 +1,33 @@
+// Limits and special values of flt8, an OCP FP8 E5M2, the high byte of a flt16
+public namespace Flt8 {
+    // Max is the largest finite flt8.
+    public var flt8$ Max = 57344.0;
+    // Min is the smallest positive normal flt8.
+    public var flt8$ Min = 6.103515625e-5;
+    // Epsilon is the gap between 1 and the next flt8 above it.
+    public var flt8$ Epsilon = 0.25;
+    public var flt8$ Inf = Flt8::FromBits(124);
+    public var flt8$ NegInf = Flt8::FromBits(252);
+    // NaN is a quiet NaN, which compares unequal to everything, itself too.
+    public var flt8$ NaN = Flt8::FromBits(126);
+
+    // Bits is a flt8 and its bits, each read as the other.
+    union Bits {
+        var flt8 f;
+        var byte u;
+    }
+
+    // FromBits returns the flt8 whose bits are u.
+    public static fun flt8(byte) FromBits = (u) {
+        var Flt8.Bits b;
+        b.u = u;
+        return b.f;
+    }
+
+    // ToBits returns the bits of f.
+    public static fun byte(flt8) ToBits = (f) {
+        var Flt8.Bits b;
+        b.f = f;
+        return b.u;
+    }
+}

@@ -3,7 +3,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // Regex is a regular expression in the syntax Go's regexp package takes from
@@ -225,7 +225,7 @@ public class Regex {
         var ArrList[int]* ranges;
 
         public fun void(str) Init = (s) {
-            this.src = Strs::Chars(s);
+            this.src = Str::Char(s);
             this.n = this.src.Len();
             this.pos = 0;
             this.err = null;
@@ -616,7 +616,7 @@ public class Regex {
 
         public fun void(Regex*, str) Init = (re, s) {
             this.re = re;
-            this.text = Strs::Chars(s);
+            this.text = Str::Char(s);
             this.n = this.text.Len();
             this.seen = ArrList::[int]New(0);
             for(var uint i = 0; i < re.ops.Len(); i++) {

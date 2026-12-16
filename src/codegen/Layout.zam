@@ -25,11 +25,11 @@ public class Layout {
         public var HashMap[str, Bits*]* bits;
     }
 
-    // Bits is a bit field's place in the unit of bytes it shares with others
+    // Bits is a bit field's place in the unit of bytes it shares with others: the unit's 1 to 8 bytes, and the field's offset below 64 and width to 64
     public class Bits {
-        public var uint unit;
-        public var uint offset;
-        public var uint width;
+        public var uint:4 unit;
+        public var uint:6 offset;
+        public var uint:7 width;
     }
 
     public static var uint$ Word = 8;

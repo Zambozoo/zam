@@ -1,8 +1,8 @@
 import {
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
-    "../../lang/Objs.zam";
+    "../../lang/Str.zam";
+    "../../lang/Obj.zam";
     "Streams.zam";
 }
 
@@ -99,7 +99,7 @@ public class File {
     }
 
     public fun (uint, Err*)(str) WriteStr = (s) {
-        var (byte*, uint) bytes = Strs::ToBytes(s);
+        var (byte*, uint) bytes = Str::ToBytes(s);
         return this.Write(bytes.0, bytes.1);
     }
 
@@ -157,6 +157,6 @@ public class File {
         if(this.fd >= 0) {
             this.Close();
         }
-        Objs::Delete(this);
+        Obj::DeleteOnly(this);
     }
 }

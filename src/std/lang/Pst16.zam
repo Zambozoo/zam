@@ -1,0 +1,30 @@
+// Limits and special values of pst16, a 16-bit posit with two exponent bits
+public namespace Pst16 {
+    // Max is the largest pst16, 2^56.
+    public var pst16$ Max = Pst16::FromBits(32767);
+    // MinPos is the smallest positive pst16, 2^-56.
+    public var pst16$ MinPos = Pst16::FromBits(1);
+    // NaR is the one pst16 that is not a real number. It equals itself and
+    // orders below every other pst16.
+    public var pst16$ NaR = Pst16::FromBits(32768);
+
+    // Bits is a pst16 and its bits, each read as the other.
+    union Bits {
+        var pst16 p;
+        var uint16 u;
+    }
+
+    // FromBits returns the pst16 whose bits are u.
+    public static fun pst16(uint16) FromBits = (u) {
+        var Pst16.Bits b;
+        b.u = u;
+        return b.p;
+    }
+
+    // ToBits returns the bits of p.
+    public static fun uint16(pst16) ToBits = (p) {
+        var Pst16.Bits b;
+        b.p = p;
+        return b.u;
+    }
+}

@@ -5,7 +5,7 @@ import {
     std("io/local/Process.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Command.zam";
@@ -32,7 +32,7 @@ public namespace BuildTest {
         if(!Assert::True(err == null && cc.code == 0, err == null ? cc.output : err.Err())) {
             return;
         }
-        var (byte*, uint) bytes = Strs::ToBytes(FS::ReadFile(objectPath).0);
+        var (byte*, uint) bytes = Str::ToBytes(FS::ReadFile(objectPath).0);
         var Codegen.Compiled* object = new(Codegen.Compiled);
         object.object = ArrList::[byte]New(0);
         for(var uint i = 0; i < bytes.1; i++) {
@@ -57,8 +57,8 @@ public namespace BuildTest {
             Assert::True(FS::IsDir(debug + ".dSYM"), "a debuggable link writes no .dSYM");
             Assert::False(FS::Exists(plain.0 + ".dSYM"), "a plain link writes a .dSYM");
         } else {
-            Assert::True(Strs::Contains(FS::ReadFile(debug).0, ".debug_info"), "a debuggable link drops its DWARF");
-            Assert::False(Strs::Contains(FS::ReadFile(plain.0).0, ".debug_info"), "a plain link keeps its DWARF");
+            Assert::True(Str::Contains(FS::ReadFile(debug).0, ".debug_info"), "a debuggable link drops its DWARF");
+            Assert::False(Str::Contains(FS::ReadFile(plain.0).0, ".debug_info"), "a plain link keeps its DWARF");
         }
         Assert::True(FS::Exists(Build::Formatters(runtime)), Build::Formatters(runtime));
     }

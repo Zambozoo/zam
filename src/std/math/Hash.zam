@@ -1,8 +1,8 @@
 import {
-    "../lang/Uints.zam";
-    "../lang/Flts.zam";
-    "../lang/Psts.zam";
-    "../lang/Strs.zam";
+    "../lang/Uint64.zam";
+    "../lang/Flt64.zam";
+    "../lang/Pst64.zam";
+    "../lang/Str.zam";
 }
 
 // Non-cryptographic hashes over byte runs, and helpers for writing Hash
@@ -37,7 +37,7 @@ public namespace Hash {
 
     private static fun uint(uint, uint) xxRound = (acc, v) {
         acc = acc + v * Hash::xxPrime2;
-        return Uints::RotateLeft(acc, 31) * Hash::xxPrime1;
+        return Uint64::RotateLeft(acc, 31) * Hash::xxPrime1;
     }
 
     private static fun uint(uint, uint) xxMerge = (acc, v) {
@@ -60,7 +60,7 @@ public namespace Hash {
                 v3 = Hash::xxRound(v3, Hash::read64(b, i + 16));
                 v4 = Hash::xxRound(v4, Hash::read64(b, i + 24));
             }
-            h = Uints::RotateLeft(v1, 1) + Uints::RotateLeft(v2, 7) + Uints::RotateLeft(v3, 12) + Uints::RotateLeft(v4, 18);
+            h = Uint64::RotateLeft(v1, 1) + Uint64::RotateLeft(v2, 7) + Uint64::RotateLeft(v3, 12) + Uint64::RotateLeft(v4, 18);
             h = Hash::xxMerge(h, v1);
             h = Hash::xxMerge(h, v2);
             h = Hash::xxMerge(h, v3);
@@ -71,16 +71,16 @@ public namespace Hash {
         h = h + n;
         for(; i + 8 <= n; i = i + 8) {
             h = h ^ Hash::xxRound(0, Hash::read64(b, i));
-            h = Uints::RotateLeft(h, 27) * Hash::xxPrime1 + Hash::xxPrime4;
+            h = Uint64::RotateLeft(h, 27) * Hash::xxPrime1 + Hash::xxPrime4;
         }
         if(i + 4 <= n) {
             h = h ^ (Hash::read32(b, i) * Hash::xxPrime1);
-            h = Uints::RotateLeft(h, 23) * Hash::xxPrime2 + Hash::xxPrime3;
+            h = Uint64::RotateLeft(h, 23) * Hash::xxPrime2 + Hash::xxPrime3;
             i = i + 4;
         }
         for(; i < n; i++) {
             h = h ^ (b[i]{uint} * Hash::xxPrime5);
-            h = Uints::RotateLeft(h, 11) * Hash::xxPrime1;
+            h = Uint64::RotateLeft(h, 11) * Hash::xxPrime1;
         }
         h = h ^ (h >> 33);
         h = h * Hash::xxPrime2;
@@ -131,7 +131,7 @@ public namespace Hash {
 
     // Str returns the XXHash64 of the bytes of s.
     public static fun uint(str) Str = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return Hash::XXHash64(p.0, p.1, 0);
     }
 
@@ -158,11 +158,11 @@ public namespace Hash {
         if(x == 0.0) {
             return Hash::Mix(0);
         }
-        return Hash::Mix(Flts::ToBits(x));
+        return Hash::Mix(Flt64::ToBits(x));
     }
 
     // Pst hashes x by its bits.
     public static fun uint(pst) Pst = (x) {
-        return Hash::Mix(Psts::ToBits(x));
+        return Hash::Mix(Pst64::ToBits(x));
     }
 }

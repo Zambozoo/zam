@@ -10,8 +10,8 @@ public namespace PathTest {
     public fun void(uint, str...) Resolve = (argC, argV) {
         Assert::[str]Equal("/p/lib/A.zam", Path::Resolve("/p/Main.zam", "lib/A.zam"));
         Assert::[str]Equal("/q/A.zam", Path::Resolve("/p/Main.zam", "../q/A.zam"));
-        Assert::[str]Equal("std://lang/Strs.zam", Path::Resolve("std://lang/Arr.zam", "Strs.zam"));
-        Assert::[str]Equal("std://codec/text/UTF8.zam", Path::Resolve("std://lang/Strs.zam", "../codec/text/UTF8.zam"));
+        Assert::[str]Equal("std://lang/Str.zam", Path::Resolve("std://lang/Arr.zam", "Str.zam"));
+        Assert::[str]Equal("std://codec/text/UTF8.zam", Path::Resolve("std://lang/Str.zam", "../codec/text/UTF8.zam"));
         Assert::[str]Equal("std://X.zam", Path::Resolve("/p/Main.zam", "std://X.zam"));
     }
 

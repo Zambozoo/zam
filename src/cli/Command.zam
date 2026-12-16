@@ -5,7 +5,7 @@ import {
     std("lang/Enums.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     "ByteSize.zam";
     "FileProvider.zam";
@@ -26,11 +26,11 @@ public class Command {
         public var Err*$ MissingCommand = StrErr::New("missing command");
 
         public fun Err*(str, str) UnknownCommand = (program, name) {
-            return StrErr::New("unknown command " + Strs::Quote(name));
+            return StrErr::New("unknown command " + Str::Quote(name));
         }
 
         public fun Err*(str, str) TooManyArguments = (program, name) {
-            return StrErr::New("too many arguments: " + Strs::Quote(name));
+            return StrErr::New("too many arguments: " + Str::Quote(name));
         }
 
         public fun Err*(str) TooManyDependencies = (name) {
@@ -246,7 +246,7 @@ public class Command {
         var str s = "";
         for(var uint i = 0; i < all.Len(); i++) {
             var Verb v = all.Get(i);
-            s = Strs::Sprintf("%s  %s %s%s\n", s, v.name, Strs::Repeat(" ", 7U - Strs::ByteLen(v.name)), v.usage);
+            s = Str::Sprintf("%s  %s %s%s\n", s, v.name, Str::Repeat(" ", 7U - Str::ByteLen(v.name)), v.usage);
         }
         return s;
     }

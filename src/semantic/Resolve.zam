@@ -5,7 +5,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Path.zam";
     "../syntax/ProjectParser.zam";
     "../syntax/Source.zam";
@@ -207,10 +207,10 @@ public class Resolve <: ast.Walker* {
         if(d.kind == ast.Field.Kind::Alias) {
             return named;
         } else if(d.generics != null) {
-            this.fail(t, "declaration " + Strs::Quote(named.Text()) + " is a generic type");
+            this.fail(t, "declaration " + Str::Quote(named.Text()) + " is a generic type");
             return null;
         } else if(Resolve::isTailed(d)) {
-            this.fail(t, "declaration " + Strs::Quote(named.Text()) + " is a tailed type");
+            this.fail(t, "declaration " + Str::Quote(named.Text()) + " is a tailed type");
             return null;
         }
         return named;
@@ -230,13 +230,13 @@ public class Resolve <: ast.Walker* {
         var ast.Decl* d = found.0;
         var Type* named = this.named(ref, d);
         if(d.kind == ast.Field.Kind::Alias) {
-            this.fail(t, "alias " + Strs::Quote(named.Text()) + " cannot be tailed");
+            this.fail(t, "alias " + Str::Quote(named.Text()) + " cannot be tailed");
             return null;
         } else if(!Resolve::isTailed(d)) {
-            this.fail(t, "declaration " + Strs::Quote(this.written(t, d)) + " is not a tailed type");
+            this.fail(t, "declaration " + Str::Quote(this.written(t, d)) + " is not a tailed type");
             return null;
         } else if(d.generics != null) {
-            this.fail(t, "declaration " + Strs::Quote(this.written(t, d)) + " is a generic type");
+            this.fail(t, "declaration " + Str::Quote(this.written(t, d)) + " is a generic type");
             return null;
         }
         this.model.bindType(ref, named);
@@ -270,10 +270,10 @@ public class Resolve <: ast.Walker* {
             count = t.arguments.Len();
         }
         if(d.kind == ast.Field.Kind::Alias && tail != null) {
-            this.fail(t, "alias " + Strs::Quote(named.Text()) + " cannot be tailed");
+            this.fail(t, "alias " + Str::Quote(named.Text()) + " cannot be tailed");
             return null;
         } else if(d.kind != ast.Field.Kind::Alias) {
-            var str written = Strs::Quote(this.written(t, d));
+            var str written = Str::Quote(this.written(t, d));
             if(d.generics == null) {
                 this.fail(t, "declaration " + written + " is not a generic type");
                 return null;
@@ -407,7 +407,7 @@ public class Resolve <: ast.Walker* {
         }
         var Arr[str]* sorted = paths.Arr();
         Sort::[str]SortArr(sorted);
-        return (null, "declaration " + Strs::Quote(Resolve::joined(ids)) + " is ambiguous between " + sorted.Get(0) + " and " + sorted.Get(1) + "; alias one of their imports");
+        return (null, "declaration " + Str::Quote(Resolve::joined(ids)) + " is ambiguous between " + sorted.Get(0) + " and " + sorted.Get(1) + "; alias one of their imports");
     }
 
     // nested answers the declaration ids name from the one at from
@@ -500,6 +500,6 @@ public class Resolve <: ast.Walker* {
     }
 
     static fun str(ArrList[str]*) notFound = (ids) {
-        return "declaration " + Strs::Quote(Resolve::joined(ids)) + " not found";
+        return "declaration " + Str::Quote(Resolve::joined(ids)) + " not found";
     }
 }

@@ -1,6 +1,6 @@
 import {
     std("data/list/ArrList.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
 }
 
 // Strings writes strings as the image lays them out
@@ -10,7 +10,7 @@ public namespace Strings {
 
     // Literal appends s as a length-prefixed, NUL-terminated, word-padded run
     public fun void(ArrList[byte]*, str) Literal = (out, s) {
-        var (byte*, uint) bytes = Strs::ToBytes(s);
+        var (byte*, uint) bytes = Str::ToBytes(s);
         Strings::word(out, bytes.1);
         for(var uint i = 0; i < bytes.1; i++) {
             out.AddLast(bytes.0[i]);
@@ -28,7 +28,7 @@ public namespace Strings {
 
     // ByteCount answers how wide the literal of s is
     public fun uint(str) ByteCount = (s) {
-        return (8 + Strs::ByteLen(s) + 1 + 7) / 8 * 8;
+        return (8 + Str::ByteLen(s) + 1 + 7) / 8 * 8;
     }
 
     fun void(ArrList[byte]*, uint) word = (out, w) {

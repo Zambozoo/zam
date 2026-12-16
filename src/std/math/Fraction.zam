@@ -1,7 +1,7 @@
 import {
     "../lang/System.zam";
-    "Ints.zam";
-    "Uints.zam";
+    "Int64.zam";
+    "Uint64.zam";
 }
 
 // Rational number of int parts, kept in lowest terms with a positive
@@ -19,7 +19,7 @@ public struct Fraction {
             num = -num;
             den = -den;
         }
-        var int g = Uints::Gcd(Ints::Abs(num){uint}, den{uint}){int};
+        var int g = Uint64::Gcd(Int64::Abs(num){uint}, den{uint}){int};
         var Fraction f;
         f.num = num / g;
         f.den = den / g;
@@ -31,7 +31,7 @@ public struct Fraction {
     }
 
     public fun Fraction(Fraction) Add = (o) {
-        var int g = Uints::Gcd(this.den{uint}, o.den{uint}){int};
+        var int g = Uint64::Gcd(this.den{uint}, o.den{uint}){int};
         return Fraction::Of(this.num * (o.den / g) + o.num * (this.den / g), this.den / g * o.den);
     }
 
@@ -40,8 +40,8 @@ public struct Fraction {
     }
 
     public fun Fraction(Fraction) Mul = (o) {
-        var int g1 = Uints::Gcd(Ints::Abs(this.num){uint}, o.den{uint}){int};
-        var int g2 = Uints::Gcd(Ints::Abs(o.num){uint}, this.den{uint}){int};
+        var int g1 = Uint64::Gcd(Int64::Abs(this.num){uint}, o.den{uint}){int};
+        var int g2 = Uint64::Gcd(Int64::Abs(o.num){uint}, this.den{uint}){int};
         return Fraction::Of((this.num / g1) * (o.num / g2), (this.den / g2) * (o.den / g1));
     }
 
@@ -63,7 +63,7 @@ public struct Fraction {
 
     // Cmp returns -1, 0 or 1 as this is less than, equal to or greater than o.
     public fun int(Fraction) Cmp = (o) {
-        return Ints::Sign(this.Sub(o).num);
+        return Int64::Sign(this.Sub(o).num);
     }
 
     public fun bool(Fraction) Eq = (o) {

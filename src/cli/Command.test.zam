@@ -4,7 +4,7 @@ import {
     std("lang/Arr.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "Command.zam";
@@ -44,7 +44,7 @@ public namespace CommandTest {
     }
 
     private fun Arr[str]*(str) argv = (line) {
-        return Strs::Split(line, ' '{byte});
+        return Str::Split(line, ' '{byte});
     }
 
     // accepts reads line as the arguments of a command that is allowed.
@@ -61,7 +61,7 @@ public namespace CommandTest {
     private fun void(str, Files*, str) rejectsWith = (line, files, want) {
         var Command* _, Err* err = Command::New(CommandTest::argv(line), files);
         if(Assert::True(err != null, line + " was accepted")) {
-            Assert::True(Strs::Contains(err.Err(), want), err.Err() + " does not contain " + want);
+            Assert::True(Str::Contains(err.Err(), want), err.Err() + " does not contain " + want);
         }
     }
 
@@ -76,7 +76,7 @@ public namespace CommandTest {
 
     public fun void(uint, str...) MissingProgramName = (argC, argV) {
         var Command* _, Err* err = Command::New(Arr::[str]New(0, new(str, 1)...), Files::New(true, ""));
-        Assert::True(err != null && Strs::Contains(err.Err(), "missing program name"), "missing program name was accepted");
+        Assert::True(err != null && Str::Contains(err.Err(), "missing program name"), "missing program name was accepted");
     }
 
     public fun void(uint, str...) VerbErrors = (argC, argV) {
@@ -87,13 +87,13 @@ public namespace CommandTest {
     public fun void(uint, str...) Help = (argC, argV) {
         var Command* _, Err* err = Command::New(CommandTest::argv("zam --help"), Files::New(true, ""));
         Assert::True(err != null, "--help was accepted");
-        Assert::True(Strs::Contains(err.Err(), "clean"), "the usage lists no clean");
-        Assert::False(Strs::Contains(err.Err(), "Error:"), "help is not an error");
+        Assert::True(Str::Contains(err.Err(), "clean"), "the usage lists no clean");
+        Assert::False(Str::Contains(err.Err(), "Error:"), "help is not an error");
 
         _, err = Command::New(CommandTest::argv("zam build --help"), Files::New(true, ""));
         Assert::True(err != null, "build --help was accepted");
-        Assert::False(Strs::Contains(err.Err(), "Error:"), "help is not an error");
-        Assert::True(Strs::Contains(err.Err(), "--optimize"), "the usage lists no --optimize");
+        Assert::False(Str::Contains(err.Err(), "Error:"), "help is not an error");
+        Assert::True(Str::Contains(err.Err(), "--optimize"), "the usage lists no --optimize");
     }
 
     public fun void(uint, str...) Get = (argC, argV) {
@@ -309,6 +309,6 @@ public namespace CommandTest {
         Assert::[uint]Equal(2, j.Get("RunArgs").0.Len());
         Assert::[str]Equal("a", j.Get("RunArgs").0.At(0).AsStr());
         Assert::[str]Equal("\"b", j.Get("RunArgs").0.At(1).AsStr());
-        Assert::[str]Equal("{\"Verb\":\"run\"", Strs::Slice(CommandTest::accepts("zam run input").Str(), 0, 13));
+        Assert::[str]Equal("{\"Verb\":\"run\"", Str::Slice(CommandTest::accepts("zam run input").Str(), 0, 13));
     }
 }

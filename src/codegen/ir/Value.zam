@@ -1,6 +1,6 @@
 import {
     std("data/list/ArrList.zam");
-    std("lang/Flts.zam");
+    std("lang/Flt64.zam");
     "IrType.zam";
     "Quote.zam";
 }
@@ -32,7 +32,7 @@ public class Value {
     }
 
     public static fun Value*(flt) Double = (v) {
-        return Value::New(IrType::Double(), "0x" + Quote::Hex(Flts::ToBits(v), 16));
+        return Value::New(IrType::Double(), "0x" + Quote::Hex(Flt64::ToBits(v), 16));
     }
 
     public static fun Value*() Null = () {

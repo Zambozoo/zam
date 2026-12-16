@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // XML element over libxml2, which owns the document. Parsing never touches
@@ -78,10 +78,10 @@ public class XML {
     public fun Arr[str]*() Attrs = () {
         var str joined;
         native(STD_XML_ATTRS){void(uint, str*)}(this.node, &joined);
-        if(Strs::ByteLen(joined) == 0) {
+        if(Str::ByteLen(joined) == 0) {
             return Arr::[str]New(0, new(str, 0)...);
         }
-        return Strs::Split(joined, 0{byte});
+        return Str::Split(joined, 0{byte});
     }
 
     // Len counts the element's child elements.
@@ -109,6 +109,42 @@ public class XML {
             out.0 = XML::wrap(n);
         }
         return out;
+    }
+
+    // Parent returns the element this lies within, and false for a root.
+    public fun (XML*, bool)() Parent = () {
+        var (XML*, bool) out;
+        var uint n;
+        native(STD_XML_PARENT){void(uint, uint*, bool*)}(this.node, &n, &(out.1));
+        out.0 = null;
+        if(out.1) {
+            out.0 = XML::wrap(n);
+        }
+        return out;
+    }
+
+    // NodeLen counts the element's children, elements and runs of text both.
+    public fun uint() NodeLen = () {
+        var int n;
+        native(STD_XML_NODE_COUNT){void(uint, int*)}(this.node, &n);
+        return n{uint};
+    }
+
+    // NodeAt returns child i, counting elements and runs of text: an element
+    // and "", or null and the text.
+    public fun (XML*, str)(uint) NodeAt = (i) {
+        var uint n;
+        var str text;
+        native(STD_XML_NODE_AT){void(uint, int, uint*, str*)}(this.node, i{int}, &n, &text);
+        if(n == 0) {
+            return (null, text);
+        }
+        return (XML::wrap(n), "");
+    }
+
+    // Is reports whether x is this very element.
+    public fun bool(XML*) Is = (x) {
+        return x != null && x.node == this.node;
     }
 
     // AddChild appends a new, empty child element and returns it.

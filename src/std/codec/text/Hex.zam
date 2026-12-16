@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
 }
 
 // Base 16, written in lower case and read in either case
@@ -10,18 +10,18 @@ public namespace Hex {
     var str$ digits = "0123456789abcdef";
 
     public static fun str(byte*, uint) Encode = (b, n) {
-        var (byte*, uint) d = Strs::ToBytes(Hex::digits);
+        var (byte*, uint) d = Str::ToBytes(Hex::digits);
         var byte* out = new(byte, 2 * n + 1);
         defer free(out);
         for(var uint i = 0; i < n; i++) {
             out[2 * i] = d.0[b[i]{uint} >> 4];
             out[2 * i + 1] = d.0[b[i]{uint} & 15];
         }
-        return Strs::FromBytes(out, (2 * n));
+        return Str::FromBytes(out, (2 * n));
     }
 
     public static fun str(str) EncodeStr = (s) {
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         return Hex::Encode(p.0, p.1);
     }
 
@@ -41,7 +41,7 @@ public namespace Hex {
     public static fun (Arr[byte]*, Err*)(str) Decode = (s) {
         var (Arr[byte]*, Err*) out;
         out.0 = null;
-        var (byte*, uint) p = Strs::ToBytes(s);
+        var (byte*, uint) p = Str::ToBytes(s);
         var uint n = p.1;
         if(n % 2 != 0) {
             out.1 = StrErr::New("odd hex length");
@@ -69,7 +69,7 @@ public namespace Hex {
         out.1 = d.1;
         out.0 = "";
         if(d.1 == null) {
-            out.0 = Strs::FromBytes(d.0.Arr(), d.0.Len());
+            out.0 = Str::FromBytes(d.0.Arr(), d.0.Len());
         }
         return out;
     }

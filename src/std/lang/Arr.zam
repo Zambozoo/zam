@@ -1,7 +1,4 @@
-import {
-    "Arrs.zam";
-    "System.zam";
-}
+import "System.zam";
 
 // Collected array that owns the run it wraps
 public class Arr[A] {
@@ -12,6 +9,22 @@ public class Arr[A] {
         var Arr[A]* a = new(Arr[A]);
         a.Init(count, args...);
         return a;
+    }
+
+    // Of returns a raw run of its arguments, as new(A, n) would hold them,
+    // for free to release, or null for none. The collector does not trace a
+    // run of references, so one is used between System.GC.Block and Unblock.
+    // A spread argument is handed back as it is rather than copied.
+    public static fun[A] A*(A...) Of = (args) {
+        return args;
+    }
+
+    public static fun[A] void(uint, A*, A*) Copy = (len, src, dst) {
+        native(STD_ARRS_COPY){void(type, uint, void*, void*)}(type(A), len, src, dst);
+    }
+
+    public static fun[A] void(uint, A*) MarkAll = (len, arr) {
+        native(STD_ARRS_MARK_ALL){void(type, uint, void*)}(type(A), len, arr);
     }
 
     public fun void(uint, A...) Init = (count, args) {
@@ -53,7 +66,7 @@ public class Arr[A] {
     }
 
     public fun void() Mark = () {
-        Arrs::[A]MarkAll(this.len, this.arr);
+        Arr::[A]MarkAll(this.len, this.arr);
     }
 
     public fun str() Str = () {

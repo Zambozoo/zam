@@ -3,7 +3,7 @@ import {
     std("io/Paths.zam");
     std("io/local/FS.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("lang/System.zam");
     std("test/Assert.zam");
     "../cli/Target.zam";
@@ -30,7 +30,7 @@ public namespace NativesTest {
         }
         var ArrList[str]* objects;
         objects, err = Natives::Compile(project, dir, host, pack.0, Runtime::Dir(System::Env("ZAM_STD").0), dir);
-        if(Assert::True(err == null, err == null ? "" : err.Err()) && Assert::True(objects.Len() == 1U, "one native compiles to no object")) {
+        if(Assert::True(err == null, err == null ? "" : err.Err()) && Assert::True(objects.Len() == 1, "one native compiles to no object")) {
             Assert::True(FS::Exists(objects.Get(0)), objects.Get(0));
         }
         Assert::True(Natives::Links(project).Len() == 1 && Natives::Links(project).Get(0) == "-lm", "the native links are not passed on");

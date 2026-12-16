@@ -2,7 +2,7 @@ import {
     std("data/list/ArrList.zam");
     std("lang/Err.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "Parser.zam";
     "Token.zam";
     "TokenKind.zam";
@@ -15,11 +15,11 @@ import {
 public namespace GenericParser {
     namespace Errs {
         public fun Err*(str) Duplicate = (name) {
-            return StrErr::New("duplicate generic " + Strs::Quote(name));
+            return StrErr::New("duplicate generic " + Str::Quote(name));
         }
 
         public fun Err*(str) EnumFromBelow = (name) {
-            return StrErr::New("generic " + Strs::Quote(name) + " can only be bounded to enums from above, as <: enum");
+            return StrErr::New("generic " + Str::Quote(name) + " can only be bounded to enums from above, as <: enum");
         }
     }
 

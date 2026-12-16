@@ -4,7 +4,7 @@ import {
     std("io/local/FS.zam");
     std("lang/Arr.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("sync/Mutex.zam");
     "../syntax/Path.zam";
     "../syntax/SourceProvider.zam";
@@ -66,7 +66,7 @@ public class Overlay {
         if(root == "") {
             return ("", false);
         }
-        return (Paths::Join(root, Strs::Slice(path, Strs::ByteLen(Path::Std), Strs::ByteLen(path))), true);
+        return (Paths::Join(root, Str::Slice(path, Str::ByteLen(Path::Std), Str::ByteLen(path))), true);
     }
 
     public fun (str, Err*)(str) Read = (path) {
@@ -78,7 +78,7 @@ public class Overlay {
             return (buffer, null);
         }
         if(root != "" && Path::IsStd(path)) {
-            var str file = Paths::Join(root, Strs::Slice(path, Strs::ByteLen(Path::Std), Strs::ByteLen(path)));
+            var str file = Paths::Join(root, Str::Slice(path, Str::ByteLen(Path::Std), Str::ByteLen(path)));
             if(FS::Exists(file)) {
                 return FS::ReadFile(file);
             }
@@ -114,6 +114,6 @@ public class Overlay {
             return ("", "", false);
         }
         var str root = Paths::Dir(projectFile);
-        return (Path::Std + Strs::Slice(path, Strs::ByteLen(root) + 1, Strs::ByteLen(path)), root, true);
+        return (Path::Std + Str::Slice(path, Str::ByteLen(root) + 1, Str::ByteLen(path)), root, true);
     }
 }

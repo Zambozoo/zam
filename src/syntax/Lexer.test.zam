@@ -1,6 +1,6 @@
 import {
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     std("test/Assert.zam");
     "Lexer.zam";
     "Token.zam";
@@ -105,11 +105,11 @@ public namespace LexerTest {
         LexerTest::lexes("\"hi\" \"\"", "0 STRING_LITERAL \"hi\"|5 STRING_LITERAL \"\"");
         LexerTest::lexes("\"a\\n\\t\\r\\\\\\\"\"", "0 STRING_LITERAL \"a\\n\\t\\r\\\\\\\"\"");
         var Lexer* l = Lexer::New("\"\\u00e9\\U0001F600\\0\" x");
-        Assert::[str]Equal("é😀" + Strs::ToChars(&LexerTest::nul, 1), l.Next().0.value{str});
+        Assert::[str]Equal("é😀" + Str::ToChars(&LexerTest::nul, 1), l.Next().0.value{str});
         Assert::[str]Equal("21 IDENTIFIER \"x\"", l.Next().0.Str());
     }
 
-    public fun void(uint, str...) Chars = (argC, argV) {
+    public fun void(uint, str...) Char = (argC, argV) {
         var Lexer* l = Lexer::New("'a' '\\n' '\\'' '\"' '\\u00e9' 'é'");
         Assert::[char]Equal('a', l.Next().0.value{char});
         Assert::[char]Equal('\n', l.Next().0.value{char});

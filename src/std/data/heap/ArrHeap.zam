@@ -1,7 +1,6 @@
 import {
-    "../../lang/Arrs.zam";
-    "../../lang/System.zam";
     "../../lang/Arr.zam";
+    "../../lang/System.zam";
 }
 
 // Array-based min max heap
@@ -257,7 +256,7 @@ public class ArrHeap[A] {
     }
 
     public fun void() Mark = () {
-        Arrs::[A]MarkAll(this.len, this.arr);
+        Arr::[A]MarkAll(this.len, this.arr);
     }
 
     private class Iter[A] {

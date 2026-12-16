@@ -3,7 +3,7 @@ import {
     std("data/list/ArrList.zam");
     std("data/set/HashSet.zam");
     std("lang/Err.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../semantic/Model.zam";
     "../semantic/References.zam";
     "../semantic/Type.zam";
@@ -80,7 +80,7 @@ public namespace Navigation {
                 }
             }
         } else if(name.kind == TokenKind::Identifier) {
-            end = end + Strs::CharLen(name.value{str});
+            end = end + Str::CharLen(name.value{str});
         }
         var (uint, uint) from = t.Position(start);
         var (uint, uint) to = t.Position(end);
@@ -212,12 +212,12 @@ public namespace Navigation {
         var uint offset = d.name.offset;
         var uint line = t.Position(offset).0;
         var str text = t.Line(line);
-        var uint nameEnd = Strs::ByteLen(t.Slice(t.LineStart(line), offset)) + Strs::ByteLen(d.name.value{str});
-        var uint brace, bool ok = Strs::Index(Strs::Slice(text, nameEnd, Strs::ByteLen(text)), "{");
+        var uint nameEnd = Str::ByteLen(t.Slice(t.LineStart(line), offset)) + Str::ByteLen(d.name.value{str});
+        var uint brace, bool ok = Str::Index(Str::Slice(text, nameEnd, Str::ByteLen(text)), "{");
         if(ok) {
-            text = Strs::Slice(text, 0, nameEnd + brace);
+            text = Str::Slice(text, 0, nameEnd + brace);
         }
-        return Strs::TrimSpace(text);
+        return Str::TrimSpace(text);
     }
 
     // signature answers what a field is declared as
@@ -228,18 +228,18 @@ public namespace Navigation {
         } else if(f.start == f.name) {
             return f.name.value{str};
         }
-        var uint end = f.name.offset + Strs::CharLen(f.name.value{str});
-        return Strs::TrimSpace(t.Slice(t.LineStart(t.Position(f.name.offset).0), end));
+        var uint end = f.name.offset + Str::CharLen(f.name.value{str});
+        return Str::TrimSpace(t.Slice(t.LineStart(t.Position(f.name.offset).0), end));
     }
 
     // declaredLine answers the line a name is written on, cut before the body of a lambda the name is bound to
     fun str(Text*, Token*) declaredLine = (t, name) {
         var str text = t.LineAt(name.offset);
-        var uint nameEnd = Strs::ByteLen(t.Slice(t.LineStart(t.Position(name.offset).0), name.offset));
+        var uint nameEnd = Str::ByteLen(t.Slice(t.LineStart(t.Position(name.offset).0), name.offset));
         if(name.kind == TokenKind::Identifier) {
-            nameEnd = nameEnd + Strs::ByteLen(name.value{str});
+            nameEnd = nameEnd + Str::ByteLen(name.value{str});
         }
-        var (byte*, uint) b = Strs::ToBytes(text);
+        var (byte*, uint) b = Str::ToBytes(text);
         var uint i = Navigation::spaces(b.0, b.1, nameEnd);
         if(i < b.1 && b.0[i] == '='{byte}) {
             i = Navigation::spaces(b.0, b.1, i + 1);
@@ -248,12 +248,12 @@ public namespace Navigation {
                 if(i < b.1) {
                     i = Navigation::spaces(b.0, b.1, i + 1);
                     if(i < b.1 && b.0[i] == '{'{byte}) {
-                        text = Strs::Slice(text, 0, i);
+                        text = Str::Slice(text, 0, i);
                     }
                 }
             }
         }
-        return Strs::TrimSpace(text);
+        return Str::TrimSpace(text);
     }
 
     // spaces answers the first index from i of the n bytes at b that is not white space

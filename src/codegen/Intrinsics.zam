@@ -11,15 +11,11 @@ public namespace Intrinsics {
     public fun bool(str) Is = (name) {
         if(Intrinsics::names == null) {
             Intrinsics::names = HashSet::[str]New(0);
-            var Arr[str]* all = Arr::[str]New(43,
+            var Arr[str]* all = Arr::[str]New(39,
             "STD_BITS_ONES",
             "STD_BITS_LEADING_ZEROS",
             "STD_BITS_TRAILING_ZEROS",
             "STD_BITS_REVERSE_BYTES",
-            "STD_BITS_FROM_FLT",
-            "STD_BITS_TO_FLT",
-            "STD_BITS_FROM_PST",
-            "STD_BITS_TO_PST",
             "STD_MATH_FLOOR",
             "STD_MATH_CEIL",
             "STD_MATH_TRUNC",

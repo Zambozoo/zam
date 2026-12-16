@@ -5,7 +5,7 @@ import {
     std("lang/Err.zam");
     std("lang/Iter.zam");
     std("lang/StrErr.zam");
-    std("lang/Strs.zam");
+    std("lang/Str.zam");
     "../syntax/Source.zam";
     ast = "../syntax/ast/*";
     "Model.zam";
@@ -207,7 +207,7 @@ public class GenericCycle <: ast.Walker* {
             for(var ((ast.Generic*, bool), bool) next = tos.Next(); next.1; next = tos.Next()) {
                 if(next.0.1 && this.reachable(next.0.0, from, HashSet::[ast.Generic*]New(0))) {
                     reported.Add(owner);
-                    errs.AddLast(this.model.At(at, owner.start, StrErr::New("recursive generic expansion detected at " + Strs::Quote(owner.name.value{str}))));
+                    errs.AddLast(this.model.At(at, owner.start, StrErr::New("recursive generic expansion detected at " + Str::Quote(owner.name.value{str}))));
                     break;
                 }
             }

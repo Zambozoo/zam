@@ -2,7 +2,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../data/list/ArrList.zam";
     "../../data/map/HashMap.zam";
     "../local/Buffer.zam";
@@ -34,10 +34,10 @@ public class HTTP {
         // natives hand them over.
         public static fun HTTP.Headers*(str) FromJoined = (joined) {
             var HTTP.Headers* h = HTTP.Headers::New();
-            if(Strs::ByteLen(joined) == 0) {
+            if(Str::ByteLen(joined) == 0) {
                 return h;
             }
-            var Arr[str]* parts = Strs::Split(joined, 0{byte});
+            var Arr[str]* parts = Str::Split(joined, 0{byte});
             for(var uint i = 0; i + 1 < parts.Len(); i = i + 2) {
                 h.Add(parts.Get(i), parts.Get(i + 1));
             }
@@ -46,7 +46,7 @@ public class HTTP {
 
         // Fold folds ASCII letters to lower case, as names are compared.
         public static fun str(str) Fold = (name) {
-            var (byte*, uint) p = Strs::ToBytes(name);
+            var (byte*, uint) p = Str::ToBytes(name);
             var byte* lower = new(byte, p.1 + 1);
             defer free(lower);
             for(var uint i = 0; i < p.1; i++) {
@@ -56,7 +56,7 @@ public class HTTP {
                 }
                 lower[i] = c{byte};
             }
-            return Strs::FromBytes(lower, p.1);
+            return Str::FromBytes(lower, p.1);
         }
 
         public fun (ArrList[str]*, bool)(str) Get = (name) {
@@ -135,7 +135,7 @@ public class HTTP {
             var byte* zero = new(byte, 1);
             defer free(zero);
             zero[0] = 0{byte};
-            return this.Join(": ", Strs::FromBytes(zero, 1));
+            return this.Join(": ", Str::FromBytes(zero, 1));
         }
     }
 
@@ -508,7 +508,7 @@ public class HTTP {
             var Buffer* b = Buffer::New();
             b.WriteStr(s);
             this.body = b;
-            this.length = Strs::ByteLen(s){int};
+            this.length = Str::ByteLen(s){int};
         }
 
         // ReadBody reads the body to its end.
@@ -537,12 +537,12 @@ public class HTTP {
 
         // Path returns a server's request target up to its query.
         public fun str() Path = () {
-            return Strs::Split(this.url, '?'{int}{byte}).Get(0U);
+            return Str::Split(this.url, '?'{int}{byte}).Get(0);
         }
 
         // QueryValues decodes a server's request target's query.
         public fun Arr[(str, str)]*() QueryValues = () {
-            var Arr[str]* parts = Strs::Split(this.url, '?'{int}{byte});
+            var Arr[str]* parts = Str::Split(this.url, '?'{int}{byte});
             var str q = "";
             for(var uint i = 1; i < parts.Len(); i++) {
                 if(i > 1) {
@@ -567,7 +567,7 @@ public class HTTP {
         public static fun HTTP.Response*(uint, str) New = (status, body) {
             var Buffer* b = Buffer::New();
             b.WriteStr(body);
-            return HTTP.Response::Of(status, b, Strs::ByteLen(body){int});
+            return HTTP.Response::Of(status, b, Str::ByteLen(body){int});
         }
 
         // Of makes a response whose body, length bytes long or -1 when
@@ -627,7 +627,7 @@ public class HTTP {
         var Buffer* b = Buffer::New();
         b.WriteStr(body.0);
         out.0.body = b;
-        out.0.length = Strs::ByteLen(body.0){int};
+        out.0.length = Str::ByteLen(body.0){int};
         return out;
     }
 
@@ -729,7 +729,7 @@ public class HTTP {
 
         private static fun str(uint) hex = (n) {
             var str digits = "0123456789abcdef";
-            var (byte*, uint) d = Strs::ToBytes(digits);
+            var (byte*, uint) d = Str::ToBytes(digits);
             var byte* b = new(byte, 16);
             defer free(b);
             var uint i = 16;
@@ -741,7 +741,7 @@ public class HTTP {
                     break;
                 }
             }
-            return Strs::FromBytes(b + i, 16 - i);
+            return Str::FromBytes(b + i, 16 - i);
         }
 
         private static fun bool(Stream*, Buffer*) flush = (s, out) {

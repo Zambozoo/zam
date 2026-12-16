@@ -1,8 +1,18 @@
 import {
-    std("lang/Flts.zam");
-    std("lang/Ints.zam");
-    std("lang/Psts.zam");
-    std("lang/Uints.zam");
+    std("lang/Flt16.zam");
+    std("lang/Flt32.zam");
+    std("lang/Flt64.zam");
+    std("lang/Flt8.zam");
+    std("lang/Int16.zam");
+    std("lang/Int32.zam");
+    std("lang/Int8.zam");
+    std("lang/Pst16.zam");
+    std("lang/Pst32.zam");
+    std("lang/Pst64.zam");
+    std("lang/Pst8.zam");
+    std("lang/Uint16.zam");
+    std("lang/Uint32.zam");
+    std("lang/Uint8.zam");
     std("test/Assert.zam");
 }
 
@@ -180,15 +190,39 @@ public namespace NumbersTest {
     }
 
     public fun void(uint, str...) Limits = (argC, argV) {
-        Assert::[str]Equal("127 -128 32767 -32768 2147483647 -2147483648", Ints::Max8{str} + " " + Ints::Min8{str} + " " + Ints::Max16{str} + " " + Ints::Min16{str} + " " + Ints::Max32{str} + " " + Ints::Min32{str});
-        Assert::[str]Equal("255 65535 4294967295", Uints::Max8{str} + " " + Uints::Max16{str} + " " + Uints::Max32{str});
-        var int8 top = Ints::Max8;
+        Assert::[str]Equal("127 -128 32767 -32768 2147483647 -2147483648", Int8::Max{str} + " " + Int8::Min{str} + " " + Int16::Max{str} + " " + Int16::Min{str} + " " + Int32::Max{str} + " " + Int32::Min{str});
+        Assert::[str]Equal("255 65535 4294967295", Uint8::Max{str} + " " + Uint16::Max{str} + " " + Uint32::Max{str});
+        var int8 top = Int8::Max;
         top++;
-        Assert::True(top == Ints::Min8, "Ints::Max8 does not wrap to Ints::Min8");
-        Assert::True(Flts::Max32 == Flts::Max32 * 1.0 && Flts::Max32 * 2.0 == Flts::Inf{flt32}, "Flts::Max32 is not the largest flt32");
-        Assert::[str]Equal("65504 6.10352e-05 0.000976562", Flts::Max16{str} + " " + Flts::Min16{str} + " " + Flts::Epsilon16{str});
-        Assert::True(Flts::Max8 * 2.0 == Flts::Inf{flt8} && (1.0 + Flts::Epsilon8){flt8} > 1.0, "the flt8 limits are wrong");
-        Assert::[str]Equal("1.67772e+07 5.96046e-08", Psts::Max8{str} + " " + Psts::MinPos8{str});
-        Assert::True(Psts::Max16{pst} == 72057594037927936p && Psts::Max32{pst} > Psts::Max16{pst} && Psts::MinPos32 > 0p, "the posit limits are wrong");
+        Assert::True(top == Int8::Min, "Int8::Max does not wrap to Int8::Min");
+        Assert::True(Flt32::Max == Flt32::Max * 1.0 && Flt32::Max * 2.0 == Flt64::Inf{flt32}, "Flt32::Max is not the largest flt32");
+        Assert::[str]Equal("65504 6.10352e-05 0.000976562", Flt16::Max{str} + " " + Flt16::Min{str} + " " + Flt16::Epsilon{str});
+        Assert::True(Flt8::Max * 2.0 == Flt64::Inf{flt8} && (1.0 + Flt8::Epsilon){flt8} > 1.0, "the flt8 limits are wrong");
+        Assert::[str]Equal("1.67772e+07 5.96046e-08", Pst8::Max{str} + " " + Pst8::MinPos{str});
+        Assert::True(Pst16::Max{pst} == 72057594037927936p && Pst32::Max{pst} > Pst16::Max{pst} && Pst32::MinPos > 0p, "the posit limits are wrong");
+    }
+
+    public fun void(uint, str...) Bits = (argC, argV) {
+        Assert::True(Flt32::Inf{flt} == Flt64::Inf && Flt16::NegInf{flt} == Flt64::NegInf && Flt8::Inf{flt} == Flt64::Inf, "a sized infinity is not one");
+        Assert::True(Flt32::NaN != Flt32::NaN && Flt16::NaN != Flt16::NaN && Flt8::NaN != Flt8::NaN, "a sized NaN equals itself");
+        Assert::[uint]Equal(1065353216, Flt32::ToBits(1.0));
+        Assert::[uint]Equal(15360, Flt16::ToBits(1.0));
+        Assert::[uint]Equal(60, Flt8::ToBits(1.0));
+        Assert::[str]Equal("1.5", Flt16::FromBits(15872){str});
+        Assert::True(Pst8::NaR{pst} == Pst64::NaR && Pst32::NaR{pst} == Pst64::NaR, "a sized NaR is not NaR");
+        Assert::[uint]Equal(64, Pst8::ToBits(1p));
+        Assert::[uint]Equal(16384, Pst16::ToBits(1p));
+        Assert::[str]Equal("1", Pst32::FromBits(1073741824){str});
+        Assert::[uint]Equal(7, Uint8::LeadingZeros(1));
+        Assert::[uint]Equal(16, Uint16::TrailingZeros(0));
+        Assert::[uint]Equal(3, Uint32::Ones(7));
+        Assert::[uint]Equal(129, Uint8::RotateLeft(192, 1));
+        Assert::[uint]Equal(32768, Uint16::RotateRight(1, 1));
+        Assert::[uint]Equal(305419896, Uint32::ReverseBytes(2018915346));
+        Assert::[uint]Equal(4660, Uint16::ReverseBytes(13330));
+        Assert::[uint]Equal(128, Uint8::Reverse(1));
+        Assert::[uint]Equal(0, Uint8::NextPowerOfTwo(200));
+        Assert::[uint]Equal(256, Uint16::NextPowerOfTwo(200));
+        Assert::True(Uint32::IsPowerOfTwo(65536) && !Uint32::IsPowerOfTwo(65537), "a uint32 power of two is not one");
     }
 }

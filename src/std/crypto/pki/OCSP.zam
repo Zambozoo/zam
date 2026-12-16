@@ -3,7 +3,7 @@ import {
     "../../lang/Arr.zam";
     "../../lang/Err.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/time/Duration.zam";
     "../../lang/time/Time.zam";
     "../asymmetric/Key.zam";
@@ -90,7 +90,7 @@ public namespace OCSP {
         }
         var HTTP.Request* r = HTTP.Request::New("POST", cert.OCSPURL());
         r.headers.Set("Content-Type", "application/ocsp-request");
-        r.SetBody(Strs::FromBytes(req.0.Arr(), req.0.Len()));
+        r.SetBody(Str::FromBytes(req.0.Arr(), req.0.Len()));
         var (HTTP.Response*, Err*) resp = HTTP::Do(r);
         out.1 = resp.1;
         if(resp.1 != null) {
@@ -105,7 +105,7 @@ public namespace OCSP {
         if(body.1 != null) {
             return out;
         }
-        var (byte*, uint) b = Strs::ToBytes(body.0);
+        var (byte*, uint) b = Str::ToBytes(body.0);
         return OCSP::Check(cert, issuer, b.0, b.1);
     }
 

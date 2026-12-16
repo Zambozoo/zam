@@ -3,7 +3,7 @@ import {
     "../../lang/Err.zam";
     "../../lang/Obj.zam";
     "../../lang/StrErr.zam";
-    "../../lang/Strs.zam";
+    "../../lang/Str.zam";
     "../../lang/time/Time.zam";
 }
 
@@ -107,7 +107,7 @@ public class BSON {
         if(this.Len() == 0) {
             return Arr::[str]New(0, new(str, 0)...);
         }
-        return Strs::Split(joined, 0{byte});
+        return Str::Split(joined, 0{byte});
     }
 
     // Kind returns the type of a member, Missing when there is none.

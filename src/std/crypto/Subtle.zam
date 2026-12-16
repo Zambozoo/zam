@@ -1,4 +1,4 @@
-import "../lang/Strs.zam";
+import "../lang/Str.zam";
 
 // Comparisons that take time independent of the secrets compared
 public namespace Subtle {
@@ -11,8 +11,8 @@ public namespace Subtle {
 
     // EqualStr reports whether a and b are equal, leaking only their lengths.
     public static fun bool(str, str) EqualStr = (a, b) {
-        var (byte*, uint) x = Strs::ToBytes(a);
-        var (byte*, uint) y = Strs::ToBytes(b);
+        var (byte*, uint) x = Str::ToBytes(a);
+        var (byte*, uint) y = Str::ToBytes(b);
         if(x.1 != y.1) {
             return false;
         }
