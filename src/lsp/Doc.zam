@@ -4,7 +4,7 @@ import {
     "Text.zam";
 }
 
-// Doc reads a declaration's doc comment and renders it as markdown
+// Doc reads a declaration's or a directory's doc comment and renders it as markdown
 public namespace Doc {
     // escaped is the punctuation markdown would read as formatting
     var str$ escaped = "\\`*_[]<>#|";
@@ -13,17 +13,45 @@ public namespace Doc {
     public fun ArrList[str]*(Text*, uint) Of = (t, offset) {
         var ArrList[str]* doc = ArrList::[str]New(0);
         for(var uint line = t.Position(offset).0; line > 0; line--) {
-            var str text = Str::TrimSpace(t.Line(line - 1));
-            if(!Str::HasPrefix(text, "//")) {
+            var str comment, bool ok = Doc::comment(t.Line(line - 1));
+            if(!ok) {
                 break;
-            }
-            var str comment = Str::Slice(text, 2, Str::ByteLen(text));
-            if(Str::HasPrefix(comment, " ")) {
-                comment = Str::Slice(comment, 1, Str::ByteLen(comment));
             }
             doc.Add(0, comment);
         }
         return doc;
+    }
+
+    // File answers every line comment of t, a run of other lines between two read as a paragraph break
+    public fun ArrList[str]*(Text*) File = (t) {
+        var ArrList[str]* doc = ArrList::[str]New(0);
+        var bool broken = false;
+        for(var uint line = 0; line <= t.Position(t.Len()).0; line++) {
+            var str comment, bool ok = Doc::comment(t.Line(line));
+            if(!ok) {
+                broken = doc.Len() > 0;
+            } else {
+                if(broken) {
+                    doc.AddLast("");
+                    broken = false;
+                }
+                doc.AddLast(comment);
+            }
+        }
+        return doc;
+    }
+
+    // comment answers the text of a line that is a line comment, and whether it is one
+    fun (str, bool)(str) comment = (line) {
+        var str text = Str::TrimSpace(line);
+        if(!Str::HasPrefix(text, "//")) {
+            return ("", false);
+        }
+        var str comment = Str::Slice(text, 2, Str::ByteLen(text));
+        if(Str::HasPrefix(comment, " ")) {
+            comment = Str::Slice(comment, 1, Str::ByteLen(comment));
+        }
+        return (comment, true);
     }
 
     // Markdown renders a doc comment the way Go's are read

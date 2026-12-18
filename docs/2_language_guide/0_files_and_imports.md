@@ -5,6 +5,15 @@ A syntactically Zam code file contains a list of optional imports followed by th
 IMPORT* DECL
 ```
 
+### Directory Documentation
+A code file of nothing but comments declares nothing and documents its directory instead.
+A glob skips it, and an editor shows its comments when the glob is hovered.
+Several such files in one directory are shown one after another, ordered by file name.
+```
+// Package lang holds the types every program is built on.
+```
+Building, running, testing or importing such a file by name is a compile error.
+
 ## Imports
 Imports are scopes defined in project files.
 The `std` package is reserved for Zam's standard library.

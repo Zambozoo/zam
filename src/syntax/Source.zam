@@ -11,11 +11,14 @@ public class Source {
     public class Resolved {
         public var Import* imported;
         public var ArrList[str]* paths;
+        // docs is the paths of the files a glob matches that declare nothing, by name
+        public var ArrList[str]* docs;
 
-        public static fun Resolved*(Import*, ArrList[str]*) New = (imported, paths) {
+        public static fun Resolved*(Import*, ArrList[str]*, ArrList[str]*) New = (imported, paths, docs) {
             var Resolved* r = new(Resolved);
             r.imported = imported;
             r.paths = paths;
+            r.docs = docs;
             return r;
         }
     }

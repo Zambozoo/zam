@@ -45,6 +45,31 @@ public namespace Navigation {
         return null;
     }
 
+    // ImportDoc answers the comments of the files declaring nothing that the import r is written in matches, joined in order by name
+    public fun ArrList[str]*(Overlay*, References.Reference*) ImportDoc = (files, r) {
+        var ArrList[str]* doc = ArrList::[str]New(0);
+        for(var uint i = 0; i < r.source.imports.Len(); i++) {
+            var Source.Resolved* resolved = r.source.imports.Get(i);
+            if(resolved.imported.path != r.name) {
+                continue;
+            }
+            for(var uint j = 0; j < resolved.docs.Len(); j++) {
+                var str text, Err* err = files.Read(resolved.docs.Get(j));
+                if(err != null) {
+                    continue;
+                }
+                var ArrList[str]* part = Doc::File(Text::New(text));
+                if(part.Len() > 0 && doc.Len() > 0) {
+                    doc.AddLast("");
+                }
+                for(var uint k = 0; k < part.Len(); k++) {
+                    doc.AddLast(part.Get(k));
+                }
+            }
+        }
+        return doc;
+    }
+
     // Declaration answers how a target is declared and the doc comment of its declaration
     public fun (str, ArrList[str]*, bool)(Overlay*, Model*, References.Target*) Declaration = (files, model, target) {
         var str source, Err* err = files.Read(target.source.path);

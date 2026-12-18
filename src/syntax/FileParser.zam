@@ -21,11 +21,13 @@ public namespace FileParser {
         public var Err*$ NotPublic = StrErr::New("a top-level declaration can only be public");
     }
 
-    // Parse reads a file
+    // Parse reads a file, one of nothing but comments having no declaration
     public fun (File*, Err*)(Parser*) Parse = (p) {
         var Token* start, Err* err = p.Peek();
         if(err != null) {
             return (null, err);
+        } else if(start.kind == TokenKind::EOF) {
+            return (File::New(start, ArrList::[Import*]New(0), false, null), null);
         }
 
         var ArrList[Import*]* imports = ArrList::[Import*]New(0);

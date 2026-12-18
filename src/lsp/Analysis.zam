@@ -54,7 +54,10 @@ public class Analysis {
         var (ProjectParser.Program*, ArrList[Err*]*) parsed = ProjectParser::New(this.files, packages, threads, false, false).Parse(this.entry, Arr::[str]New(0));
         var ArrList[Err*]* errs = ArrList::[Err*]New(0);
         for(var uint i = 0; i < parsed.1.Len(); i++) {
-            errs.AddLast(parsed.1.Get(i));
+            var SourceErr* located = parsed.1.Get(i){SourceErr*};
+            if(located == null || located.path != this.entry || located.err != ProjectParser.Errs::Undeclared) {
+                errs.AddLast(parsed.1.Get(i));
+            }
         }
         this.Program = parsed.0;
         if(parsed.0 != null) {

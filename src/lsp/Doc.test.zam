@@ -14,6 +14,16 @@ public namespace DocTest {
         Assert::[str]Equal("second", doc.Get(1));
     }
 
+    public fun void(uint, str...) File = (argC, argV) {
+        var ArrList[str]* doc = Doc::File(Text::New("\n// first\n//second\n\n/* skipped */\n// third\n\n"));
+        Assert::[uint]Equal(4, doc.Len());
+        Assert::[str]Equal("first", doc.Get(0));
+        Assert::[str]Equal("second", doc.Get(1));
+        Assert::[str]Equal("", doc.Get(2));
+        Assert::[str]Equal("third", doc.Get(3));
+        Assert::[uint]Equal(0, Doc::File(Text::New("")).Len());
+    }
+
     public fun void(uint, str...) Markdown = (argC, argV) {
         Assert::[str]Equal("g returns \\*one\\* \\[x\\]\\_y.\n\nUse it:\n```\nf(1)\n  g()\n```\n\nDone.",
             Doc::Markdown(ArrList::[str]New(7, "g returns *one* [x]_y.", "", "Use it:", "    f(1)", "      g()", "", "Done.")));

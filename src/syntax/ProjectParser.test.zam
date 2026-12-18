@@ -133,6 +133,42 @@ public namespace ProjectParserTest {
             true, "import \"empty/*\" matched no .zam files" + ProjectParserTest::at("/p/Main.zam", "[1:1]"));
     }
 
+    public fun void(uint, str...) Docs = (argC, argV) {
+        ProjectParserTest::parses(MapSourcesTest::Files(12,
+            "/p/Main.zam", "import \"a/*\";\nimport \"b/*\";\npublic namespace Main {}",
+            "/p/a/A.zam", "class A {}",
+            "/p/a/doc.zam", "// a does things.\n",
+            "/p/b/B.zam", "class B {}",
+            "/p/b/doc.zam", "// b does things.\n",
+            "/p/b/more.zam", ""),
+            "/p/Main.zam /p/a/A.zam /p/b/B.zam std://lang/Obj.zam");
+
+        var (ProjectParser.Program*, ArrList[Err*]*) out = ProjectParserTest::parse(MapSourcesTest::Files(8,
+            "/p/Main.zam", "import \"lib/*\";\npublic namespace Main {}",
+            "/p/lib/A.zam", "class A {}",
+            "/p/lib/doc.zam", "// lib does things.\n",
+            "/p/lib/more.zam", "/* More. */"), 1);
+        if(Assert::True(out.0 != null, "no program")) {
+            var ArrList[str]* docs = out.0.sources.Get("/p/Main.zam").0.imports.Get(0).docs;
+            if(Assert::[uint]Equal(2, docs.Len())) {
+                Assert::[str]Equal("/p/lib/doc.zam", docs.Get(0));
+                Assert::[str]Equal("/p/lib/more.zam", docs.Get(1));
+            }
+        }
+
+        ProjectParserTest::reports(MapSourcesTest::Files(4,
+            "/p/Main.zam", "import \"lib/*\";\npublic namespace Main {}",
+            "/p/lib/doc.zam", "// lib does things.\n"),
+            true, "import \"lib/*\" matched only .zam files declaring nothing" + ProjectParserTest::at("/p/Main.zam", "[1:1]"));
+        ProjectParserTest::reports(MapSourcesTest::Files(4,
+            "/p/Main.zam", "import \"lib/doc.zam\";\npublic namespace Main {}",
+            "/p/lib/doc.zam", "// lib does things.\n"),
+            false, "declares nothing, so it can only document its directory");
+        ProjectParserTest::reports(MapSourcesTest::Files(2,
+            "/p/Main.zam", "// Main does things.\n"),
+            false, "declares nothing, so it can only document its directory");
+    }
+
     public fun void(uint, str...) Blocks = (argC, argV) {
         ProjectParserTest::parses(MapSourcesTest::Files(4,
             "/p/Main.zam", "public namespace Main {\n    fun void() f = () {\n        import \"Inner.zam\";\n    }\n}",

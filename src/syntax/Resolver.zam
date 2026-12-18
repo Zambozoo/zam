@@ -5,12 +5,14 @@ import {
     std("lang/Err.zam");
     std("lang/StrErr.zam");
     std("lang/Str.zam");
+    "Lexer.zam";
     "Parser.zam";
     "Path.zam";
     "Project.zam";
     "Source.zam";
     "SourceProvider.zam";
     "Token.zam";
+    "TokenKind.zam";
     "ast/File.zam";
     "ast/Import.zam";
     "ast/Stmt.zam";
@@ -25,6 +27,10 @@ public namespace Resolver {
 
         public fun Err*(str) NoMatches = (path) {
             return StrErr::New("import " + Str::Quote(path) + " matched no " + Path::Extension + " files");
+        }
+
+        public fun Err*(str) OnlyDocs = (path) {
+            return StrErr::New("import " + Str::Quote(path) + " matched only " + Path::Extension + " files declaring nothing");
         }
 
         public fun Err*(str, str) Leaves = (path, archive) {
@@ -76,7 +82,7 @@ public namespace Resolver {
         var ArrList[Bound*]* bound = ArrList::[Bound*]New(0);
         for(var uint i = 0; i < imports.Len(); i++) {
             var Import* imported = imports.Get(i);
-            var ArrList[str]* paths, Err* err = Resolver::paths(provider, project, from, imported);
+            var ArrList[str]* paths, ArrList[str]* docs, Err* err = Resolver::paths(provider, project, from, imported);
             if(err != null) {
                 diagnostics.AddLast(Resolver::diagnostic(err, imported.start));
                 continue;
@@ -98,24 +104,25 @@ public namespace Resolver {
                 }
             }
             if(kept.Len() > 0) {
-                resolved.AddLast(Source.Resolved::New(imported, kept));
+                resolved.AddLast(Source.Resolved::New(imported, kept, docs));
             }
         }
     }
 
-    // paths answers the paths imported names
-    fun (ArrList[str]*, Err*)(SourceProvider*, Project*, str, Import*) paths = (provider, project, from, imported) {
+    // paths answers the paths imported names, and those of the files it matches declaring nothing
+    fun (ArrList[str]*, ArrList[str]*, Err*)(SourceProvider*, Project*, str, Import*) paths = (provider, project, from, imported) {
         var str written = imported.path.value{str};
         var ArrList[str]* paths = ArrList::[str]New(0);
+        var ArrList[str]* docs = ArrList::[str]New(0);
         if(!imported.IsGlob()) {
             var str path, Err* err = Resolver::path(project, from, imported.pkg, written);
             if(err != null) {
-                return (null, err);
+                return (null, null, err);
             } else if(Path::IsTestFile(path) && !Path::IsTestFile(from)) {
-                return (null, Errs::TestOnly(path));
+                return (null, null, Errs::TestOnly(path));
             }
             paths.AddLast(path);
-            return (paths, null);
+            return (paths, docs, null);
         }
 
         var str dir = ".";
@@ -127,23 +134,40 @@ public namespace Resolver {
         }
         var str resolved, Err* err = Resolver::path(project, from, imported.pkg, dir);
         if(err != null) {
-            return (null, err);
+            return (null, null, err);
         }
         var Arr[str]* children;
         children, err = provider.ListCodeFiles(resolved);
         if(err != null) {
-            return (null, err);
+            return (null, null, err);
         }
         for(var uint i = 0; i < children.Len(); i++) {
             var str child = children.Get(i);
-            if(!Path::IsTestFile(child) || Path::IsTestFile(from)) {
+            if(Path::IsTestFile(child) && !Path::IsTestFile(from)) {
+                continue;
+            } else if(Resolver::declaresNothing(provider, child)) {
+                docs.AddLast(child);
+            } else {
                 paths.AddLast(child);
             }
         }
-        if(paths.Len() == 0) {
-            return (null, Errs::NoMatches(written));
+        if(paths.Len() == 0 && docs.Len() > 0) {
+            return (null, null, Errs::OnlyDocs(written));
+        } else if(paths.Len() == 0) {
+            return (null, null, Errs::NoMatches(written));
         }
-        return (paths, null);
+        return (paths, docs, null);
+    }
+
+    // declaresNothing reports whether the file at path is nothing but comments, leaving one that cannot be read to be reported where it is parsed
+    fun bool(SourceProvider*, str) declaresNothing = (provider, path) {
+        var str text, Err* err = provider.Read(path);
+        if(err != null) {
+            return false;
+        }
+        var Token* first;
+        first, err = Lexer::New(text).Next();
+        return err == null && first.kind == TokenKind::EOF;
     }
 
     // path answers the path written names

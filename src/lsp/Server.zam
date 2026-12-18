@@ -382,15 +382,18 @@ public class Server {
         return Navigation::ReferenceAt(this.files, a.0, d.path, Server::number(position, "line"){uint}, Server::number(position, "character"){uint});
     }
 
-    // hover answers how what is named under a position is declared, its doc comment and its type, or null
+    // hover answers how what is named under a position is declared, its doc comment and its type, or the doc comment of the directory an import names, or null
     fun JSON*(JSON*) hover = (params) {
         var References.Reference* r = this.referenceAt(params);
         if(r == null) {
             return JSON::Null();
         }
         var ArrList[str]* sections = ArrList::[str]New(0);
+        var ArrList[str]* imported = Navigation::ImportDoc(this.files, r);
         var (str, ArrList[str]*, bool) declared = Navigation::Declaration(this.files, this.analysisOf(params).Model, r.target);
-        if(declared.2) {
+        if(imported.Len() > 0) {
+            sections.AddLast(Doc::Markdown(imported));
+        } else if(declared.2) {
             sections.AddLast("```zam\n" + declared.0 + "\n```");
             if(declared.1.Len() > 0) {
                 sections.AddLast(Doc::Markdown(declared.1));

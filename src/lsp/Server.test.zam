@@ -208,6 +208,36 @@ public namespace ServerTest {
         back.Close();
     }
 
+    public fun void(uint, str...) DirectoryDocs = (argC, argV) {
+        var str dir = FS::ToSlash(FS::MakeTempDir(FS::TempDir(), "hover-").0);
+        defer FS::RemoveAll(dir);
+        FS::WriteFile(Paths::Join(dir, "zam.yml"), "name: hovered\n");
+        FS::MakeDir(Paths::Join(dir, "lib"));
+        FS::WriteFile(Paths::Join(dir, "lib/A.zam"), "// A is not the directory.\nclass A {}\n");
+        FS::WriteFile(Paths::Join(dir, "lib/doc.zam"), "// lib does *things*.\n");
+        FS::WriteFile(Paths::Join(dir, "lib/more.zam"), "// More.\n");
+        var str main = "import \"lib/*\";\n\nnamespace Main {}\n";
+        var str uri = Uris::URI(Paths::Join(dir, "Main.zam"));
+        var str docURI = Uris::URI(Paths::Join(dir, "lib/doc.zam"));
+        var Pipe* client = Pipe::New().0;
+        var Pipe* back = Pipe::New().0;
+        var Server* s = Server::New(LocalSources::New(System::Env("ZAM_STD").0), LocalPackages::New(Paths::Join(dir, "pkg")), Duration::Milliseconds(0));
+        var thread[Err*] served = async(s.Serve(client.Reader(), back.Writer()));
+        var Messages.Reader* responses = Messages.Reader::New(back.Reader());
+        ServerTest::ask(client, responses, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}");
+        Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Str::Quote(uri) + ",\"languageId\":\"zam\",\"version\":1,\"text\":" + Str::Quote(main) + "}}}");
+        Assert::[str]Equal("[]", ServerTest::published(responses, uri).Get("diagnostics").0.Str());
+        Assert::[str]Equal("lib does \\*things\\*.\n\nMore.", ServerTest::hovered(client, responses, uri, 0, 10).0);
+
+        Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Str::Quote(docURI) + ",\"languageId\":\"zam\",\"version\":1,\"text\":\"// lib does *things*.\\n\"}}}");
+        Assert::[str]Equal("[]", ServerTest::published(responses, docURI).Get("diagnostics").0.Str());
+
+        Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}");
+        wait(served);
+        client.Close();
+        back.Close();
+    }
+
     // tokenAt answers the type of the semantic token data begins at line and character, or -1 for none
     private fun int(JSON*, uint, uint) tokenAt = (data, line, character) {
         var uint l = 0;

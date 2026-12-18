@@ -32,8 +32,9 @@ import {
 
 // ProjectParser parses every file a program is made of on several threads
 public class ProjectParser {
-    namespace Errs {
+    public namespace Errs {
         public var Err*$ ReservedPackage = StrErr::New("\"std\" is a reserved package name");
+        public var Err*$ Undeclared = StrErr::New("declares nothing, so it can only document its directory");
 
         public fun Err*(str) NoProjectFile = (path) {
             return StrErr::New("project file missing for " + Path::Display(path));
@@ -262,6 +263,9 @@ public class ProjectParser {
             errs.AddLast(SourceErr::At(err, path, p.LineStarts(), p.Peek().0));
         }
         if(file == null) {
+            return (null, errs, false);
+        } else if(err == null && file.decl == null) {
+            errs.AddLast(SourceErr::In(Errs::Undeclared, path));
             return (null, errs, false);
         }
 

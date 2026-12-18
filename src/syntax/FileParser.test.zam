@@ -31,6 +31,15 @@ public namespace FileParserTest {
         Assert::[str]Equal("(file (class A))", bare.Str());
     }
 
+    public fun void(uint, str...) Comments = (argC, argV) {
+        var File* f, Err* err = FileParser::Parse(Parser::New("// lib does things.\n/* More. */\n"));
+        if(!Assert::True(err == null, "the file fails to parse")) {
+            Assert::Fatal(err.Err());
+        }
+        Assert::[str]Equal("(file)", f.Str());
+        Assert::True(f.decl == null, "the file declares something");
+    }
+
     public fun void(uint, str...) Errors = (argC, argV) {
         FileParserTest::fails("static namespace Main {}", "a top-level declaration can only be public");
         FileParserTest::fails("var int x;", "unexpected token: \"var\", expected one of");
