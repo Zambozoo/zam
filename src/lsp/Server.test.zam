@@ -216,7 +216,9 @@ public namespace ServerTest {
         FS::WriteFile(Paths::Join(dir, "lib/A.zam"), "// A is not the directory.\nclass A {}\n");
         FS::WriteFile(Paths::Join(dir, "lib/doc.zam"), "// lib does *things*.\n");
         FS::WriteFile(Paths::Join(dir, "lib/more.zam"), "// More.\n");
-        var str main = "import \"lib/*\";\n\nnamespace Main {}\n";
+        FS::MakeDir(Paths::Join(dir, "plain"));
+        FS::WriteFile(Paths::Join(dir, "plain/B.zam"), "// B is not the directory.\nclass B {}\n");
+        var str main = "import \"lib/*\";\nimport \"plain/*\";\n\nnamespace Main {}\n";
         var str uri = Uris::URI(Paths::Join(dir, "Main.zam"));
         var str docURI = Uris::URI(Paths::Join(dir, "lib/doc.zam"));
         var Pipe* client = Pipe::New().0;
@@ -228,6 +230,10 @@ public namespace ServerTest {
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Str::Quote(uri) + ",\"languageId\":\"zam\",\"version\":1,\"text\":" + Str::Quote(main) + "}}}");
         Assert::[str]Equal("[]", ServerTest::published(responses, uri).Get("diagnostics").0.Str());
         Assert::[str]Equal("lib does \\*things\\*.\n\nMore.", ServerTest::hovered(client, responses, uri, 0, 10).0);
+        Assert::[str]Equal("`plain/*` has no directory comment", ServerTest::hovered(client, responses, uri, 1, 10).0);
+        Assert::[str]Equal("{\"uri\":" + Str::Quote(docURI) + ",\"range\":" + ServerTest::range(0, 0, 0, 0) + "}", ServerTest::located(client, responses, "textDocument/definition", uri, 0, 10, "").Str());
+        Assert::True(ServerTest::located(client, responses, "textDocument/definition", uri, 1, 10, "").IsNull(), "a glob without a directory comment leads somewhere");
+        Assert::True(ServerTest::located(client, responses, "textDocument/references", uri, 0, 10, ",\"context\":{\"includeDeclaration\":true}").IsNull(), "a glob has references");
 
         Messages::Write(client.Writer(), "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":" + Str::Quote(docURI) + ",\"languageId\":\"zam\",\"version\":1,\"text\":\"// lib does *things*.\\n\"}}}");
         Assert::[str]Equal("[]", ServerTest::published(responses, docURI).Get("diagnostics").0.Str());

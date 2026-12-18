@@ -382,17 +382,22 @@ public class Server {
         return Navigation::ReferenceAt(this.files, a.0, d.path, Server::number(position, "line"){uint}, Server::number(position, "character"){uint});
     }
 
-    // hover answers how what is named under a position is declared, its doc comment and its type, or the doc comment of the directory an import names, or null
+    // hover answers how what is named under a position is declared, its doc comment and its type, or the doc comment of the directory a glob names, or null
     fun JSON*(JSON*) hover = (params) {
         var References.Reference* r = this.referenceAt(params);
         if(r == null) {
             return JSON::Null();
         }
         var ArrList[str]* sections = ArrList::[str]New(0);
-        var ArrList[str]* imported = Navigation::ImportDoc(this.files, r);
+        var Source.Resolved* glob = Navigation::GlobAt(r);
         var (str, ArrList[str]*, bool) declared = Navigation::Declaration(this.files, this.analysisOf(params).Model, r.target);
-        if(imported.Len() > 0) {
-            sections.AddLast(Doc::Markdown(imported));
+        if(glob != null) {
+            var ArrList[str]* doc = Navigation::GlobDoc(this.files, glob);
+            if(doc.Len() > 0) {
+                sections.AddLast(Doc::Markdown(doc));
+            } else {
+                sections.AddLast("`" + glob.imported.path.value{str} + "` has no directory comment");
+            }
         } else if(declared.2) {
             sections.AddLast("```zam\n" + declared.0 + "\n```");
             if(declared.1.Len() > 0) {
@@ -472,23 +477,29 @@ public class Server {
         return item;
     }
 
-    // definition answers where what is named under a position is declared, or null
+    // definition answers where what is named under a position is declared, or the first file documenting the directory a glob names, or null
     fun JSON*(JSON*) definition = (params) {
         var References.Reference* r = this.referenceAt(params);
         if(r == null) {
             return JSON::Null();
         }
-        var JSON* location = Navigation::Location(this.files, r.target.source.path, r.target.name);
+        var Source.Resolved* glob = Navigation::GlobAt(r);
+        var JSON* location = null;
+        if(glob != null && glob.docs.Len() > 0) {
+            location = Navigation::FileLocation(this.files, glob.docs.Get(0));
+        } else if(glob == null) {
+            location = Navigation::Location(this.files, r.target.source.path, r.target.name);
+        }
         if(location == null) {
             return JSON::Null();
         }
         return location;
     }
 
-    // references answers where every use of what is named under a position is written
+    // references answers where every use of what is named under a position is written, or null at a glob
     fun JSON*(JSON*) references = (params) {
         var References.Reference* r = this.referenceAt(params);
-        if(r == null) {
+        if(r == null || Navigation::GlobAt(r) != null) {
             return JSON::Null();
         }
         var bool declaration = false;

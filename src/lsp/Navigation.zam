@@ -45,29 +45,46 @@ public namespace Navigation {
         return null;
     }
 
-    // ImportDoc answers the comments of the files declaring nothing that the import r is written in matches, joined in order by name
-    public fun ArrList[str]*(Overlay*, References.Reference*) ImportDoc = (files, r) {
-        var ArrList[str]* doc = ArrList::[str]New(0);
+    // GlobAt answers the glob import whose path r is written at, or null where r is no glob's path
+    public fun Source.Resolved*(References.Reference*) GlobAt = (r) {
         for(var uint i = 0; i < r.source.imports.Len(); i++) {
             var Source.Resolved* resolved = r.source.imports.Get(i);
-            if(resolved.imported.path != r.name) {
+            if(resolved.imported.path == r.name && resolved.imported.IsGlob()) {
+                return resolved;
+            }
+        }
+        return null;
+    }
+
+    // GlobDoc answers the comments of the files declaring nothing that glob matches, joined in order by name
+    public fun ArrList[str]*(Overlay*, Source.Resolved*) GlobDoc = (files, glob) {
+        var ArrList[str]* doc = ArrList::[str]New(0);
+        for(var uint i = 0; i < glob.docs.Len(); i++) {
+            var str text, Err* err = files.Read(glob.docs.Get(i));
+            if(err != null) {
                 continue;
             }
-            for(var uint j = 0; j < resolved.docs.Len(); j++) {
-                var str text, Err* err = files.Read(resolved.docs.Get(j));
-                if(err != null) {
-                    continue;
-                }
-                var ArrList[str]* part = Doc::File(Text::New(text));
-                if(part.Len() > 0 && doc.Len() > 0) {
-                    doc.AddLast("");
-                }
-                for(var uint k = 0; k < part.Len(); k++) {
-                    doc.AddLast(part.Get(k));
-                }
+            var ArrList[str]* part = Doc::File(Text::New(text));
+            if(part.Len() > 0 && doc.Len() > 0) {
+                doc.AddLast("");
+            }
+            for(var uint j = 0; j < part.Len(); j++) {
+                doc.AddLast(part.Get(j));
             }
         }
         return doc;
+    }
+
+    // FileLocation answers the start of the file the compiler reads at path, for a file an editor can open, or null
+    public fun JSON*(Overlay*, str) FileLocation = (files, path) {
+        var str disk, bool ok = files.DiskPath(path);
+        if(!ok) {
+            return null;
+        }
+        var JSON* location = JSON::NewObject();
+        location.Set("uri", JSON::NewStr(Uris::URI(disk)));
+        location.Set("range", Analysis::range(0, 0, 0, 0));
+        return location;
     }
 
     // Declaration answers how a target is declared and the doc comment of its declaration
